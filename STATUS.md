@@ -4,8 +4,9 @@
 **Waiting on Yaksh:** `evals/data-review.md` (plate definitions, small INDB pieces, caps, missing
 foods). Not blocking; apply his answers (CSV edits + rebuild) whenever they come.
 **Next:** Yaksh's phone test of `thali-chunk12-debug.apk` → fixes from it. Then whatever he picks:
-chunk 13 (My foods), 14 (Open Food Facts), 15 (barcode, if 14 is useful); the cloud parser is
-open (no keyless option exists; PLAN "Online sources"). Backlogs and `evals/data-review.md` remain. **Push pending:** `gh` is logged in to the *work* account, so no repo was
+chunk 13 (My foods), 14 (cloud parser: Gemini, one free AI Studio key), 15 (Open Food Facts),
+16 (barcode, if 15 is useful). Spec in PLAN "Online sources". Backlogs and `evals/data-review.md`
+remain. **Push pending:** `gh` is logged in to the *work* account, so no repo was
 created; he makes a **private** personal repo (INDB licence), then
 `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
 Yaksh checks on the phone rarely: verify on the AVD. **Phone-only, still unseen:** Nano parsing +

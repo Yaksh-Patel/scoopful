@@ -304,7 +304,7 @@ product reads/min per IP; no search-as-you-type; ODbL, so attribution). **There'
 LLM:** Pollinations now needs a key for text (its APIDOCS), and the keyless tiers left (LLM7,
 OVHcloud anonymous) are rate-limited to near-useless or return 429. Keyless web search doesn't
 exist either, and numbers scraped from search results are the rejected "AI supplies a number" path.
-So the cloud parser is **open** (below); the food side goes ahead.
+So the cloud parser takes one free key (chunk 14, Yaksh's pick); the food side needs none.
 
 ### Chunk 13 — My foods · `sonnet` · ~2h
 Foods the user adds, kept on the phone, offline. The base the online chunks save into.
@@ -321,7 +321,25 @@ Foods the user adds, kept on the phone, offline. The base the online chunks save
 - **Done when:** a food created on the AVD, found by search and by a parsed name, logged, edited;
   JVM tests for the merge, the per-serving conversion and the migration.
 
-### Chunk 14 — Open Food Facts search · `sonnet` · ~2h
+### Chunk 14 — Cloud parser (Gemini, one free key) · `opus` for the prompt, `sonnet` for the rest · ~2.5h
+Yaksh's pick 2026-10-22 over "improve Nano" and "experimental keyless": **one free Google AI Studio
+key, entered once.** Used whenever online (his call, no toggle); Nano when offline or on any error.
+- `GeminiCloudMealParser : MealParser`, plain HTTPS + JSON (no SDK, no Firebase project), structured
+  output via the API's response schema mirroring `ParsedItem`. Same defensive parsing and the same
+  code-side rules (`BasisRules`, `SugarRules`, `JunkRules`) as Nano. A `FallbackMealParser` picks
+  cloud or Nano per call; UI unchanged.
+- Settings → "Cloud parsing": paste key, test it, remove it. Stored encrypted with an Android
+  Keystore AES key; never logged, never in the repo or backups (`allowBackup` rules exclude it).
+- Model: the cheapest current Flash/Flash-Lite with structured output. **Check the model name, free
+  tier limits and terms at build time**, not from memory.
+- **Tell Yaksh before he pastes the key:** on the free tier Google may use prompts to improve its
+  products, and human reviewers may read them. That's meal sentences only, nothing else from the log.
+- **Gate:** score it on the golden set with the eval harness, plus fresh rows untouched since chunk 7,
+  against Nano's 82.5% exact / ~5.3 s. It becomes the online default only if it's at least as accurate.
+- **Done when:** eval numbers recorded in `evals/runs/`; on the AVD (no Nano) a sentence parses in
+  the cloud, and with the network off it falls back to search with no error.
+
+### Chunk 15 — Open Food Facts search · `sonnet` · ~2h
 - In the add sheet, after local results: "Search Open Food Facts" (a button, not as-you-type: the
   10/min limit). Results show name, brand, kcal/100 g and whether macros are complete. Picking one
   shows its numbers with "from Open Food Facts" and a link, the user confirms, and it's saved to
@@ -332,15 +350,10 @@ Foods the user adds, kept on the phone, offline. The base the online chunks save
 - Only permission added: `INTERNET`. **Done when:** a real search on the AVD saved and logged;
   JVM tests on recorded OFF JSON (parsing, missing fields, units in kJ).
 
-### Chunk 15 — Barcode scan · `sonnet` · ~1.5h · only if 14 proves useful
+### Chunk 16 — Barcode scan · `sonnet` · ~1.5h · only if 15 proves useful
 ML Kit barcode scanning, unbundled (Play services, keeps the APK small) → OFF product by code →
 the same confirm-and-save. Camera permission asked on first use only.
 
-### Open — cloud parser without a key
-Options for Yaksh: (a) skip it and work the parser backlog on Nano with the eval harness (free,
-private, no setup); (b) one free key once (Google AI Studio: Google account, no card; pasted in
-Settings, never in the repo); (c) an experimental keyless endpoint with Nano as fallback, accepting
-that it may stop working any day. Whatever runs is scored against Nano on the golden set first.
 
 ---
 

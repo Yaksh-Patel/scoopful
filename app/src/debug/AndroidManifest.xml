@@ -1,17 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Debug builds only: a second launcher entry, "Thali Eval", that runs the golden set on device. -->
+<!-- Debug builds only: "Thali Eval", which runs the golden set on device. No launcher icon (hidden
+     2026-10-22: only parser chunks need it). Start it with
+     adb shell am start -n com.yaksh.thali/.eval.EvalActivity -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <activity
             android:name=".eval.EvalActivity"
             android:exported="true"
             android:label="Thali Eval"
-            android:theme="@style/Theme.Thali">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:theme="@style/Theme.Thali" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

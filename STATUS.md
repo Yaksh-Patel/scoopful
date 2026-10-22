@@ -1,16 +1,14 @@
 # Status
 
-**Current chunk:** 12 — **DONE**. All planned chunks are done; Yaksh tests on the phone next.
-**Waiting on Yaksh:** `evals/data-review.md` (plate definitions, small INDB pieces, caps, missing
-foods). Not blocking; apply his answers (CSV edits + rebuild) whenever they come.
-**Next:** Yaksh's phone test of `thali-chunk12-debug.apk` → fixes from it. Then whatever he picks:
-chunk 13 (My foods), 14 (cloud parser: Gemini, one free AI Studio key), 15 (Open Food Facts),
-16 (barcode, if 15 is useful). Spec in PLAN "Online sources". Backlogs and `evals/data-review.md`
-remain. **Push pending:** `gh` is logged in to the *work* account, so no repo was
-created; he makes a **private** personal repo (INDB licence), then
+**Current chunk:** 13 — **DONE** (My foods). Next is Yaksh's pick: 14 (cloud parser: Gemini, one
+free AI Studio key), 15 (Open Food Facts), 16 (barcode, if 15 is useful). Spec in PLAN "Online sources".
+**Waiting on Yaksh:** phone test of `thali-chunk13-debug.apk` (supersedes chunk 12's);
+`evals/data-review.md` (plate definitions, small INDB pieces, caps, missing foods), not blocking.
+**Push pending:** `gh` is logged in to the *work* account, so no repo was created; he makes a
+**private** personal repo (INDB licence), then
 `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
 Yaksh checks on the phone rarely: verify on the AVD. **Phone-only, still unseen:** Nano parsing +
-chips in light mode, real latency, IME/insets on a real keyboard.
+chips in light mode, real latency, IME/insets on a real keyboard, a parsed name → My food.
 **Last updated:** 2026-10-22
 
 ---
@@ -64,6 +62,33 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
   Capture them opportunistically when next on the phone.
 
 ## Log
+
+### 2026-10-22 — chunk 13 DONE: My foods
+- **Store:** `my_foods` in the log DB (`MealLog` → `LogSchema.VERSION` 2). `LogSchema` = plain SQL;
+  a fresh install runs v1 + every upgrade, so it can't differ from an upgraded phone. Per 100 g
+  numbers, serving unit + grams, `source` (`label`), created. AUTOINCREMENT: `MY:<id>` is never
+  reused (it sits in entries and choice memory).
+- **Merge:** `FoodCatalog` (pure) = user's foods first, then bundled; `FoodDatabase(context, mine = log)`
+  rebuilds it when `myFoodsVersion` moves. Matching rules unchanged: confident only on the whole name
+  (a user's "Lassi" beats "Lassi (salted)" by the usual no-extra-words rule). Serving goes in
+  `unitGrams`, so a big packet isn't refused by the one-item limits meant for INDB recipe yields.
+  Serving units: piece/packet/slice/plate only (katori/glass/cup/spoon stay the user's containers).
+- **Form** (`ui/myfoods/MyFoodForm.kt`, `food/LabelForm.kt`): per 100 g or per serving (converted;
+  "That's N kcal per 100 g" shown), "Added sugar" → free sugar. Hints shown, never enforced:
+  Atwater ±25% (same as `build_db.py`), >100 g per 100 g, sugar > carbs. Save needs name + 4 numbers.
+- **Entry points:** "Not in the list? Add it" under the search box in the add sheet *and* a
+  chip's/entry's "Which food?" (saved → picked; a chip then teaches memory on save). Placed under the
+  box, not the results: with the keyboard up the end of the list is hidden. Results mark "Your food".
+  Settings → My foods: list, add, edit (keeps id/source/date), delete with confirm. Deleted food:
+  entries keep their snapshot; opening one goes to search (existing behaviour).
+- **Thali Eval launcher icon removed** (Yaksh asked): activity still in debug builds, exported;
+  `adb shell am start -n com.yaksh.thali/.eval.EvalActivity`. README/CLAUDE.md/`eval` say so.
+- **Settings scrolled under the status bar** (now long enough to scroll): insets moved outside the scroll.
+- AVD: seeded v1 log → upgraded to 2 with all 431 entries; created Yoga bar per serving (38 g packet,
+  172 kcal → 453/100 g), logged (938 → 1,110), found by search, edited (Atwater hint seen), deleted
+  (entry kept), re-added from the entry's search (relinked to MY:2). Light theme only checked.
+  **Parsed name → My food: JVM only** (no Nano on the AVD). JVM 116 (+17: FoodCatalog 6, LabelForm 8,
+  LogSchema 3), `./eval selftest` green.
 
 ### 2026-10-22 — chunk 12 DONE: polish, release, git
 - **Average day card** redone at Yaksh's request: number + "kcal of target", one **days bar**

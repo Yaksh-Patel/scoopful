@@ -17,7 +17,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,26 +35,34 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yaksh.thali.Settings
 import com.yaksh.thali.ThemeChoice
+import com.yaksh.thali.food.LabelForm
+import com.yaksh.thali.food.MyFood
 import com.yaksh.thali.food.Portions
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.parse.ParserAvailability
 import com.yaksh.thali.ui.Choice
 import com.yaksh.thali.ui.ThaliIcons
+import com.yaksh.thali.ui.myfoods.MyFoodForm
 import com.yaksh.thali.ui.theme.Thali
 import com.yaksh.thali.ui.today.TargetDialog
 
 /** Opened from the gear on Today; back returns there. Changes apply as they're tapped. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
     val theme by vm.theme.collectAsStateWithLifecycle()
     val target by vm.targetKcal.collectAsStateWithLifecycle()
     val sizes by vm.sizes.collectAsStateWithLifecycle()
     val parser by vm.parser.collectAsStateWithLifecycle()
+    val myFoods by vm.myFoods.collectAsStateWithLifecycle()
     var editingTarget by remember { mutableStateOf(false) }
+    /** The food form: null closed, [FoodForm.food] null for a new food. */
+    var foodForm by remember { mutableStateOf<FoodForm?>(null) }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .windowInsetsPadding(WindowInsets.statusBars).padding(start = 8.dp, end = 20.dp, top = 4.dp, bottom = 16.dp),
+        // Insets outside the scroll, or the content scrolls up under the status bar.
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).verticalScroll(rememberScrollState())
+            .padding(start = 8.dp, end = 20.dp, top = 4.dp, bottom = 16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(ThaliIcons.Back, contentDescription = "Back to today") }
@@ -92,6 +103,31 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
                 }
             }
 
+            Section("My foods")
+            Text(
+                "Foods you've added from a label. Changes apply to what you log next; entries already saved keep their numbers.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Thali.textSecondary,
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
+            Card {
+                Column {
+                    myFoods.orEmpty().forEach { f ->
+                        Column(Modifier.fillMaxWidth().clickable { foodForm = FoodForm(f) }.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                            Text(f.name, style = MaterialTheme.typography.bodyLarge)
+                            Text(myFoodNote(f), style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+                        }
+                        HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Thali.surfaceEdge)
+                    }
+                    Text(
+                        "Add a food",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Thali.accentText,
+                        modifier = Modifier.fillMaxWidth().clickable { foodForm = FoodForm(null) }.padding(16.dp),
+                    )
+                }
+            }
+
             Section("On-device model")
             Card {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -105,6 +141,35 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
     if (editingTarget) {
         TargetDialog(target, onDone = { t -> t?.let(vm::setTarget); editingTarget = false })
     }
+    foodForm?.let { open ->
+        val food = open.food
+        ModalBottomSheet(
+            onDismissRequest = { foodForm = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = Thali.surfaceRaised,
+            contentColor = Thali.textPrimary,
+        ) {
+            Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
+                MyFoodForm(
+                    initial = food?.let(LabelForm::of) ?: LabelForm(),
+                    title = if (food == null) "Add your own food" else "Edit food",
+                    onSave = { form -> vm.saveFood(form, food); foodForm = null },
+                    onCancel = { foodForm = null },
+                    cancelLabel = "Cancel",
+                    onDelete = food?.let { f -> { vm.deleteFood(f); foodForm = null } },
+                )
+            }
+        }
+    }
+}
+
+/** Which food the form is open on; [food] null = a new one. */
+private data class FoodForm(val food: MyFood?)
+
+/** "320 kcal per 100 g · 1 packet = 30 g" */
+private fun myFoodNote(f: MyFood): String {
+    val serving = if (f.servingUnit != null && f.servingGrams != null) " · 1 ${f.servingUnit} = ${Amounts.grams(f.servingGrams)} g" else ""
+    return "${Amounts.kcal(f.per100g.kcal)} kcal per 100 g$serving"
 }
 
 @Composable

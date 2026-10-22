@@ -25,8 +25,9 @@ class AppGraph private constructor(context: Context) {
     private val nano = GeminiNanoMealParser()
 
     val parser: MealParser = nano
-    val foods = FoodDatabase(context)
     val log = MealLog(context)
+    /** The user's own foods live in the log DB; the food database merges them in. */
+    val foods = FoodDatabase(context, mine = log)
     val memory = PrefsChoiceMemory(context)
     val settings = Settings(context).also { s -> scope.launch { s.load() } }
 

@@ -16,7 +16,7 @@ case "${1:-}" in
     mkdir -p evals/runs/incoming
     remote=/sdcard/Android/data/com.yaksh.thali/files/eval
     newest=$("$ADB" shell "ls -t $remote/thali-eval-*.jsonl 2>/dev/null | head -1" | tr -d '\r')
-    [ -n "$newest" ] || { echo "No eval runs on the device yet. Run 'Thali Eval' first."; exit 1; }
+    [ -n "$newest" ] || { echo "No eval runs on the device yet. Run Thali Eval first: adb shell am start -n com.yaksh.thali/.eval.EvalActivity"; exit 1; }
     "$ADB" pull "$newest" evals/runs/incoming/ >/dev/null
     exec python3 -I tools/score_eval.py "evals/runs/incoming/$(basename "$newest")" ;;
   "")

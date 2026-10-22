@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yaksh.thali.Settings
 import com.yaksh.thali.food.Candidate
+import com.yaksh.thali.food.LabelForm
 import com.yaksh.thali.food.Nutrients
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.log.Days
@@ -295,6 +296,7 @@ private fun SheetFor(sheet: Sheet, ui: TodayUi, vm: TodayViewModel) {
             override fun delete() = vm.sheetDelete()
             override fun close() = vm.closeSheet()
             override suspend fun search(query: String) = vm.search(query)
+            override fun create(form: LabelForm) = vm.createFood(form, vm::sheetPick)
         }
     }
     when (sheet) {
@@ -306,7 +308,7 @@ private fun SheetFor(sheet: Sheet, ui: TodayUi, vm: TodayViewModel) {
         is Sheet.OfEntry -> ItemSheet(sheet.item, sheet.entry.foodName, sheet.entry.meal, sheet.searching,
             deleteLabel = "Delete", actions = actions)
         is Sheet.Add -> AddFoodSheet(sheet.recent, sheet.query, search = vm::search, onPick = vm::addFood, onRecent = vm::addRecent,
-            onClose = vm::closeSheet)
+            onCreate = { form -> vm.createFood(form, vm::addFood) }, onClose = vm::closeSheet)
     }
 }
 

@@ -306,7 +306,7 @@ OVHcloud anonymous) are rate-limited to near-useless or return 429. Keyless web 
 exist either, and numbers scraped from search results are the rejected "AI supplies a number" path.
 So the cloud parser takes one free key (chunk 14, Yaksh's pick); the food side needs none.
 
-### Chunk 13 — My foods · `sonnet` · ~2h
+### Chunk 13 — My foods · `sonnet` · ✅ DONE 2026-10-22 (emulator-checked; parsed-name path JVM only, no Nano on the AVD)
 Foods the user adds, kept on the phone, offline. The base the online chunks save into.
 - A `my_foods` table in the **log DB** (user data, so not the bundled food DB; `MealLog` VERSION 2
   with an `onUpgrade` step that never drops data). Fields: name, per-100 g kcal/protein/carbs/fat/

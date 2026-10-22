@@ -33,7 +33,7 @@ import androidx.core.content.FileProvider
 import com.yaksh.thali.parse.NanoVariants
 import java.io.File
 
-/** Debug-only screen ("Thali Eval" in the launcher) that runs the golden set on device. */
+/** Debug-only screen ("Thali Eval", no launcher icon: start it with adb, see the debug manifest) that runs the golden set on device. */
 class EvalActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

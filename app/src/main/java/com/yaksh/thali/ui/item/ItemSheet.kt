@@ -41,12 +41,15 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.yaksh.thali.Settings
 import com.yaksh.thali.food.Candidate
+import com.yaksh.thali.food.LabelForm
+import com.yaksh.thali.food.MyFood
 import com.yaksh.thali.food.Portions
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.log.DraftItem
 import com.yaksh.thali.log.Meal
 import com.yaksh.thali.log.RecentFood
 import com.yaksh.thali.ui.Choice
+import com.yaksh.thali.ui.myfoods.MyFoodForm
 import com.yaksh.thali.ui.theme.Thali
 import kotlinx.coroutines.delay
 
@@ -61,6 +64,9 @@ interface ItemActions {
     fun delete()
     fun close()
     suspend fun search(query: String): List<Candidate>
+
+    /** "Not in the list? Add it": save the user's own food and pick it. */
+    fun create(form: LabelForm)
 }
 
 /**
@@ -89,14 +95,17 @@ fun ItemSheet(
     ) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
             when {
-                searching -> FoodSearch(
-                    initial = item?.parsed?.name ?: name,
-                    search = actions::search,
-                    onPick = actions::pick,
-                    onCancel = if (item?.food != null) ({ actions.searching(false) }) else null,
-                    onDelete = actions::delete,
-                    deleteLabel = deleteLabel,
-                )
+                searching -> SearchOrCreate(item?.parsed?.name ?: name, onCreate = actions::create) { typed, create ->
+                    FoodSearch(
+                        initial = typed,
+                        search = actions::search,
+                        onPick = actions::pick,
+                        onCancel = if (item?.food != null) ({ actions.searching(false) }) else null,
+                        onDelete = actions::delete,
+                        deleteLabel = deleteLabel,
+                        onCreate = create,
+                    )
+                }
                 item == null -> CircularProgressIndicator(Modifier.padding(24.dp).align(Alignment.CenterHorizontally), color = Thali.accent)
                 else -> Editor(item, meal, deleteLabel, actions)
             }
@@ -207,6 +216,7 @@ fun AddFoodSheet(
     search: suspend (String) -> List<Candidate>,
     onPick: (Candidate) -> Unit,
     onRecent: (RecentFood) -> Unit,
+    onCreate: (LabelForm) -> Unit,
     onClose: () -> Unit,
 ) {
     ModalBottomSheet(
@@ -216,12 +226,41 @@ fun AddFoodSheet(
         contentColor = Thali.textPrimary,
     ) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
-            FoodSearch(
-                initial = query, search = search, onPick = onPick, onCancel = null,
-                onDelete = onClose, deleteLabel = "Cancel", title = "Add a food",
-                recent = recent ?: emptyList(), loadingRecent = recent == null, onRecent = onRecent,
-            )
+            SearchOrCreate(query, onCreate) { typed, create ->
+                FoodSearch(
+                    initial = typed, search = search, onPick = onPick, onCancel = null,
+                    onDelete = onClose, deleteLabel = "Cancel", title = "Add a food",
+                    recent = recent ?: emptyList(), loadingRecent = recent == null, onRecent = onRecent,
+                    onCreate = create,
+                )
+            }
         }
+    }
+}
+
+/**
+ * A search that can turn into the "add a food" form, in the same sheet. The form starts with what
+ * was in the search box; Back returns to the search as it was typed.
+ */
+@Composable
+private fun SearchOrCreate(
+    initial: String,
+    onCreate: (LabelForm) -> Unit,
+    /** The search, given what to show in its box and what "Add it" does. */
+    search: @Composable (query: String, create: (String) -> Unit) -> Unit,
+) {
+    var query by remember { mutableStateOf(initial) }
+    var creating by remember { mutableStateOf<String?>(null) }
+    val name = creating
+    if (name == null) {
+        search(query) { typed -> query = typed; creating = typed }
+    } else {
+        MyFoodForm(
+            initial = LabelForm(name = name.trim().replaceFirstChar(Char::uppercase)),
+            title = "Add your own food",
+            onSave = onCreate,
+            onCancel = { creating = null },
+        )
     }
 }
 
@@ -241,6 +280,8 @@ private fun FoodSearch(
     recent: List<RecentFood> = emptyList(),
     loadingRecent: Boolean = false,
     onRecent: ((RecentFood) -> Unit)? = null,
+    /** "Not in the list? Add it", with what's typed. */
+    onCreate: ((String) -> Unit)? = null,
 ) {
     var query by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
     var results by remember { mutableStateOf<List<Candidate>?>(null) }
@@ -262,6 +303,15 @@ private fun FoodSearch(
         placeholder = { Text("Search the food list") },
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp).focusRequester(focus),
     )
+    // Under the box, not the results: with the keyboard up, the end of the list is hidden.
+    onCreate?.let { create ->
+        Text(
+            "Not in the list? Add it",
+            style = MaterialTheme.typography.labelLarge,
+            color = Thali.accentText,
+            modifier = Modifier.padding(top = 4.dp).clickable { create(query.text) }.padding(vertical = 8.dp),
+        )
+    }
     val list = results
     when {
         onRecent != null && query.text.isBlank() -> when {
@@ -302,11 +352,10 @@ private fun FoodSearch(
         )
         else -> LazyColumn(Modifier.heightIn(max = 360.dp).padding(top = 8.dp)) {
             items(list, key = { it.code }) { c ->
-                Text(
-                    Amounts.foodLabel(c.name),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.fillMaxWidth().clickable { onPick(c) }.padding(vertical = 12.dp),
-                )
+                Row(Modifier.fillMaxWidth().clickable { onPick(c) }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(Amounts.foodLabel(c.name), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    if (MyFood.isMine(c.code)) Text("Your food", style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
+                }
             }
         }
     }

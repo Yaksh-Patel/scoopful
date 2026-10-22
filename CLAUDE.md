@@ -22,7 +22,7 @@ If you ever find yourself asking the model for a calorie count, the design has g
 - **ML Kit GenAI Prompt API** (`com.google.mlkit:genai-prompt`, beta) → on-device Gemini Nano.
   Structured output via `@Generable` / `@param:Guide` on Kotlin data classes.
 - Prompt/schema/model-setting combinations are **variants** (`parse/NanoVariants.kt`). Never
-  change one in place: add a new id, compare it in Thali Eval, then switch `DEFAULT`.
+  change one in place: add a new id, compare it in Thali Eval (debug only, no icon: `adb shell am start -n com.yaksh.thali/.eval.EvalActivity`), then switch `DEFAULT`.
 - **No bundled model.** App should stay ~40MB.
 - **SQLite** for the food database (INDB) and the user's log.
 - arm64-only builds. Release key in `~/.thali/` (never in this folder); see README.
@@ -60,6 +60,8 @@ If you ever find yourself asking the model for a calorie count, the design has g
 - App: `AppGraph` (one of each service per process), `ui/ThaliApp.kt` (two tabs), `ui/today/` (any day's
   screen + `TodayViewModel`), `ui/history/` (week/month/year; numbers in `log/Trends.kt`), `ui/item/` (item sheet), `ui/settings/`, `log/` (`Draft` = chips and sheet edits,
   `MealLog` = the user's log DB with snapshotted numbers, `Days` = 04:00 day boundary + meals).
+- My foods (`food/MyFood.kt`, codes `MY:<id>`, ids never reused) live in the log DB (`log/LogSchema.kt`:
+  plain SQL, migrations JVM-tested); `FoodDatabase` merges them via `FoodCatalog`. Form: `ui/myfoods/`.
 - Colours: `ui/theme/Theme.kt`, one token set per theme (`Thali.*` reads the current one, so not
   inside draw lambdas). In light, saffron is only a fill: text uses `accentText`, marks `accent`.
   Check new colour pairs with the dataviz validator, not by eye.

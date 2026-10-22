@@ -28,7 +28,8 @@ EVENING = [("Hot tea%", 1, "cup", 150), ("%samosa%", 1, "piece", 60), ("Paneer i
 def label(n): return re.sub(r"(\w+)/\w+", r"\1", n).strip()
 random.seed(7)
 log = sqlite3.connect(log_db)
-# The app's schema (MealLog.Helper, VERSION 1); user_version stops SQLiteOpenHelper re-creating it.
+# Log schema VERSION 1 on purpose (app is at 2, log/LogSchema.kt): the app then runs its upgrade on
+# the seeded log, which exercises the migration. user_version stops SQLiteOpenHelper re-creating it.
 log.executescript("""
 DROP TABLE IF EXISTS entries;
 CREATE TABLE entries (id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, logged_at TEXT NOT NULL,

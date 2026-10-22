@@ -8,6 +8,7 @@ import com.yaksh.thali.Settings
 import com.yaksh.thali.food.Candidate
 import com.yaksh.thali.food.FoodDatabase
 import com.yaksh.thali.food.FoodMatcher
+import com.yaksh.thali.food.LabelForm
 import com.yaksh.thali.food.MatchResult
 import com.yaksh.thali.food.Portions
 import com.yaksh.thali.log.Days
@@ -257,6 +258,19 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
             val food = foods.food(candidate.code) ?: return@launch
             val item = DraftItem.fromList(nextKey++, food, _ui.value.sizes, last)
             _ui.update { it.copy(draft = it.draft.add(item), sheet = Sheet.OfDraft(item.key, searching = false)) }
+        }
+    }
+
+    /**
+     * "Not in the list? Add it": saves the user's own food, then [use]s it like a searched one
+     * ([addFood] from the add sheet, [sheetPick] from a chip's search).
+     */
+    fun createFood(form: LabelForm, use: (Candidate) -> Unit) {
+        val food = form.toMyFood() ?: return
+        viewModelScope.launch {
+            runCatching { log.saveMyFood(food) }
+                .onSuccess { id -> use(Candidate(food.copy(id = id).code, food.name)) }
+                .onFailure { e -> _ui.update { it.copy(message = "Couldn't save the food: ${e.message}") } }
         }
     }
 

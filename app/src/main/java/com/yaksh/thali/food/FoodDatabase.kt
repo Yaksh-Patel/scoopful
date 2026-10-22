@@ -5,6 +5,8 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -87,11 +89,15 @@ class FoodLoader(private val sql: SqlReader) {
  * carries [VERSION]: bump it whenever the asset is rebuilt and the next launch copies the new
  * one, with no migration logic needed for data we never write to.
  *
+ * The user's own foods ([mine], `MY:` codes) are merged in by [FoodCatalog], rebuilt whenever
+ * [MyFoodSource.myFoodsVersion] has moved since the last lookup.
+ *
  * **Main-safe:** construction is free; the copy, open and matcher index happen lazily on first
  * lookup, on [io].
  */
 class FoodDatabase(
     private val context: Context,
+    private val mine: MyFoodSource? = null,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
 
@@ -109,23 +115,36 @@ class FoodDatabase(
         FoodLoader { sql, args -> db.rawQuery(sql, args).use { c -> buildList { while (c.moveToNext()) add(c.values()) } } }
     }
 
-    /** Built once from every name in the database (~2k), then matching is pure in-memory work. */
-    private val matcher: FoodMatcher by lazy {
+    /** Every bundled dish with its synonyms (~2k), read once. */
+    private val baseNames: List<FoodNames> by lazy {
         db.rawQuery(FoodMatcher.NAMES_SQL, null).use { c ->
             val rows = buildList { while (c.moveToNext()) add(Triple(c.getString(0), c.getString(1), c.getStringOrNull(2))) }
-            FoodMatcher(rows.groupBy { it.first }.map { (code, rs) -> FoodNames(code, rs.first().second, rs.mapNotNull { it.third }) })
+            rows.groupBy { it.first }.map { (code, rs) -> FoodNames(code, rs.first().second, rs.mapNotNull { it.third }) }
         }
+    }
+
+    private val catalogLock = Mutex()
+    private var catalog: Pair<Long, FoodCatalog>? = null
+
+    /** Matching is then pure in-memory work; rebuilt only after the user's foods change. Call on [io]. */
+    private suspend fun catalog(): FoodCatalog = catalogLock.withLock {
+        // Version read first: a write landing mid-rebuild leaves a stale version, so the next
+        // lookup rebuilds again rather than missing it.
+        val version = mine?.myFoodsVersion ?: 0
+        catalog?.takeIf { it.first == version }?.second
+            ?: FoodCatalog(loader, baseNames, mine?.myFoods().orEmpty()).also { catalog = version to it }
     }
 
     /** Parsed name → food, or candidates to ask about. See [FoodMatcher] for the rules. */
     suspend fun match(name: String, memory: ChoiceMemory? = null): MatchResult = withContext(io) {
-        matcher.match(name, memory)
+        catalog().match(name, memory)
     }
 
-    suspend fun food(code: String): Food? = withContext(io) { loader.food(code) }
+    /** Null when the code is unknown, or a food of the user's they've since deleted. */
+    suspend fun food(code: String): Food? = withContext(io) { catalog().food(code) }
 
     /** The search box: see [FoodMatcher.search]. */
-    suspend fun search(query: String): List<Candidate> = withContext(io) { matcher.search(query) }
+    suspend fun search(query: String): List<Candidate> = withContext(io) { catalog().search(query) }
 
     companion object {
         private const val ASSET = "thali-foods.db"

@@ -28,7 +28,7 @@ Android Studio's JDK 17 and SDK 36. Kotlin and Compose, AGP 8.13 (see `STATUS.md
 versions are capped).
 
 ```sh
-./gradlew :app:assembleDebug        # debug APK, includes the "Thali Eval" launcher
+./gradlew :app:assembleDebug        # debug APK, includes "Thali Eval" (no icon: adb shell am start -n com.yaksh.thali/.eval.EvalActivity)
 ./gradlew :app:assembleRelease      # minified, arm64 only, signed if a key is set up (below)
 ./gradlew :app:testDebugUnitTest    # JVM tests, including food matching on the real database
 ./eval selftest                     # the eval scorer's own tests

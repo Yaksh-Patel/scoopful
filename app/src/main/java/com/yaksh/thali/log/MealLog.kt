@@ -5,6 +5,8 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.yaksh.thali.food.MyFood
+import com.yaksh.thali.food.MyFoodSource
 import com.yaksh.thali.food.Nutrients
 import com.yaksh.thali.parse.Sugar
 import kotlinx.coroutines.CoroutineDispatcher
@@ -21,15 +23,20 @@ import java.time.LocalDateTime
  * The user's food log: `thali-log.db`, the one database the app writes. Lives in the normal
  * databases directory, so Android auto-backup covers it (the food database deliberately isn't).
  *
+ * Also holds the user's own foods ([MyFood]), which [com.yaksh.thali.food.FoodDatabase] merges in.
+ *
  * **Main-safe**, like [com.yaksh.thali.food.FoodDatabase]: every read and write hops to [io].
- * Schema changes bump [Helper.VERSION] and add a step to `onUpgrade`; never drop user data.
+ * The schema is [LogSchema]; never drop user data.
  */
-class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatchers.IO) {
+class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatchers.IO) : MyFoodSource {
 
     private val helper = Helper(context.applicationContext)
 
-    /** Bumped on every write; [day] re-queries on each bump. */
+    /** Bumped on every entry write; [day] re-queries on each bump. */
     private val writes = MutableStateFlow(0L)
+
+    /** Bumped on every write to the user's foods. */
+    private val foodWrites = MutableStateFlow(0L)
 
     fun day(day: LocalDate): Flow<List<LogEntry>> =
         writes.map { query("day = ?", arrayOf(day.toString())) }.flowOn(io)
@@ -68,6 +75,65 @@ class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatcher
         if (ids.isEmpty()) return@withContext
         helper.writableDatabase.delete(TABLE, "id IN (${ids.joinToString(",")})", null)
         writes.value++
+    }
+
+    // ---- The user's own foods ----
+
+    override val myFoodsVersion get() = foodWrites.value
+
+    override suspend fun myFoods(): List<MyFood> = withContext(io) { queryFoods() }
+
+    /** For Settings → My foods: every food, by name. */
+    fun myFoodList(): Flow<List<MyFood>> = foodWrites.map { queryFoods() }.flowOn(io)
+
+    /** Inserts a new food (id 0) or rewrites an existing one; returns its id. */
+    suspend fun saveMyFood(food: MyFood): Long = withContext(io) {
+        val db = helper.writableDatabase
+        val id = if (food.id == 0L) db.insertOrThrow(MY_FOODS, null, food.values())
+        else food.id.also { db.update(MY_FOODS, food.values(), "id = ?", arrayOf(it.toString())) }
+        foodWrites.value++
+        id
+    }
+
+    /** Entries already logged with it keep their numbers: they're snapshots. */
+    suspend fun deleteMyFood(id: Long) = withContext(io) {
+        helper.writableDatabase.delete(MY_FOODS, "id = ?", arrayOf(id.toString()))
+        foodWrites.value++
+    }
+
+    private fun queryFoods(): List<MyFood> =
+        helper.readableDatabase.query(MY_FOODS, null, null, null, null, null, "name COLLATE NOCASE, id").use { c ->
+            buildList { while (c.moveToNext()) add(c.myFood()) }
+        }
+
+    private fun MyFood.values() = ContentValues().apply {
+        put("name", name)
+        put("kcal", per100g.kcal)
+        put("protein_g", per100g.proteinG)
+        put("carb_g", per100g.carbG)
+        put("fat_g", per100g.fatG)
+        put("free_sugar_g", per100g.freeSugarG)
+        put("serving_unit", servingUnit)
+        put("serving_grams", servingGrams)
+        put("source", source)
+        put("created", created.toString())
+    }
+
+    private fun Cursor.myFood(): MyFood {
+        fun col(name: String) = getColumnIndexOrThrow(name)
+        fun dblOrNull(name: String) = col(name).let { if (isNull(it)) null else getDouble(it) }
+        return MyFood(
+            id = getLong(col("id")),
+            name = getString(col("name")),
+            per100g = Nutrients(
+                getDouble(col("kcal")), getDouble(col("protein_g")), getDouble(col("carb_g")), getDouble(col("fat_g")),
+                dblOrNull("free_sugar_g"),
+            ),
+            servingUnit = getString(col("serving_unit")),
+            servingGrams = dblOrNull("serving_grams"),
+            source = getString(col("source")),
+            created = LocalDate.parse(getString(col("created"))),
+        )
     }
 
     private fun query(where: String, args: Array<String>): List<LogEntry> =
@@ -113,44 +179,15 @@ class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatcher
         )
     }
 
-    private class Helper(context: Context) : SQLiteOpenHelper(context, "thali-log.db", null, VERSION) {
-        override fun onCreate(db: SQLiteDatabase) {
-            // logged_at is local wall-clock time (ISO), as the user lived it; day is fixed at save.
-            db.execSQL(
-                """
-                CREATE TABLE $TABLE (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    day TEXT NOT NULL,
-                    logged_at TEXT NOT NULL,
-                    food_code TEXT NOT NULL,
-                    food_name TEXT NOT NULL,
-                    said TEXT NOT NULL,
-                    quantity REAL NOT NULL,
-                    unit TEXT NOT NULL,
-                    sugar TEXT,
-                    grams REAL NOT NULL,
-                    kcal REAL NOT NULL,
-                    protein_g REAL NOT NULL,
-                    carb_g REAL NOT NULL,
-                    fat_g REAL NOT NULL,
-                    free_sugar_g REAL,
-                    input TEXT NOT NULL
-                )
-                """.trimIndent(),
-            )
-            db.execSQL("CREATE INDEX entries_day ON $TABLE(day)")
-        }
+    private class Helper(context: Context) : SQLiteOpenHelper(context, "thali-log.db", null, LogSchema.VERSION) {
+        override fun onCreate(db: SQLiteDatabase) = LogSchema.create(db::execSQL)
 
-        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-            // No migrations yet. Add `if (oldVersion < N)` steps here; never drop the table.
-        }
-
-        companion object {
-            const val VERSION = 1
-        }
+        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) =
+            LogSchema.upgrade(oldVersion, db::execSQL)
     }
 
     private companion object {
-        const val TABLE = "entries"
+        const val TABLE = LogSchema.ENTRIES
+        const val MY_FOODS = LogSchema.MY_FOODS
     }
 }

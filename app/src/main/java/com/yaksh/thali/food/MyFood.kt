@@ -1,0 +1,58 @@
+package com.yaksh.thali.food
+
+import java.time.LocalDate
+
+/**
+ * A food the user added, from a nutrition label (later: Open Food Facts). Kept in the log DB, not
+ * the bundled food DB: it's user data, so it's backed up and survives a food-DB rebuild.
+ *
+ * Its code is `MY:<id>`, so log entries, choice memory and recents treat it like any other food.
+ * Ids are never reused (AUTOINCREMENT): a remembered `MY:3` must not come back as a different food.
+ */
+data class MyFood(
+    /** 0 until saved. */
+    val id: Long = 0,
+    val name: String,
+    val per100g: Nutrients,
+    /** One of [SERVING_UNITS], or null when the label gives no serving. */
+    val servingUnit: String?,
+    val servingGrams: Double?,
+    /** [SOURCE_LABEL], or `openfoodfacts:<barcode>`. */
+    val source: String,
+    val created: LocalDate,
+) {
+    val code get() = PREFIX + id
+
+    /**
+     * The serving goes in [Food.unitGrams], so it holds whatever its size: the user read it off the
+     * packet, so [Portions]' one-item limits (meant for INDB recipe yields) don't apply.
+     */
+    fun toFood() = Food(
+        code = code,
+        name = name,
+        servingUnit = servingUnit,
+        servingGrams = servingGrams,
+        per100g = per100g,
+        unitGrams = if (servingUnit != null && servingGrams != null) mapOf(servingUnit to servingGrams) else emptyMap(),
+    )
+
+    companion object {
+        const val PREFIX = "MY:"
+        const val SOURCE_LABEL = "label"
+
+        /**
+         * Units a serving can be called. All in the parser's vocabulary, so "2 packets" finds it.
+         * No katori/glass/cup/spoon: those are the user's own containers ([Portions.HOUSEHOLD_ML]),
+         * and a food-specific size would override them.
+         */
+        val SERVING_UNITS = listOf("piece", "packet", "slice", "plate")
+
+        fun isMine(code: String) = code.startsWith(PREFIX)
+    }
+}
+
+/** Where [FoodDatabase] gets the user's foods. [MyFoodSource.myFoodsVersion] changes on every write. */
+interface MyFoodSource {
+    val myFoodsVersion: Long
+    suspend fun myFoods(): List<MyFood>
+}

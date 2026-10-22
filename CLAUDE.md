@@ -66,6 +66,9 @@ If you ever find yourself asking the model for a calorie count, the design has g
   `MealLog` = the user's log DB with snapshotted numbers, `Days` = 04:00 day boundary + meals).
 - My foods (`food/MyFood.kt`, codes `MY:<id>`, ids never reused) live in the log DB (`log/LogSchema.kt`:
   plain SQL, migrations JVM-tested); `FoodDatabase` merges them via `FoodCatalog`. Form: `ui/myfoods/`.
+- Open Food Facts: `online/` (`OnlineFoods` interface, `OpenFoodFacts` = search-a-licious, no key,
+  10 searches/min counted client-side). A pick fills the My foods form; nothing logs from it directly.
+  Shared HTTPS seam: `net/Http.kt` (cloud parser uses it too). Tests on recorded JSON in `test/resources/off/`.
 - Colours: `ui/theme/Theme.kt`, one token set per theme (`Thali.*` reads the current one, so not
   inside draw lambdas). In light, saffron is only a fill: text uses `accentText`, marks `accent`.
   Check new colour pairs with the dataviz validator, not by eye.

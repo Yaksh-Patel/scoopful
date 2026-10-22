@@ -339,7 +339,7 @@ key, entered once.** Used whenever online (his call, no toggle); Nano when offli
 - **Done when:** eval numbers recorded in `evals/runs/`; on the AVD (no Nano) a sentence parses in
   the cloud, and with the network off it falls back to search with no error.
 
-### Chunk 15 — Open Food Facts search · `sonnet` · ~2h
+### Chunk 15 — Open Food Facts search · `sonnet` · ✅ DONE 2026-10-22 (AVD: real search saved and logged; offline checked)
 - In the add sheet, after local results: "Search Open Food Facts" (a button, not as-you-type: the
   10/min limit). Results show name, brand, kcal/100 g and whether macros are complete. Picking one
   shows its numbers with "from Open Food Facts" and a link, the user confirms, and it's saved to

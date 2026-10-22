@@ -7,6 +7,8 @@ import android.util.Log
 import com.yaksh.thali.food.FoodDatabase
 import com.yaksh.thali.food.PrefsChoiceMemory
 import com.yaksh.thali.log.MealLog
+import com.yaksh.thali.online.OnlineFoods
+import com.yaksh.thali.online.OpenFoodFacts
 import com.yaksh.thali.parse.FallbackMealParser
 import com.yaksh.thali.parse.GeminiCloudMealParser
 import com.yaksh.thali.parse.GeminiNanoMealParser
@@ -48,6 +50,12 @@ class AppGraph private constructor(context: Context) {
     /** The user's own foods live in the log DB; the food database merges them in. */
     val foods = FoodDatabase(context, mine = log)
     val memory = PrefsChoiceMemory(context)
+
+    /** Packaged foods by name (Open Food Facts, no key). Picks are saved to My foods, not logged from here. */
+    val onlineFoods: OnlineFoods = OpenFoodFacts(
+        userAgent = "Thali/${context.packageManager.getPackageInfo(context.packageName, 0).versionName} (personal)",
+        online = ::online,
+    )
     val settings = Settings(context).also { s -> scope.launch { s.load() } }
 
     /**

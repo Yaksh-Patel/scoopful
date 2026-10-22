@@ -8,10 +8,10 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import com.yaksh.thali.net.Http
+import com.yaksh.thali.net.UrlConnectionHttp
 import java.io.IOException
-import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
-import java.net.URL
 
 /**
  * [MealParser] backed by the Gemini API (Google AI Studio key), over plain HTTPS + JSON: no SDK,
@@ -29,20 +29,12 @@ class GeminiCloudMealParser(
     val model: String = DEFAULT_MODEL,
     /** Read timeout: the app gives up early (Nano's time comes on top); the eval waits. */
     private val readTimeoutMs: Int = READ_TIMEOUT_MS,
-    private val http: Http = UrlConnectionHttp(readTimeoutMs),
+    private val http: Http = UrlConnectionHttp(CONNECT_TIMEOUT_MS, readTimeoutMs),
     private val io: CoroutineDispatcher = Dispatchers.IO,
     /** The app takes 0 and falls back to Nano; the eval waits out the rate limit instead. */
     private val busyRetries: Int = 0,
     private val now: () -> Long = System::currentTimeMillis,
 ) : MealParser {
-
-    /** One HTTPS exchange. A seam so tests never touch the network. */
-    fun interface Http {
-        /** Throws IOException when the server can't be reached at all. */
-        fun send(method: String, url: String, headers: Map<String, String>, body: String?): Response
-    }
-
-    data class Response(val code: Int, val body: String)
 
     override suspend fun parse(input: String): Result<List<ParsedItem>> = withContext(io) {
         val raw = input.trim()
@@ -202,27 +194,6 @@ class GeminiCloudMealParser(
             d.removeSuffix("s").toDoubleOrNull()?.let { return (it * 1000).toLong() }
         }
         return null
-    }
-
-    class UrlConnectionHttp(private val readTimeoutMs: Int = READ_TIMEOUT_MS) : Http {
-        override fun send(method: String, url: String, headers: Map<String, String>, body: String?): Response {
-            val c = URL(url).openConnection() as HttpURLConnection
-            try {
-                c.requestMethod = method
-                c.connectTimeout = CONNECT_TIMEOUT_MS
-                c.readTimeout = readTimeoutMs
-                headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
-                if (body != null) {
-                    c.doOutput = true
-                    c.outputStream.use { it.write(body.toByteArray()) }
-                }
-                val code = c.responseCode
-                val stream = if (code < 400) c.inputStream else c.errorStream
-                return Response(code, stream?.bufferedReader()?.use { it.readText() }.orEmpty())
-            } finally {
-                c.disconnect()
-            }
-        }
     }
 
     companion object {

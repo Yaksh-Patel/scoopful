@@ -22,6 +22,8 @@ data class LabelForm(
     val fat: String = "",
     /** "Added sugar" on Indian labels; optional. */
     val sugar: String = "",
+    /** Where the numbers came from: [MyFood.SOURCE_LABEL], or a product on Open Food Facts. */
+    val source: String = MyFood.SOURCE_LABEL,
 ) {
     private val serving: Double? get() = number(servingGrams)?.takeIf { it > 0 }
 
@@ -68,7 +70,7 @@ data class LabelForm(
     }
 
     /** The food to save, or null while [missing] isn't empty. */
-    fun toMyFood(id: Long = 0, source: String = MyFood.SOURCE_LABEL, created: LocalDate = LocalDate.now()): MyFood? {
+    fun toMyFood(id: Long = 0, source: String = this.source, created: LocalDate = LocalDate.now()): MyFood? {
         if (missing().isNotEmpty()) return null
         val n = per100g() ?: return null
         val g = serving
@@ -90,6 +92,7 @@ data class LabelForm(
             carbs = plain(f.per100g.carbG),
             fat = plain(f.per100g.fatG),
             sugar = f.per100g.freeSugarG?.let(::plain).orEmpty(),
+            source = f.source,
         )
 
         /** "12", "12.5", "0.25": no trailing zeros, at most 2 decimals. */

@@ -29,6 +29,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,6 +49,7 @@ import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.log.DraftItem
 import com.yaksh.thali.log.Meal
 import com.yaksh.thali.log.RecentFood
+import com.yaksh.thali.online.OnlineSearch
 import com.yaksh.thali.ui.Choice
 import com.yaksh.thali.ui.myfoods.MyFoodForm
 import com.yaksh.thali.ui.theme.Thali
@@ -65,8 +67,11 @@ interface ItemActions {
     fun close()
     suspend fun search(query: String): List<Candidate>
 
-    /** "Not in the list? Add it": save the user's own food and pick it. */
+    /** "Not in the list? Add it" (or a product from Open Food Facts): save the user's own food and pick it. */
     fun create(form: LabelForm)
+
+    /** "Search Open Food Facts": a button, never as-you-type (10 searches a minute). */
+    suspend fun searchOnline(query: String): OnlineSearch
 }
 
 /**
@@ -95,7 +100,7 @@ fun ItemSheet(
     ) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
             when {
-                searching -> SearchOrCreate(item?.parsed?.name ?: name, onCreate = actions::create) { typed, create ->
+                searching -> SearchOrCreate(item?.parsed?.name ?: name, onCreate = actions::create, searchOnline = actions::searchOnline) { typed, create, online ->
                     FoodSearch(
                         initial = typed,
                         search = actions::search,
@@ -104,6 +109,7 @@ fun ItemSheet(
                         onDelete = actions::delete,
                         deleteLabel = deleteLabel,
                         onCreate = create,
+                        onOnline = online,
                     )
                 }
                 item == null -> CircularProgressIndicator(Modifier.padding(24.dp).align(Alignment.CenterHorizontally), color = Thali.accent)
@@ -217,6 +223,7 @@ fun AddFoodSheet(
     onPick: (Candidate) -> Unit,
     onRecent: (RecentFood) -> Unit,
     onCreate: (LabelForm) -> Unit,
+    searchOnline: suspend (String) -> OnlineSearch,
     onClose: () -> Unit,
 ) {
     ModalBottomSheet(
@@ -226,12 +233,12 @@ fun AddFoodSheet(
         contentColor = Thali.textPrimary,
     ) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
-            SearchOrCreate(query, onCreate) { typed, create ->
+            SearchOrCreate(query, onCreate, searchOnline) { typed, create, online ->
                 FoodSearch(
                     initial = typed, search = search, onPick = onPick, onCancel = null,
                     onDelete = onClose, deleteLabel = "Cancel", title = "Add a food",
                     recent = recent ?: emptyList(), loadingRecent = recent == null, onRecent = onRecent,
-                    onCreate = create,
+                    onCreate = create, onOnline = online,
                 )
             }
         }
@@ -239,27 +246,52 @@ fun AddFoodSheet(
 }
 
 /**
- * A search that can turn into the "add a food" form, in the same sheet. The form starts with what
- * was in the search box; Back returns to the search as it was typed.
+ * A search that can turn into the "add a food" form or Open Food Facts results, in the same sheet.
+ * The form starts with what was in the search box, or with the picked product's numbers. Back
+ * steps back one view (form → results → search), keeping what was typed and what was found.
  */
 @Composable
 private fun SearchOrCreate(
     initial: String,
     onCreate: (LabelForm) -> Unit,
-    /** The search, given what to show in its box and what "Add it" does. */
-    search: @Composable (query: String, create: (String) -> Unit) -> Unit,
+    searchOnline: suspend (String) -> OnlineSearch,
+    /** The search, given what to show in its box, what "Add it" does and what "Search Open Food Facts" does. */
+    search: @Composable (query: String, create: (String) -> Unit, online: (String) -> Unit) -> Unit,
 ) {
     var query by remember { mutableStateOf(initial) }
-    var creating by remember { mutableStateOf<String?>(null) }
-    val name = creating
-    if (name == null) {
-        search(query) { typed -> query = typed; creating = typed }
-    } else {
-        MyFoodForm(
-            initial = LabelForm(name = name.trim().replaceFirstChar(Char::uppercase)),
-            title = "Add your own food",
+    var form by remember { mutableStateOf<LabelForm?>(null) }
+    /** What was sent to Open Food Facts, while its results are showing. */
+    var onlineQuery by remember { mutableStateOf<String?>(null) }
+    /** The last answer and its query. Kept across Back, so returning costs no second search. */
+    var online by remember { mutableStateOf<Pair<String, OnlineSearch>?>(null) }
+    var attempt by remember { mutableIntStateOf(0) }
+    val f = form
+    val q = onlineQuery
+    when {
+        f != null -> MyFoodForm(
+            initial = f,
+            title = if (MyFood.sourceLink(f.source) != null) "Check and save" else "Add your own food",
             onSave = onCreate,
-            onCancel = { creating = null },
+            onCancel = { form = null },
+        )
+        q != null -> {
+            LaunchedEffect(q, attempt) {
+                if (online?.let { it.first == q && it.second is OnlineSearch.Found } == true) return@LaunchedEffect
+                online = null
+                online = q to searchOnline(q)
+            }
+            OnlineResults(
+                query = q,
+                result = online?.takeIf { it.first == q }?.second,
+                onPick = { form = it.toForm() },
+                onRetry = { attempt++ },
+                onBack = { onlineQuery = null },
+            )
+        }
+        else -> search(
+            query,
+            { typed -> query = typed; form = LabelForm(name = typed.trim().replaceFirstChar(Char::uppercase)) },
+            { typed -> query = typed; onlineQuery = typed.trim() },
         )
     }
 }
@@ -268,6 +300,7 @@ private fun SearchOrCreate(
  * Search box + results. Opens with what the user said, so the alternatives are already listed.
  * With [onRecent], an empty query lists [recent] instead.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FoodSearch(
     initial: String,
@@ -282,6 +315,8 @@ private fun FoodSearch(
     onRecent: ((RecentFood) -> Unit)? = null,
     /** "Not in the list? Add it", with what's typed. */
     onCreate: ((String) -> Unit)? = null,
+    /** "Search Open Food Facts", with what's typed. */
+    onOnline: ((String) -> Unit)? = null,
 ) {
     var query by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
     var results by remember { mutableStateOf<List<Candidate>?>(null) }
@@ -304,13 +339,10 @@ private fun FoodSearch(
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp).focusRequester(focus),
     )
     // Under the box, not the results: with the keyboard up, the end of the list is hidden.
-    onCreate?.let { create ->
-        Text(
-            "Not in the list? Add it",
-            style = MaterialTheme.typography.labelLarge,
-            color = Thali.accentText,
-            modifier = Modifier.padding(top = 4.dp).clickable { create(query.text) }.padding(vertical = 8.dp),
-        )
+    FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        onCreate?.let { create -> Link("Not in the list? Add it") { create(query.text) } }
+        // A button, not as-you-type: Open Food Facts allows 10 searches a minute.
+        if (onOnline != null && query.text.isNotBlank()) Link("Search Open Food Facts") { onOnline(query.text) }
     }
     val list = results
     when {
@@ -365,6 +397,14 @@ private fun FoodSearch(
         onCancel?.let { TextButton(onClick = it) { Text("Back") } }
     }
 }
+
+@Composable
+private fun Link(text: String, onClick: () -> Unit) = Text(
+    text,
+    style = MaterialTheme.typography.labelLarge,
+    color = Thali.accentText,
+    modifier = Modifier.clickable(onClick = onClick).padding(vertical = 8.dp),
+)
 
 @Composable
 private fun Section(title: String) = Text(

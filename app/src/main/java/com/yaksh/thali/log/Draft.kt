@@ -4,6 +4,7 @@ import com.yaksh.thali.food.Candidate
 import com.yaksh.thali.food.Estimate
 import com.yaksh.thali.food.Food
 import com.yaksh.thali.food.MatchResult
+import com.yaksh.thali.food.MyFood
 import com.yaksh.thali.food.Nutrients
 import com.yaksh.thali.food.Nutrition
 import com.yaksh.thali.food.Portions
@@ -144,6 +145,9 @@ data class DraftItem(
             val units = Portions.unitsFor(food, sizes)
             val (q, u) = when {
                 last != null && last.unit in units -> last.quantity to last.unit
+                // A user's food with no serving (e.g. from Open Food Facts) is a packet we know
+                // nothing about: "1 katori" of biscuits would be a guess, grams aren't.
+                MyFood.isMine(food.code) && food.unitGrams.isEmpty() -> 100.0 to "gram"
                 else -> units.firstOrNull()?.let { defaultQuantity(it) to it } ?: (100.0 to "gram")
             }
             return DraftItem(

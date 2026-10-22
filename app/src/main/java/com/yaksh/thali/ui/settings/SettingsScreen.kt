@@ -118,7 +118,7 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
 
             Section("My foods")
             Text(
-                "Foods you've added from a label. Changes apply to what you log next; entries already saved keep their numbers.",
+                "Foods you've added from a label or Open Food Facts. Changes apply to what you log next; entries already saved keep their numbers.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Thali.textSecondary,
                 modifier = Modifier.padding(bottom = 10.dp),
@@ -149,6 +149,18 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text("Gemini Nano", style = MaterialTheme.typography.bodyLarge)
                     Text(parserStatus(parser, cloudSaved), style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary)
+                }
+            }
+
+            Section("Food data")
+            Card {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Credit("Indian dishes", "Indian Nutrient Databank (INDB), Anuvaad Solutions")
+                    Credit("Eggs, drinks and other basics", "USDA FoodData Central, SR Legacy")
+                    Credit(
+                        "Packaged foods you add from Open Food Facts",
+                        "© Open Food Facts contributors. Database under the Open Database License (ODbL).",
+                    )
                 }
             }
         }
@@ -270,7 +282,14 @@ private data class FoodForm(val food: MyFood?)
 /** "320 kcal per 100 g · 1 packet = 30 g" */
 private fun myFoodNote(f: MyFood): String {
     val serving = if (f.servingUnit != null && f.servingGrams != null) " · 1 ${f.servingUnit} = ${Amounts.grams(f.servingGrams)} g" else ""
-    return "${Amounts.kcal(f.per100g.kcal)} kcal per 100 g$serving"
+    val from = if (MyFood.sourceLink(f.source) != null) " · Open Food Facts" else ""
+    return "${Amounts.kcal(f.per100g.kcal)} kcal per 100 g$serving$from"
+}
+
+@Composable
+private fun Credit(what: String, source: String) = Column {
+    Text(what, style = MaterialTheme.typography.bodyMedium)
+    Text(source, style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
 }
 
 @Composable

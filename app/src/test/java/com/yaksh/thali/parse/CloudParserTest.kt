@@ -1,5 +1,7 @@
 package com.yaksh.thali.parse
 
+import com.yaksh.thali.net.Http
+import com.yaksh.thali.net.HttpResponse
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -11,10 +13,10 @@ import java.io.IOException
 
 class CloudParserTest {
 
-    private class FakeHttp(vararg answers: () -> GeminiCloudMealParser.Response) : GeminiCloudMealParser.Http {
+    private class FakeHttp(vararg answers: () -> HttpResponse) : Http {
         val queue = ArrayDeque(answers.toList())
         val calls = mutableListOf<Triple<String, Map<String, String>, String?>>()
-        override fun send(method: String, url: String, headers: Map<String, String>, body: String?): GeminiCloudMealParser.Response {
+        override fun send(method: String, url: String, headers: Map<String, String>, body: String?): HttpResponse {
             calls += Triple(url, headers, body)
             return queue.removeFirst()()
         }
@@ -24,14 +26,14 @@ class CloudParserTest {
         val parts = JSONArray()
         if (thought) parts.put(JSONObject().put("text", "thinking…").put("thought", true))
         parts.put(JSONObject().put("text", meal))
-        GeminiCloudMealParser.Response(
+        HttpResponse(
             200,
             JSONObject().put("candidates", JSONArray().put(JSONObject().put("content", JSONObject().put("parts", parts)).put("finishReason", "STOP"))).toString(),
         )
     }
 
     private fun error(code: Int, status: String, details: JSONArray = JSONArray()) = {
-        GeminiCloudMealParser.Response(code, JSONObject().put("error", JSONObject().put("code", code).put("status", status).put("message", "m").put("details", details)).toString())
+        HttpResponse(code, JSONObject().put("error", JSONObject().put("code", code).put("status", status).put("message", "m").put("details", details)).toString())
     }
 
     private fun parser(http: FakeHttp, key: String? = "secret-key", busyRetries: Int = 0) =
@@ -110,7 +112,7 @@ class CloudParserTest {
 
     @Test
     fun `key check sends no meal text`() {
-        val http = FakeHttp({ GeminiCloudMealParser.Response(200, "{}") }, error(400, "INVALID_ARGUMENT"), { throw IOException() })
+        val http = FakeHttp({ HttpResponse(200, "{}") }, error(400, "INVALID_ARGUMENT"), { throw IOException() })
         val p = parser(http)
         assertEquals(GeminiCloudMealParser.KeyCheck.Ok, runBlocking { p.check(" new-key ") })
         assertEquals("new-key", http.calls[0].second["x-goog-api-key"])

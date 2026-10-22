@@ -3,7 +3,7 @@ package com.yaksh.thali.food
 import java.time.LocalDate
 
 /**
- * A food the user added, from a nutrition label (later: Open Food Facts). Kept in the log DB, not
+ * A food the user added, from a nutrition label or Open Food Facts. Kept in the log DB, not
  * the bundled food DB: it's user data, so it's backed up and survives a food-DB rebuild.
  *
  * Its code is `MY:<id>`, so log entries, choice memory and recents treat it like any other food.
@@ -17,7 +17,7 @@ data class MyFood(
     /** One of [SERVING_UNITS], or null when the label gives no serving. */
     val servingUnit: String?,
     val servingGrams: Double?,
-    /** [SOURCE_LABEL], or `openfoodfacts:<barcode>`. */
+    /** [SOURCE_LABEL], or [SOURCE_OFF] + barcode. */
     val source: String,
     val created: LocalDate,
 ) {
@@ -39,6 +39,12 @@ data class MyFood(
     companion object {
         const val PREFIX = "MY:"
         const val SOURCE_LABEL = "label"
+        const val SOURCE_OFF = "openfoodfacts:"
+
+        /** The product page for a food from Open Food Facts; null for anything else. */
+        fun sourceLink(source: String): String? =
+            source.removePrefix(SOURCE_OFF).takeIf { source.startsWith(SOURCE_OFF) && it.isNotEmpty() }
+                ?.let { "https://world.openfoodfacts.org/product/$it" }
 
         /**
          * Units a serving can be called. All in the parser's vocabulary, so "2 packets" finds it.

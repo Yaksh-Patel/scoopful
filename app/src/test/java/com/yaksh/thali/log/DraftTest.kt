@@ -161,6 +161,20 @@ class DraftTest {
         assertEquals(Sugar.NONE, DraftItem.fromList(6, chai, sizes, RecentFood("T", "Tea", 1.0, "cup", Sugar.NONE)).parsed.sugar)
     }
 
+    @Test fun `a user's food starts in its serving, or in grams without one`() {
+        val sizes = com.yaksh.thali.food.Portions.HOUSEHOLD_ML
+        val n = com.yaksh.thali.food.Nutrients(454.0, 7.0, 77.3, 13.0, null)
+        fun mine(unit: String?, grams: Double?) =
+            com.yaksh.thali.food.MyFood(1, "Parle G", n, unit, grams, "openfoodfacts:1", java.time.LocalDate.of(2026, 10, 22)).toFood()
+        val bare = DraftItem.fromList(7, mine(null, null), sizes)
+        assertEquals("gram", bare.unit)
+        assertEquals(100.0, bare.quantity, 0.0)
+        assertEquals(454.0, bare.estimate!!.nutrients.kcal, 1e-9)
+        val packet = DraftItem.fromList(8, mine("packet", 80.0), sizes)
+        assertEquals("packet", packet.unit)
+        assertEquals(1.0, packet.quantity, 0.0)
+    }
+
     @Test fun `list items save without the typed sentence`() {
         val typed = DraftItem(0, parsed("dal", 1.0, "katori"), matched(dal), dal)
         val listed = DraftItem.fromList(1, roti, com.yaksh.thali.food.Portions.HOUSEHOLD_ML)

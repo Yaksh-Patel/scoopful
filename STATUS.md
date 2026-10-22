@@ -1,12 +1,12 @@
 # Status
 
-**Current chunk:** 14 — **DONE, gate in progress** (cloud parser shipped on `gemini-3.6-flash`).
-Next: 15 (Open Food Facts), 16 (barcode, if 15 is useful).
+**Current chunk:** 15 — **DONE** (Open Food Facts search). Chunk 14's cloud gate still in progress.
+Next: 16 (barcode) **only if Yaksh finds OFF search useful on the phone**: ask him, don't assume.
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` = next 20 golden rows (free tier: 20
 calls/day/model, resets ~midnight Pacific), added to `evals/runs/cloud-gemini-3.6-flash-c1-conventions/`.
 Progress 2026-10-22: **18/277** (dev 18/39, fresh 0/40), 17/18 exact. Fresh first, then dev, holdout.
 Gate: fresh ≥ Nano's 82.5%. Never run it unasked or on a schedule.
-**Waiting on Yaksh:** phone test of a chunk 14 debug APK (supersedes chunk 13's);
+**Waiting on Yaksh:** phone test of `thali-chunk15-debug.apk` (supersedes 13's and 14's);
 `evals/data-review.md` (plate definitions, small INDB pieces, caps, missing foods), not blocking.
 **Push pending:** `gh` is logged in to the *work* account, so no repo was created; he makes a
 **private** personal repo (INDB licence), then
@@ -66,6 +66,31 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
   Capture them opportunistically when next on the phone.
 
 ## Log
+
+### 2026-10-22 — chunk 15 DONE: Open Food Facts search
+- **API:** search-a-licious (`search.openfoodfacts.org/search?q=…&fields=…`), no key. The legacy
+  `/cgi/search.pl` returned 503 today. It gives no serving fields, only per-100 g `nutriments` and pack
+  `quantity`. 10 searches/min counted in the client (an 11th says "try again in N s", no call);
+  User-Agent `Thali/<versionName> (personal)`. Offline/timeout/429/5xx/bad JSON → a sentence, never a throw.
+- **Rules** (`online/OpenFoodFacts.read`): kcal field, else kJ (`energy-kj_100g`, then `energy_100g`) ÷ 4.184;
+  >900 kcal or a macro >100 g = missing. Offered only with a name, energy and ≥1 macro (others counted:
+  "N more left out"). Dupe codes dropped. Total sugars never become added sugar. Consistent rows
+  (Atwater ±25%, same as `LabelForm`) listed first; rows flagged "Carbs missing" / "Numbers don't add up".
+- **UI:** "Search Open Food Facts" link beside "Not in the list? Add it", **under the search box**, not
+  after the results as PLAN said (chunk 13: with the keyboard up the end of the list is hidden). Results
+  replace the search in the same sheet (add sheet and a chip's "Which food?"); Back keeps them (no
+  second call). A pick opens the My foods form prefilled per 100 g, titled "Check and save", with
+  "View on Open Food Facts"; a missing macro stays empty and blocks Save. Saved with
+  `source = openfoodfacts:<code>` (`LabelForm.source`). Settings: "· Open Food Facts" on My foods rows,
+  new **Food data** card crediting INDB, USDA and OFF (ODbL). README licensing updated.
+- **Changed:** a user's food with no serving now starts on the strip at 100 g, not "1 katori" (seen on
+  the AVD: 1 katori of Parle-G = 681 kcal). `Http`/`UrlConnectionHttp` moved out of the cloud parser to `net/`.
+- **AVD:** "parle g" searched live, picked, saved, logged (1,110 → 1,564); "amul lassi" → "Carbs missing",
+  form asks for carbs; link opens Chrome; network off → offline message; dark theme fine.
+- **Seen, not fixed:** OFF relevance is loose and names repeat ("Maggi" ×7, sauces and noodles alike);
+  a real Parle-G row has kcal typed into the kJ field (the form's Atwater hint catches it). Today's
+  header scrolls under the status bar (History/Settings had this fixed in 11d/13; Today not).
+- JVM 137 (+12: OpenFoodFactsTest 11 on recorded hits in `test/resources/off/`, DraftTest 1).
 
 ### 2026-10-22 — chunk 14 DONE: cloud parser (gate running over days)
 - **`GeminiCloudMealParser`**: plain HTTPS + org.json (runs on the JVM too), `responseJsonSchema` =

@@ -1,5 +1,6 @@
 package com.yaksh.thali.ui.myfoods
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -56,6 +58,8 @@ fun MyFoodForm(
 ) {
     var form by remember { mutableStateOf(initial) }
     var confirmDelete by remember { mutableStateOf(false) }
+    val link = MyFood.sourceLink(initial.source)
+    val uris = LocalUriHandler.current
     val focus = remember { FocusRequester() }
     // A new food's name usually came from the search box: start on the first empty field.
     LaunchedEffect(Unit) { if (initial.kcal.isEmpty()) focus.requestFocus() }
@@ -63,11 +67,22 @@ fun MyFoodForm(
     Column(Modifier.verticalScroll(rememberScrollState()).imePadding()) {
         Text(title, style = MaterialTheme.typography.titleLarge)
         Text(
-            "From the nutrition label. Numbers are saved on this phone and used every time you log it.",
+            if (link == null) "From the nutrition label. Numbers are saved on this phone and used every time you log it."
+            else "From Open Food Facts, as its contributors typed it. Check it against the packet if you have it. " +
+                "Numbers are saved on this phone and used every time you log it.",
             style = MaterialTheme.typography.bodySmall,
             color = Thali.textSecondary,
             modifier = Modifier.padding(top = 4.dp),
         )
+        link?.let { url ->
+            Text(
+                "View on Open Food Facts",
+                style = MaterialTheme.typography.labelLarge,
+                color = Thali.accentText,
+                // No browser is not worth a crash.
+                modifier = Modifier.clickable { runCatching { uris.openUri(url) } }.padding(vertical = 8.dp),
+            )
+        }
         OutlinedTextField(
             value = form.name,
             onValueChange = { form = form.copy(name = it) },

@@ -297,6 +297,7 @@ private fun SheetFor(sheet: Sheet, ui: TodayUi, vm: TodayViewModel) {
             override fun close() = vm.closeSheet()
             override suspend fun search(query: String) = vm.search(query)
             override fun create(form: LabelForm) = vm.createFood(form, vm::sheetPick)
+            override suspend fun searchOnline(query: String) = vm.searchOnline(query)
         }
     }
     when (sheet) {
@@ -308,7 +309,7 @@ private fun SheetFor(sheet: Sheet, ui: TodayUi, vm: TodayViewModel) {
         is Sheet.OfEntry -> ItemSheet(sheet.item, sheet.entry.foodName, sheet.entry.meal, sheet.searching,
             deleteLabel = "Delete", actions = actions)
         is Sheet.Add -> AddFoodSheet(sheet.recent, sheet.query, search = vm::search, onPick = vm::addFood, onRecent = vm::addRecent,
-            onCreate = { form -> vm.createFood(form, vm::addFood) }, onClose = vm::closeSheet)
+            onCreate = { form -> vm.createFood(form, vm::addFood) }, searchOnline = vm::searchOnline, onClose = vm::closeSheet)
     }
 }
 

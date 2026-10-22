@@ -1,0 +1,151 @@
+{
+ "_note": "Real search-a-licious hits recorded 2026-10-22 (search.openfoodfacts.org), copied verbatim, fields as the app requests them. Picked for edge cases; see OpenFoodFactsTest.",
+ "hits": [
+  {
+   "code": "8908005144359",
+   "product_name": "Breakfast protein bar",
+   "brands": [
+    "Yoga Bar"
+   ],
+   "nutriments": {
+    "sodium_100g": 0,
+    "energy-kcal_100g": 458,
+    "energy-kj_100g": 1799,
+    "carbohydrates_100g": 59.2,
+    "saturated-fat_100g": 4.6,
+    "salt_100g": 0,
+    "proteins_100g": 15.8,
+    "fiber_100g": 14,
+    "sugars_100g": 17.4,
+    "fat_100g": 18
+   }
+  },
+  {
+   "code": "8904335602385",
+   "product_name": "Yoga Bar Protein Bar",
+   "brands": [
+    "Yoga Bar"
+   ],
+   "nutriments": {
+    "carbohydrates_100g": 53.8,
+    "energy-kcal_100g": 380,
+    "fat_100g": 9.4,
+    "fiber_100g": 10.4,
+    "proteins_100g": 20.2,
+    "salt_100g": 0.32,
+    "saturated-fat_100g": 2.4,
+    "sodium_100g": 0.128,
+    "sugars_100g": 43
+   }
+  },
+  {
+   "code": "8901719120800",
+   "product_name": "Parle-G",
+   "product_name_en": "Parle-G",
+   "brands": [
+    "Parle"
+   ],
+   "nutriments": {
+    "carbohydrates_100g": 77.3,
+    "energy-kj_100g": 454,
+    "fat_100g": 13,
+    "proteins_100g": 6.9,
+    "sugars_100g": 25.5
+   }
+  },
+  {
+   "code": "8901262202046",
+   "product_name": "Amul Lassi",
+   "product_name_en": "Amul Lassi",
+   "brands": [
+    "Amul"
+   ],
+   "nutriments": {
+    "energy-kcal_100g": 142,
+    "fat_100g": 4,
+    "proteins_100g": 3.9,
+    "salt_100g": 0.13,
+    "saturated-fat_100g": 2.4,
+    "sodium_100g": 0.052,
+    "sugars_100g": 22.5
+   }
+  },
+  {
+   "code": "5011308901499",
+   "product_name": "Tikka Masala",
+   "product_name_en": "Tikka Masala",
+   "brands": [
+    "Patak's"
+   ],
+   "nutriments": {
+    "carbohydrates_100g": 7.2,
+    "fat_100g": 4.7,
+    "proteins_100g": 1.4,
+    "salt_100g": 0.29,
+    "saturated-fat_100g": 0.8,
+    "sodium_100g": 0.116,
+    "sugars_100g": 4
+   },
+   "quantity": "450 g"
+  },
+  {
+   "code": "8901262174114",
+   "brands": [
+    "Amul"
+   ]
+  },
+  {
+   "code": "8901719255151",
+   "product_name": "Parle-G Original Gluco Biscuits",
+   "product_name_en": "Parle-G Original Gluco Biscuits",
+   "brands": [
+    "Parle-G"
+   ],
+   "quantity": "150g"
+  },
+  {
+   "code": "8904063240248",
+   "product_name": "Haldiram Bhujia 1kg",
+   "product_name_en": "Haldiram Bhujia 1kg",
+   "brands": [
+    "Haldiram's"
+   ],
+   "nutriments": {
+    "carbohydrates_100g": 15,
+    "energy-kcal_100g": 149,
+    "energy-kj_100g": 837,
+    "fat_100g": 14,
+    "fiber_100g": 2,
+    "proteins_100g": 4,
+    "salt_100g": 0.7,
+    "saturated-fat_100g": 4,
+    "sodium_100g": 0.28,
+    "sugars_100g": 1
+   },
+   "quantity": "1 kg"
+  },
+  {
+   "code": "8901262010030",
+   "product_name": "amul butter",
+   "product_name_en": "amul butter",
+   "brands": [
+    "Amul"
+   ],
+   "nutriments": {
+    "carbohydrates_100g": 0,
+    "energy-kcal_100g": 740,
+    "energy-kj_100g": 3100,
+    "fat_100g": 82,
+    "fiber_100g": 0,
+    "proteins_100g": 0.6,
+    "salt_100g": 0,
+    "saturated-fat_100g": 49,
+    "sodium_100g": 0,
+    "sugars_100g": 0
+   }
+  }
+ ],
+ "page": 1,
+ "page_size": 24,
+ "count": 9
+}

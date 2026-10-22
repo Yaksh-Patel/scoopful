@@ -292,18 +292,55 @@ Empty/error/offline states, icon, release build (arm64-only), README.
 
 ---
 
-## Parked — discuss only when Yaksh brings it up
+## Online sources — decided with Yaksh 2026-10-22
 
-### Online sources · `opus` · **discuss with Yaksh first, no code**
-His idea: when online, use the internet for food info; on-device only offline. Agreed direction
-(2026-10-22): **online makes the *translator* better and the *database* bigger; it never makes an
-AI the source of a number.** Candidates: a cloud LLM for parsing only (faster/better than Nano);
-online food databases for missing foods (USDA FoodData Central, Open Food Facts); maybe barcodes;
-maybe a web/AI proposal *with a cited source* that the user confirms and that is saved to a
-"my foods" table. Rejected: asking any AI for calories. Local INDB stays primary.
-**Open questions for Yaksh:** (1) OK for meal text to leave the phone when online? (2) Just him
-(own API key pasted in Settings) or ever shared/published (needs a backend for the key)?
-(3) Enough packaged food to justify barcode scanning?
+His answers: meal text may go to the cloud whenever online (no toggle); **no API keys or account
+setup**, only open or freely accessible services; packaged food "sometimes"; **My foods first, then
+the cloud parser.** Rule unchanged: online makes the translator better and the food list bigger,
+never an AI the source of a number.
+
+Checked 2026-10-22: **Open Food Facts needs no key** (custom User-Agent; 10 searches/min and 15
+product reads/min per IP; no search-as-you-type; ODbL, so attribution). **There's no reliable keyless
+LLM:** Pollinations now needs a key for text (its APIDOCS), and the keyless tiers left (LLM7,
+OVHcloud anonymous) are rate-limited to near-useless or return 429. Keyless web search doesn't
+exist either, and numbers scraped from search results are the rejected "AI supplies a number" path.
+So the cloud parser is **open** (below); the food side goes ahead.
+
+### Chunk 13 — My foods · `sonnet` · ~2h
+Foods the user adds, kept on the phone, offline. The base the online chunks save into.
+- A `my_foods` table in the **log DB** (user data, so not the bundled food DB; `MealLog` VERSION 2
+  with an `onUpgrade` step that never drops data). Fields: name, per-100 g kcal/protein/carbs/fat/
+  free sugar (nullable), serving unit + grams, **source** (`label` / `openfoodfacts:<barcode>`),
+  created date. Codes `MY:<id>`, so entries and memory treat them like any other food.
+- `FoodDatabase` merges them: matcher terms (parsed sentences find them), `food()`, `search()`,
+  recents. Matching rules unchanged, never confident on a partial hit.
+- Add sheet: "Not in the list? Add it" → a form from a nutrition label (per 100 g or per serving,
+  converted to per 100 g), with Atwater sanity hint (kcal vs 4P+4C+9F, the same check `build_db.py`
+  gates on) shown, not enforced. Edit/delete in Settings → My foods. Deleting keeps logged entries
+  (they're snapshots).
+- **Done when:** a food created on the AVD, found by search and by a parsed name, logged, edited;
+  JVM tests for the merge, the per-serving conversion and the migration.
+
+### Chunk 14 — Open Food Facts search · `sonnet` · ~2h
+- In the add sheet, after local results: "Search Open Food Facts" (a button, not as-you-type: the
+  10/min limit). Results show name, brand, kcal/100 g and whether macros are complete. Picking one
+  shows its numbers with "from Open Food Facts" and a link, the user confirms, and it's saved to
+  My foods (`source = openfoodfacts:<code>`), so it works offline from then on.
+- Behind an interface (`OnlineFoods`), like `MealParser`; no network type reaches the UI. Timeouts,
+  offline and 429 become a plain message, never a crash. User-Agent `Thali/<version> (personal)`.
+- Rows missing kcal or all three macros aren't offered. Attribution line in Settings (ODbL).
+- Only permission added: `INTERNET`. **Done when:** a real search on the AVD saved and logged;
+  JVM tests on recorded OFF JSON (parsing, missing fields, units in kJ).
+
+### Chunk 15 — Barcode scan · `sonnet` · ~1.5h · only if 14 proves useful
+ML Kit barcode scanning, unbundled (Play services, keeps the APK small) → OFF product by code →
+the same confirm-and-save. Camera permission asked on first use only.
+
+### Open — cloud parser without a key
+Options for Yaksh: (a) skip it and work the parser backlog on Nano with the eval harness (free,
+private, no setup); (b) one free key once (Google AI Studio: Google account, no card; pasted in
+Settings, never in the repo); (c) an experimental keyless endpoint with Nano as fallback, accepting
+that it may stop working any day. Whatever runs is scored against Nano on the golden set first.
 
 ---
 

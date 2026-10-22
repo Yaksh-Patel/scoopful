@@ -4,6 +4,11 @@
 #   ./eval <file>       score a specific predictions file
 #   ./eval pull         copy the newest run off a USB-connected phone, then score it
 #   ./eval selftest     prove the scorer itself is correct
+#   ./eval cloud [next|dev|full] [model] [variant]
+#                       run the cloud parser on the JVM against the Gemini API, then score it.
+#                       next (default): the next 20 unanswered rows, added to one run built up over
+#                       days (free tier: 20 calls/day/model). Only when Yaksh asks.
+#                       Key: ~/.thali/gemini-key (never in this folder). CLOUD_PACE_MS=7000 slows it.
 set -euo pipefail
 cd "$(dirname "$0")"
 ADB="${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb"
@@ -12,6 +17,20 @@ command -v "$ADB" >/dev/null 2>&1 || ADB=adb
 case "${1:-}" in
   selftest)
     exec python3 -I tools/score_eval.py --selftest ;;
+  cloud)
+    subset="${2:-next}"
+    args=(-PcloudEval=1 -PcloudSubset="$subset")
+    [ -n "${3:-}" ] && args+=(-PcloudModel="$3")
+    [ -n "${4:-}" ] && args+=(-PcloudVariant="$4")
+    [ -n "${CLOUD_PACE_MS:-}" ] && args+=(-PcloudPaceMs="$CLOUD_PACE_MS")
+    log=$(mktemp)
+    ./gradlew :app:testDebugUnitTest --tests 'com.yaksh.thali.parse.CloudEvalRun' -i "${args[@]}" >"$log" 2>&1 || true
+    # Gradle indents test output.
+    grep -E '^ *(\[[0-9]+/[0-9]+\]|wrote |over the app|progress:|daily quota)' "$log" | sed 's/^ *//' || true
+    out=$(sed -n 's/^ *wrote //p' "$log" | tail -1)
+    [ -n "$out" ] || { echo "The cloud run didn't write a file. Gradle log: $log"; exit 1; }
+    rm -f "$log"
+    exec python3 -I tools/score_eval.py "$out" ;;
   pull)
     mkdir -p evals/runs/incoming
     remote=/sdcard/Android/data/com.yaksh.thali/files/eval

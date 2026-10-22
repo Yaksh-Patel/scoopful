@@ -39,5 +39,11 @@ sealed class ParseException(message: String, cause: Throwable? = null) : Excepti
 
     class TimedOut(val afterMs: Long) : ParseException("No answer after ${afterMs}ms")
 
+    /** No network, or the server couldn't be reached. Only the cloud parser throws it. */
+    class Offline(cause: Throwable) : ParseException("Can't reach the cloud parser", cause)
+
+    /** The cloud API refused the key (wrong, revoked, or the API not enabled for it). */
+    class BadKey(detail: String) : ParseException("Cloud API key refused: $detail")
+
     class Failed(cause: Throwable) : ParseException(cause.message ?: "Parse failed", cause)
 }

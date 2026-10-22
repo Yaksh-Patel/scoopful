@@ -1,8 +1,12 @@
 # Status
 
-**Current chunk:** 13 — **DONE** (My foods). Next is Yaksh's pick: 14 (cloud parser: Gemini, one
-free AI Studio key), 15 (Open Food Facts), 16 (barcode, if 15 is useful). Spec in PLAN "Online sources".
-**Waiting on Yaksh:** phone test of `thali-chunk13-debug.apk` (supersedes chunk 12's);
+**Current chunk:** 14 — **DONE, gate in progress** (cloud parser shipped on `gemini-3.6-flash`).
+Next: 15 (Open Food Facts), 16 (barcode, if 15 is useful).
+**Cloud eval, only when Yaksh asks:** `./eval cloud next` = next 20 golden rows (free tier: 20
+calls/day/model, resets ~midnight Pacific), added to `evals/runs/cloud-gemini-3.6-flash-c1-conventions/`.
+Progress 2026-10-22: **18/277** (dev 18/39, fresh 0/40), 17/18 exact. Fresh first, then dev, holdout.
+Gate: fresh ≥ Nano's 82.5%. Never run it unasked or on a schedule.
+**Waiting on Yaksh:** phone test of a chunk 14 debug APK (supersedes chunk 13's);
 `evals/data-review.md` (plate definitions, small INDB pieces, caps, missing foods), not blocking.
 **Push pending:** `gh` is logged in to the *work* account, so no repo was created; he makes a
 **private** personal repo (INDB licence), then
@@ -22,7 +26,7 @@ needs that history**; the lessons that still apply are below.
 - No bundled model; system Gemini Nano via ML Kit GenAI Prompt API.
 - LLM parses language only; all nutrition numbers come from SQLite.
 - arm64-only, minSdk 26, compileSdk 36.
-- Not under git yet.
+- Cloud parser (chunk 14): one free Gemini key, used whenever online, no toggle; Nano otherwise.
 
 ## Version ceiling
 AGP 8.13.2 caps the dependency versions. Hit and resolved:
@@ -62,6 +66,29 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
   Capture them opportunistically when next on the phone.
 
 ## Log
+
+### 2026-10-22 — chunk 14 DONE: cloud parser (gate running over days)
+- **`GeminiCloudMealParser`**: plain HTTPS + org.json (runs on the JVM too), `responseJsonSchema` =
+  p5 schema, `thinkingLevel` minimal, key in `x-goog-api-key` header only. Prompt `c1-conventions`
+  (`CloudVariants`) written from CONVENTIONS.md, not golden rows. p6's post-processing moved
+  verbatim to `MealRules`; Nano and cloud share it.
+- **Model: `gemini-3.6-flash`**, measured, not assumed: ~2 s/call. 3.1-flash-lite (planned, cheapest)
+  took 4–95 s and returned 503 "high demand"; 3.5-flash-lite 6–11 s; 3.8-flash timed out;
+  3-flash-preview ~2 s but preview. **Free tier = 20 calls/day/model** for 3.6-flash
+  (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`); daily 429 → `QuotaExhausted`, cloud skipped
+  until Google's retryDelay. Yaksh chose (2026-10-22): stay free, ship 3.6-flash now, eval 20/day on request.
+- **`FallbackMealParser`**: cloud if key saved + online (ConnectivityManager), else/on any error Nano,
+  else `Unavailable` → Today opens the add sheet with the sentence (no error). App timeout 10 s.
+- **Key**: `CloudKey`, AES-GCM with an Android Keystore key, prefs `cloud.xml` excluded from backup
+  and device transfer (`res/xml/`). Settings → Cloud parsing: paste → "Check and save" (GET
+  models/<model>, no meal text, no quota), Test, Remove; free-tier privacy note shown. Settings got `imePadding`.
+- **AVD**: real key saved (prefs hold ciphertext only); a sentence parsed in the cloud (temp build on
+  3-flash-preview, since 3.6-flash's quota was spent; source restored); network off → search; quota spent →
+  search. Confirmation chips in light mode seen for the first time: fine.
+- Fixed: ambiguous chip with one candidate said "or 0 others". **Seen, not fixed:** "dal tadka" →
+  sabut moong dal with tadka (matcher); search fallback queries the whole sentence ("ek glass lassi"
+  finds nothing): strip amounts/units from the query.
+- JVM 125 (+9: CloudParserTest 8, CloudEvalRun skipped unless asked), `./eval selftest` green.
 
 ### 2026-10-22 — chunk 13 DONE: My foods
 - **Store:** `my_foods` in the log DB (`MealLog` → `LogSchema.VERSION` 2). `LogSchema` = plain SQL;

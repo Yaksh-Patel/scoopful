@@ -1,0 +1,43 @@
+{
+  "run_id": "cloud-gemini-3.6-flash-c1-conventions",
+  "prompt_version": "c1-conventions",
+  "model": "gemini-3.6-flash",
+  "device": "cloud (JVM on Mac)",
+  "rows": 277,
+  "scored": 18,
+  "blocked": {
+    "not run": 259
+  },
+  "model_errors": 0,
+  "exact_rows": 17,
+  "fuzzy_matches": 0,
+  "item_precision": 1.0,
+  "item_recall": 1.0,
+  "item_f1": 1.0,
+  "quantity": [
+    28,
+    28
+  ],
+  "unit": [
+    27,
+    28
+  ],
+  "basis": [
+    28,
+    28
+  ],
+  "sugar": [
+    2,
+    2
+  ],
+  "false_logs": [
+    0,
+    0
+  ],
+  "latency_p50": 1804.5,
+  "latency_p95": 74256,
+  "latency_max": 74256,
+  "drift_first50": null,
+  "drift_last50": null,
+  "subset": "full"
+}

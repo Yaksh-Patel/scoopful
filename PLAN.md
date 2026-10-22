@@ -321,7 +321,7 @@ Foods the user adds, kept on the phone, offline. The base the online chunks save
 - **Done when:** a food created on the AVD, found by search and by a parsed name, logged, edited;
   JVM tests for the merge, the per-serving conversion and the migration.
 
-### Chunk 14 — Cloud parser (Gemini, one free key) · `opus` for the prompt, `sonnet` for the rest · ~2.5h
+### Chunk 14 — Cloud parser (Gemini, one free key) · `opus` for the prompt, `sonnet` for the rest · ✅ DONE 2026-10-22 (shipped on gemini-3.6-flash; free tier 20/day, so the gate eval runs 20 rows a day when Yaksh asks: `./eval cloud next`)
 Yaksh's pick 2026-10-22 over "improve Nano" and "experimental keyless": **one free Google AI Studio
 key, entered once.** Used whenever online (his call, no toggle); Nano when offline or on any error.
 - `GeminiCloudMealParser : MealParser`, plain HTTPS + JSON (no SDK, no Firebase project), structured

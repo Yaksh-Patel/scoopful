@@ -128,21 +128,10 @@ object NanoVariants {
         null,
         WITH_BASIS_SUGAR,
     ) { m, raw ->
-        if (JunkRules.isQuestion(raw)) return@NanoVariant emptyList()  // no model call, no quota
-        val t = TextRules.normalizePhrases(TextRules.normalizeHindiIntegers(TextRules.normalizeNumbers(raw)))
+        val t = MealRules.prepare(raw) ?: return@NanoVariant emptyList()  // no model call, no quota
         val meal = m.ask(NanoMealP5::class, P1_INSTRUCTIONS, t, prefix = false)
         if (!meal.isFoodLog) return@NanoVariant emptyList()
-        val names = meal.items.map { TextRules.cleanName(it.name) }
-        val bases = BasisRules.derive(t, names)
-        var items = meal.items.mapIndexed { i, it ->
-            val unit = if (BasisRules.hasExplicitUnit(t, names[i])) it.unit
-            else DefaultUnits.forFood(names[i]) ?: it.unit
-            repairedItem(names[i], it.quantity, unit, bases[i].name.lowercase(), null)
-        }
-        items = TextRules.fixMeasures(t, items)
-        items = TextRules.fixOmelette(t, items)
-        items = TextRules.applyCorrections(t, items)
-        SugarRules.apply(t, JunkRules.dropNonFood(items))
+        MealRules.finish(t, meal.items.map { RawItem(it.name, it.quantity, it.unit) })
     }
 
     /**

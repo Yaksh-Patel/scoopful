@@ -1,9 +1,14 @@
 package com.yaksh.thali
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.util.Log
 import com.yaksh.thali.food.FoodDatabase
 import com.yaksh.thali.food.PrefsChoiceMemory
 import com.yaksh.thali.log.MealLog
+import com.yaksh.thali.parse.FallbackMealParser
+import com.yaksh.thali.parse.GeminiCloudMealParser
 import com.yaksh.thali.parse.GeminiNanoMealParser
 import com.yaksh.thali.parse.MealParser
 import com.yaksh.thali.parse.ParserAvailability
@@ -13,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -23,8 +29,21 @@ import kotlinx.coroutines.launch
 class AppGraph private constructor(context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val nano = GeminiNanoMealParser()
+    private val connectivity = context.getSystemService(ConnectivityManager::class.java)
 
-    val parser: MealParser = nano
+    /** The user's Gemini API key (Settings → Cloud parsing), encrypted. */
+    val cloudKey = CloudKey(context).also { k -> scope.launch { k.load() } }
+    val cloud = GeminiCloudMealParser(key = cloudKey::get)
+
+    /** Cloud when a key is saved and online, Nano otherwise; see [FallbackMealParser]. */
+    val parser: MealParser = FallbackMealParser(
+        cloud = cloud,
+        cloudReady = { cloudKey.get() != null },
+        online = ::online,
+        nano = nano,
+        nanoReady = { nanoAvailability.value == ParserAvailability.Ready },
+        report = { Log.d("Thali", "parser: $it") },
+    )
     val log = MealLog(context)
     /** The user's own foods live in the log DB; the food database merges them in. */
     val foods = FoodDatabase(context, mine = log)
@@ -36,9 +55,20 @@ class AppGraph private constructor(context: Context) {
      * throws (AICore missing or broken) must not take the app down: the log still works, and the
      * input bar says why parsing can't.
      */
-    val parserAvailability: StateFlow<ParserAvailability?> = nano.prepare()
+    val nanoAvailability: StateFlow<ParserAvailability?> = nano.prepare()
         .catch { e -> emit(ParserAvailability.Unavailable("On-device model unavailable: ${e.message}")) }
-        .stateIn(scope, SharingStarted.Lazily, null)
+        .stateIn(scope, SharingStarted.Eagerly, null)
+
+    /**
+     * Whether typing should try to parse at all: a saved key counts as ready, since the cloud
+     * may answer. If neither can when it comes to it, the Today screen searches instead.
+     */
+    val parserAvailability: StateFlow<ParserAvailability?> = combine(nanoAvailability, cloudKey.saved) { n, key ->
+        if (key) ParserAvailability.Ready else n
+    }.stateIn(scope, SharingStarted.Eagerly, null)
+
+    private fun online(): Boolean = connectivity?.getNetworkCapabilities(connectivity.activeNetwork)
+        ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
 
     companion object {
         @Volatile private var instance: AppGraph? = null

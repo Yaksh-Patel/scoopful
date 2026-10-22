@@ -8,9 +8,13 @@ import com.yaksh.thali.Settings
 import com.yaksh.thali.ThemeChoice
 import com.yaksh.thali.food.LabelForm
 import com.yaksh.thali.food.MyFood
+import com.yaksh.thali.parse.GeminiCloudMealParser
+import com.yaksh.thali.parse.GeminiCloudMealParser.KeyCheck
 import com.yaksh.thali.parse.ParserAvailability
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -22,7 +26,49 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val theme: StateFlow<ThemeChoice> = settings.theme
     val targetKcal: StateFlow<Int> = settings.targetKcal
     val sizes: StateFlow<Map<String, Double>> = settings.sizes
-    val parser: StateFlow<ParserAvailability?> = graph.parserAvailability
+    val parser: StateFlow<ParserAvailability?> = graph.nanoAvailability
+
+    val cloudSaved: StateFlow<Boolean> = graph.cloudKey.saved
+    val cloudModel: String = graph.cloud.model
+
+    /** The last key check's outcome, as a sentence; null before any. */
+    private val _cloudNote = MutableStateFlow<String?>(null)
+    val cloudNote: StateFlow<String?> = _cloudNote.asStateFlow()
+    private val _checking = MutableStateFlow(false)
+    val checking: StateFlow<Boolean> = _checking.asStateFlow()
+
+    /** Saves [key] only if Google accepts it. Sends no meal text. */
+    fun saveKey(key: String) = checkKey(key, save = true)
+
+    fun testKey() = graph.cloudKey.get()?.let { checkKey(it, save = false) }
+
+    fun removeKey() {
+        _cloudNote.value = null
+        viewModelScope.launch { graph.cloudKey.remove() }
+    }
+
+    private fun checkKey(key: String, save: Boolean) {
+        if (_checking.value || key.isBlank()) return
+        _checking.value = true
+        _cloudNote.value = null
+        viewModelScope.launch {
+            try {
+                val result = graph.cloud.check(key)
+                if (save && result == KeyCheck.Ok) graph.cloudKey.save(key)
+                _cloudNote.value = describe(result, save)
+            } finally {
+                _checking.value = false
+            }
+        }
+    }
+
+    private fun describe(r: KeyCheck, save: Boolean): String = when (r) {
+        KeyCheck.Ok -> if (save) "Saved. Google accepted the key." else "The key works."
+        KeyCheck.Invalid -> "Google didn't accept that key. Check it was copied whole."
+        KeyCheck.Offline -> "No connection to Google. Try again when you're online."
+        KeyCheck.ModelMissing -> "The key works, but ${graph.cloud.model} is no longer offered. Thali needs an update."
+        is KeyCheck.Failed -> "Google answered with an error (HTTP ${r.code}). Try again later."
+    }
 
     /** Null while loading. */
     val myFoods: StateFlow<List<MyFood>?> = graph.log.myFoodList()

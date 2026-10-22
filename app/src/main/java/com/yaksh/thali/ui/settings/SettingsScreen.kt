@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
@@ -14,7 +16,17 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,13 +67,14 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
     val sizes by vm.sizes.collectAsStateWithLifecycle()
     val parser by vm.parser.collectAsStateWithLifecycle()
     val myFoods by vm.myFoods.collectAsStateWithLifecycle()
+    val cloudSaved by vm.cloudSaved.collectAsStateWithLifecycle()
     var editingTarget by remember { mutableStateOf(false) }
     /** The food form: null closed, [FoodForm.food] null for a new food. */
     var foodForm by remember { mutableStateOf<FoodForm?>(null) }
 
     Column(
         // Insets outside the scroll, or the content scrolls up under the status bar.
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).verticalScroll(rememberScrollState())
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).imePadding().verticalScroll(rememberScrollState())
             .padding(start = 8.dp, end = 20.dp, top = 4.dp, bottom = 16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -128,11 +141,14 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
                 }
             }
 
+            Section("Cloud parsing")
+            CloudCard(vm)
+
             Section("On-device model")
             Card {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text("Gemini Nano", style = MaterialTheme.typography.bodyLarge)
-                    Text(parserStatus(parser), style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary)
+                    Text(parserStatus(parser, cloudSaved), style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary)
                 }
             }
         }
@@ -162,6 +178,91 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
         }
     }
 }
+
+/**
+ * A free Google AI Studio key, pasted once. With it, meals are read by Gemini in the cloud
+ * whenever the phone is online, and by Gemini Nano otherwise.
+ */
+@Composable
+private fun CloudCard(vm: SettingsViewModel) {
+    val saved by vm.cloudSaved.collectAsStateWithLifecycle()
+    val note by vm.cloudNote.collectAsStateWithLifecycle()
+    val checking by vm.checking.collectAsStateWithLifecycle()
+    var pasted by remember { mutableStateOf("") }
+    var confirmRemove by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    // The keyboard goes, so the result line under the field is in view.
+    val submit = { if (pasted.isNotBlank()) { focus.clearFocus(); vm.saveKey(pasted); pasted = "" } }
+
+    Text(
+        "With a free Gemini API key, meals are read in the cloud whenever you're online, and on this phone " +
+            "otherwise. Only what you type or say about a meal is sent, nothing else from your log. On the free " +
+            "tier Google may use it to improve its products, and people at Google may read it.",
+        style = MaterialTheme.typography.bodySmall,
+        color = Thali.textSecondary,
+        modifier = Modifier.padding(bottom = 10.dp),
+    )
+    Card {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            if (saved) {
+                Text("Key saved", style = MaterialTheme.typography.bodyLarge)
+                Text(vm.cloudModel, style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary)
+            } else {
+                Text("No key", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "Get one at aistudio.google.com/apikey, then paste it here.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Thali.textSecondary,
+                )
+                OutlinedTextField(
+                    value = pasted,
+                    onValueChange = { pasted = it.trim() },
+                    label = { Text("API key") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                )
+            }
+            when {
+                checking -> Note("Checking with Google…")
+                note != null -> Note(note!!)
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (saved) {
+                    TextButton(onClick = { confirmRemove = true }) { Text("Remove", color = Thali.textSecondary) }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = vm::testKey, enabled = !checking) { Text("Test") }
+                } else {
+                    Spacer(Modifier.weight(1f))
+                    Button(
+                        onClick = submit,
+                        enabled = pasted.isNotBlank() && !checking,
+                        colors = Thali.buttonColors(),
+                    ) { Text("Check and save") }
+                }
+            }
+        }
+    }
+    if (confirmRemove) {
+        AlertDialog(
+            onDismissRequest = { confirmRemove = false },
+            title = { Text("Remove the key?") },
+            text = { Text("Meals will be read on this phone only. You can paste a key again any time.") },
+            confirmButton = { TextButton(onClick = { confirmRemove = false; vm.removeKey() }) { Text("Remove") } },
+            dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+@Composable
+private fun Note(text: String) = Text(
+    text,
+    style = MaterialTheme.typography.bodyMedium,
+    color = Thali.textSecondary,
+    modifier = Modifier.padding(top = 10.dp),
+)
 
 /** Which food the form is open on; [food] null = a new one. */
 private data class FoodForm(val food: MyFood?)
@@ -201,10 +302,14 @@ private fun Card(content: @Composable () -> Unit) = Surface(
     content = content,
 )
 
-private fun parserStatus(p: ParserAvailability?): String = when (p) {
-    null -> "Checking…"
-    ParserAvailability.Ready -> "Ready, on this phone."
-    ParserAvailability.Downloadable, ParserAvailability.Downloading ->
-        "Downloading to this phone (needs internet the first time). Until then, typing searches the food list."
-    is ParserAvailability.Unavailable -> "${p.reason}. Typing searches the food list instead."
+private fun parserStatus(p: ParserAvailability?, cloud: Boolean): String {
+    val instead = if (cloud) "the cloud reads meals when you're online; offline, typing searches the food list"
+    else "typing searches the food list"
+    return when (p) {
+        null -> "Checking…"
+        ParserAvailability.Ready -> if (cloud) "Ready, on this phone. Used when you're offline." else "Ready, on this phone."
+        ParserAvailability.Downloadable, ParserAvailability.Downloading ->
+            "Downloading to this phone (needs internet the first time). Until then, ${instead}."
+        is ParserAvailability.Unavailable -> "${p.reason}. Instead, ${instead}."
+    }
 }

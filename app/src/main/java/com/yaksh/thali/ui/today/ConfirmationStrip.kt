@@ -117,7 +117,12 @@ private fun chipNote(item: DraftItem): String {
     val kcal = "${Amounts.kcal(item.estimate!!.nutrients.kcal)} kcal"
     if (item.confirmed) return kcal
     return when {
-        item.match is MatchResult.Ambiguous -> "$kcal · or ${item.candidates.size - 1} others"
+        // A partial match can be the only candidate: still a guess, so still asked.
+        item.match is MatchResult.Ambiguous -> when (val others = item.candidates.size - 1) {
+            0 -> "$kcal · is this the dish?"
+            1 -> "$kcal · or 1 other"
+            else -> "$kcal · or $others others"
+        }
         item.parsed.basis == PortionBasis.ASSUMED -> "$kcal · usual amount"
         item.parsed.basis == PortionBasis.VAGUE -> "$kcal · rough amount"
         else -> kcal

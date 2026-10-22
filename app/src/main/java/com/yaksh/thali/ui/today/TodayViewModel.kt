@@ -176,6 +176,11 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: ParseException.Unavailable) {
+                // Neither the cloud (offline, or it failed) nor Nano could read it: search, as
+                // when there's no model at all. No error to show; the sentence isn't lost.
+                _ui.update { it.copy(input = if (it.input.trim() == text) "" else it.input) }
+                openAdd(query = text)
             } catch (e: Exception) {
                 // The text stays in the field, so trying again is one tap.
                 _ui.update { it.copy(message = describe(e)) }

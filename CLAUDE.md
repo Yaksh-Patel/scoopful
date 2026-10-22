@@ -10,7 +10,7 @@ Natural-language diet tracker for **Pixel 9 only**. You type or say
 **The LLM is a translator, not a knowledge base.**
 
 ```
-NL input → Gemini Nano parses to structured items → SQLite lookup → arithmetic → display
+NL input → Gemini (cloud when online, else Nano) parses to items → SQLite lookup → arithmetic → display
 ```
 
 The model **never** supplies a nutrition number. It only converts language to fields and back.
@@ -23,6 +23,10 @@ If you ever find yourself asking the model for a calorie count, the design has g
   Structured output via `@Generable` / `@param:Guide` on Kotlin data classes.
 - Prompt/schema/model-setting combinations are **variants** (`parse/NanoVariants.kt`). Never
   change one in place: add a new id, compare it in Thali Eval (debug only, no icon: `adb shell am start -n com.yaksh.thali/.eval.EvalActivity`), then switch `DEFAULT`.
+- **Cloud parser** (`GeminiCloudMealParser`, Gemini API over plain HTTPS, prompt variants in
+  `CloudVariants`) behind `FallbackMealParser`: cloud when a key is saved and online, else Nano.
+  Both share `MealRules`. The key lives encrypted on the phone (`CloudKey`); on the Mac in
+  `~/.thali/gemini-key`. Free tier: 20 calls/day/model.
 - **No bundled model.** App should stay ~40MB.
 - **SQLite** for the food database (INDB) and the user's log.
 - arm64-only builds. Release key in `~/.thali/` (never in this folder); see README.
@@ -76,7 +80,8 @@ If you ever find yourself asking the model for a calorie count, the design has g
   report at `app/build/reports/food-match.md`; `FoodDataTest` checks logged numbers on the real
   DB). After editing anything in `tools/` that feeds the DB: rebuild it (command at the top of
   `build_db.py`; it fails on any undecided implausible row) and bump `FoodDatabase.VERSION`.
-- `./eval selftest` — the scorer's own tests. `./eval` scores a device run.
+- `./eval selftest` — the scorer's own tests. `./eval` scores a device run. `./eval cloud next`
+  adds 20 rows to the cloud run (spends the day's free quota): **only when Yaksh asks.**
 - UI look: AVD `Pixel_9` on this Mac (no Gemini Nano there). Seed it with `tools/seed_emulator.py`
   (usage in its header). Yaksh checks on the phone rarely: verify on the AVD, don't ask for installs.
 

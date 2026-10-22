@@ -1,5 +1,6 @@
 package com.yaksh.thali.online
 
+import com.yaksh.thali.food.Candidate
 import com.yaksh.thali.food.LabelForm
 import com.yaksh.thali.food.MyFood
 import kotlin.math.abs
@@ -12,12 +13,26 @@ import kotlin.math.abs
 interface OnlineFoods {
     /** Never throws (except cancellation): any failure is [OnlineSearch.Failed] with a sentence to show. */
     suspend fun search(query: String): OnlineSearch
+
+    /** One product by barcode. Never [BarcodeLookup.Mine]: that's for the caller to check first. Never throws. */
+    suspend fun product(code: String): BarcodeLookup
 }
 
 sealed interface OnlineSearch {
     /** [skipped] = hits left out: no name, no energy, or none of the three macros. */
     data class Found(val foods: List<OnlineFood>, val skipped: Int) : OnlineSearch
     data class Failed(val message: String) : OnlineSearch
+}
+
+/** A scanned barcode, looked up. */
+sealed interface BarcodeLookup {
+    /** Already in My foods from an earlier scan: no network needed. */
+    data class Mine(val candidate: Candidate) : BarcodeLookup
+    data class Found(val food: OnlineFood) : BarcodeLookup
+    /** On Open Food Facts, but without energy or any macro: the user types them from the label. */
+    data class NoNumbers(val code: String, val name: String?) : BarcodeLookup
+    data class NotFound(val code: String) : BarcodeLookup
+    data class Failed(val message: String) : BarcodeLookup
 }
 
 /** One product, per 100 g, as the database has it. A missing macro is null, never 0. */
@@ -33,6 +48,9 @@ data class OnlineFood(
     val fatG: Double?,
     /** Added sugar only; total sugars are not free sugar, so they're not used. */
     val addedSugarG: Double?,
+    /** One of [MyFood.SERVING_UNITS], only when the product page names one ("1 bar (50 g)"). */
+    val servingUnit: String? = null,
+    val servingGrams: Double? = null,
 ) {
     val complete get() = proteinG != null && carbG != null && fatG != null
 
@@ -45,9 +63,7 @@ data class OnlineFood(
             return kcal > 0 && abs(atwater / kcal - 1) <= LabelForm.ATWATER_TOLERANCE
         }
 
-    /** The brand in front unless the name already says it ("Breakfast protein bar" → "Yoga Bar Breakfast protein bar"). */
-    val displayName: String
-        get() = if (brand == null || squash(brand) in squash(name)) name else "$brand $name"
+    val displayName: String get() = withBrand(name, brand)
 
     val source get() = MyFood.SOURCE_OFF + code
 
@@ -60,8 +76,14 @@ data class OnlineFood(
         carbs = carbG?.let(LabelForm::plain).orEmpty(),
         fat = fatG?.let(LabelForm::plain).orEmpty(),
         sugar = addedSugarG?.let(LabelForm::plain).orEmpty(),
+        servingGrams = servingGrams?.let(LabelForm::plain).orEmpty(),
+        servingUnit = servingUnit ?: MyFood.SERVING_UNITS.first(),
         source = source,
     )
+}
 
-    private fun squash(s: String) = s.lowercase().filter(Char::isLetterOrDigit)
+/** The brand in front unless the name already says it ("Breakfast protein bar" → "Yoga Bar Breakfast protein bar"). */
+internal fun withBrand(name: String, brand: String?): String {
+    fun squash(s: String) = s.lowercase().filter(Char::isLetterOrDigit)
+    return if (brand == null || squash(brand) in squash(name)) name else "$brand $name"
 }

@@ -350,7 +350,7 @@ key, entered once.** Used whenever online (his call, no toggle); Nano when offli
 - Only permission added: `INTERNET`. **Done when:** a real search on the AVD saved and logged;
   JVM tests on recorded OFF JSON (parsing, missing fields, units in kJ).
 
-### Chunk 16 — Barcode scan · `sonnet` · ~1.5h · only if 15 proves useful
+### Chunk 16 — Barcode scan · `sonnet` · ✅ DONE 2026-10-22 (Yaksh said go ahead; AVD via the scanner's manual entry)
 ML Kit barcode scanning, unbundled (Play services, keeps the APK small) → OFF product by code →
 the same confirm-and-save. Camera permission asked on first use only.
 

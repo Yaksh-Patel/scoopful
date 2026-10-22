@@ -146,6 +146,93 @@ class OpenFoodFactsTest {
         assertTrue("unreadable" in failed(off(FakeHttp { HttpResponse(200, "<html>") }).search("maggi")))
     }
 
+    private fun recordedProduct(name: String) = javaClass.getResource("/off/product-$name.json")!!.readText()
+
+    @Test fun productWithServing() {
+        val found = OpenFoodFacts.readProduct("8904335602385", recordedProduct("yogabar")) as BarcodeLookup.Found
+        val bar = found.food
+        // The product API is newer than the search index: 362 kcal here, 380 there.
+        assertEquals(362.0, bar.kcal, 0.0)
+        assertEquals(26.6, bar.addedSugarG!!, 0.0)  // added sugar is used; total sugars never
+        assertEquals("piece", bar.servingUnit)       // "1 bar (50 g)"
+        assertEquals(50.0, bar.servingGrams!!, 0.0)
+        val food = bar.toForm().toMyFood()!!
+        assertEquals("piece", food.servingUnit)
+        assertEquals(50.0, food.servingGrams!!, 0.0)
+        assertEquals("8904335602385", MyFood.barcodeOf(food.source))
+    }
+
+    @Test fun productWithoutUsableServing() {
+        // serving_size "70" with no unit word and no serving_quantity: no serving guessed.
+        val maggi = (OpenFoodFacts.readProduct("8901058851304", recordedProduct("maggi")) as BarcodeLookup.Found).food
+        assertNull(maggi.servingUnit)
+        assertNull(maggi.servingGrams)
+        assertEquals("Maggi Noodles Masala 140Grm Pc", maggi.displayName)  // brand already in the name
+        assertEquals("", maggi.toForm().servingGrams)
+        // A partial one is still Found: for a scanned packet the form asks for what's missing.
+        val lassi = (OpenFoodFacts.readProduct("8901262202046", recordedProduct("lassi")) as BarcodeLookup.Found).food
+        assertNull(lassi.carbG)
+    }
+
+    @Test fun productNotFoundOrWithoutNumbers() {
+        assertEquals(BarcodeLookup.NotFound("00000017"), OpenFoodFacts.readProduct("00000017", recordedProduct("invalid")))
+        assertEquals(
+            BarcodeLookup.NoNumbers("123456789", "Haldiram's Moong dal"),
+            OpenFoodFacts.readProduct("123456789", """{"status":1,"product":{"product_name":"Moong dal","brands":"Haldiram's","nutriments":{}}}"""),
+        )
+        assertEquals(
+            BarcodeLookup.NoNumbers("123456789", null),
+            OpenFoodFacts.readProduct("123456789", """{"status":1,"product":{"nutriments":{"energy-kcal_100g":100,"fat_100g":1}}}"""),
+        )
+    }
+
+    @Test fun servingUnitFromItsDescription() {
+        assertEquals("piece", OpenFoodFacts.servingUnit("2 biscuits (12.5 g)"))
+        assertEquals("slice", OpenFoodFacts.servingUnit("1 slice (25g)"))
+        assertEquals("packet", OpenFoodFacts.servingUnit("1 sachet (20g)"))
+        assertNull(OpenFoodFacts.servingUnit("30 g"))
+        assertNull(OpenFoodFacts.servingUnit("1 portion"))
+        assertNull(OpenFoodFacts.servingUnit(""))
+    }
+
+    @Test fun barcodeSources() {
+        assertEquals("8901719120800", MyFood.barcodeOf("openfoodfacts:8901719120800"))
+        assertEquals("12345678", MyFood.barcodeOf("barcode:0012345678"))  // UPC-A read as EAN-13
+        assertNull(MyFood.barcodeOf(MyFood.SOURCE_LABEL))
+        assertNull(MyFood.sourceLink("barcode:12345678"))  // typed from the label: no OFF page
+    }
+
+    @Test fun productLookupOverHttp() = runBlocking {
+        val http = FakeHttp { HttpResponse(404, recordedProduct("unknown-404")) }
+        assertEquals(BarcodeLookup.NotFound("8909999999993"), off(http).product(" 8909999999993 "))
+        assertTrue(http.urls.single().startsWith("https://world.openfoodfacts.org/api/v2/product/8909999999993?fields="))
+        assertTrue("serving_quantity" in http.urls.single())
+
+        val none = FakeHttp { error("must not be called") }
+        assertTrue(off(none).product("not-a-code") is BarcodeLookup.Failed)
+        assertTrue(off(none).product("1234567") is BarcodeLookup.Failed)  // too short
+        assertEquals(BarcodeLookup.Failed(OpenFoodFacts.OFFLINE), off(none, online = false).product("8909999999993"))
+        assertTrue(none.urls.isEmpty())
+        assertTrue(off(FakeHttp { HttpResponse(503, "") }).product("8909999999993") is BarcodeLookup.Failed)
+        assertTrue(off(FakeHttp { HttpResponse(200, "<html>") }).product("8909999999993") is BarcodeLookup.Failed)
+    }
+
+    @Test fun productReadsHaveTheirOwnLimit() = runBlocking {
+        val http = object : Http {
+            val urls = mutableListOf<String>()
+            override fun send(method: String, url: String, headers: Map<String, String>, body: String?): HttpResponse {
+                urls += url
+                return if ("/search?" in url) HttpResponse(200, """{"hits":[]}""") else HttpResponse(404, recordedProduct("unknown-404"))
+            }
+        }
+        val api = off(http)
+        repeat(10) { found(api.search("q$it")) }  // searches don't use up product reads
+        repeat(15) { assertTrue(api.product("8909999999993") is BarcodeLookup.NotFound) }
+        val over = api.product("8909999999993") as BarcodeLookup.Failed
+        assertTrue("15 lookups a minute" in over.message)
+        assertEquals(25, http.urls.size)
+    }
+
     @Test fun tenSearchesAMinuteThenWaitsWithoutCalling() = runBlocking {
         var t = 0L
         val http = FakeHttp { HttpResponse(200, """{"hits":[]}""") }

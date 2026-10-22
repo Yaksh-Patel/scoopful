@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yaksh.thali.log.Amounts
+import com.yaksh.thali.online.BarcodeLookup
 import com.yaksh.thali.online.OnlineFood
 import com.yaksh.thali.online.OnlineSearch
 import com.yaksh.thali.ui.theme.Thali
@@ -64,6 +66,46 @@ internal fun OnlineResults(
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onClick = onBack) { Text("Back", color = Thali.textSecondary) }
+        Spacer(Modifier.weight(1f))
+        Text("Data © Open Food Facts, ODbL", style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
+    }
+}
+
+/**
+ * A scanned barcode while it's looked up, or when there's nothing to fill the form with. A saved
+ * food or a product with numbers never shows here: the sheet moves straight on.
+ */
+@Composable
+internal fun BarcodeResult(
+    code: String,
+    /** Null while looking up. */
+    result: BarcodeLookup?,
+    /** "Add it from the label", with the product's name when Open Food Facts has one. */
+    onAdd: (String?) -> Unit,
+    onRetry: () -> Unit,
+    onBack: () -> Unit,
+) {
+    Text("Barcode $code", style = MaterialTheme.typography.titleLarge)
+    when (result) {
+        is BarcodeLookup.NotFound, is BarcodeLookup.NoNumbers -> {
+            val name = (result as? BarcodeLookup.NoNumbers)?.name
+            Message(
+                (if (result is BarcodeLookup.NotFound) "Open Food Facts doesn't have this packet yet."
+                else "Open Food Facts has ${name ?: "this packet"}, but without nutrition numbers.") +
+                    " Add it from the label: scanning it again will find it.",
+            )
+            Button(onClick = { onAdd(name) }, colors = Thali.buttonColors()) { Text("Add it from the label") }
+        }
+        is BarcodeLookup.Failed -> {
+            Message(result.message)
+            TextButton(onClick = onRetry) { Text("Try again", color = Thali.accentText) }
+        }
+        else -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = Thali.accent)
         }
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {

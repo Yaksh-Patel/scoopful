@@ -69,6 +69,9 @@ If you ever find yourself asking the model for a calorie count, the design has g
 - Open Food Facts: `online/` (`OnlineFoods` interface, `OpenFoodFacts` = search-a-licious, no key,
   10 searches/min counted client-side). A pick fills the My foods form; nothing logs from it directly.
   Shared HTTPS seam: `net/Http.kt` (cloud parser uses it too). Tests on recorded JSON in `test/resources/off/`.
+- Barcodes: `scan/BarcodeScanner.kt` (Google code scanner via Play services: **no camera permission**,
+  no Play type outside that file) → `OnlineFoods.product` (15 reads/min). A saved food remembers its
+  barcode in `source` (`openfoodfacts:` or `barcode:` + code), so a rescan skips the network.
 - Colours: `ui/theme/Theme.kt`, one token set per theme (`Thali.*` reads the current one, so not
   inside draw lambdas). In light, saffron is only a fill: text uses `accentText`, marks `accent`.
   Check new colour pairs with the dataviz validator, not by eye.

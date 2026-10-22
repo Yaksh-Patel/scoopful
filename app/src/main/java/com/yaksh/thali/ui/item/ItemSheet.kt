@@ -19,6 +19,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -32,11 +34,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -49,11 +53,15 @@ import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.log.DraftItem
 import com.yaksh.thali.log.Meal
 import com.yaksh.thali.log.RecentFood
+import com.yaksh.thali.online.BarcodeLookup
 import com.yaksh.thali.online.OnlineSearch
+import com.yaksh.thali.scan.BarcodeScanner
+import com.yaksh.thali.ui.ThaliIcons
 import com.yaksh.thali.ui.Choice
 import com.yaksh.thali.ui.myfoods.MyFoodForm
 import com.yaksh.thali.ui.theme.Thali
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** What the item sheet can do. Every change applies at once; there's no separate save. */
 interface ItemActions {
@@ -72,6 +80,9 @@ interface ItemActions {
 
     /** "Search Open Food Facts": a button, never as-you-type (10 searches a minute). */
     suspend fun searchOnline(query: String): OnlineSearch
+
+    /** A scanned barcode: the user's own food if saved from it before, else Open Food Facts. */
+    suspend fun lookupBarcode(code: String): BarcodeLookup
 }
 
 /**
@@ -100,16 +111,20 @@ fun ItemSheet(
     ) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
             when {
-                searching -> SearchOrCreate(item?.parsed?.name ?: name, onCreate = actions::create, searchOnline = actions::searchOnline) { typed, create, online ->
+                searching -> SearchOrCreate(
+                    item?.parsed?.name ?: name,
+                    onCreate = actions::create,
+                    onPick = actions::pick,
+                    searchOnline = actions::searchOnline,
+                    lookupBarcode = actions::lookupBarcode,
+                ) { hooks ->
                     FoodSearch(
-                        initial = typed,
+                        hooks = hooks,
                         search = actions::search,
                         onPick = actions::pick,
                         onCancel = if (item?.food != null) ({ actions.searching(false) }) else null,
                         onDelete = actions::delete,
                         deleteLabel = deleteLabel,
-                        onCreate = create,
-                        onOnline = online,
                     )
                 }
                 item == null -> CircularProgressIndicator(Modifier.padding(24.dp).align(Alignment.CenterHorizontally), color = Thali.accent)
@@ -224,6 +239,7 @@ fun AddFoodSheet(
     onRecent: (RecentFood) -> Unit,
     onCreate: (LabelForm) -> Unit,
     searchOnline: suspend (String) -> OnlineSearch,
+    lookupBarcode: suspend (String) -> BarcodeLookup,
     onClose: () -> Unit,
 ) {
     ModalBottomSheet(
@@ -233,30 +249,41 @@ fun AddFoodSheet(
         contentColor = Thali.textPrimary,
     ) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
-            SearchOrCreate(query, onCreate, searchOnline) { typed, create, online ->
+            SearchOrCreate(query, onCreate, onPick, searchOnline, lookupBarcode) { hooks ->
                 FoodSearch(
-                    initial = typed, search = search, onPick = onPick, onCancel = null,
+                    hooks = hooks, search = search, onPick = onPick, onCancel = null,
                     onDelete = onClose, deleteLabel = "Cancel", title = "Add a food",
                     recent = recent ?: emptyList(), loadingRecent = recent == null, onRecent = onRecent,
-                    onCreate = create, onOnline = online,
                 )
             }
         }
     }
 }
 
+/** What the search view can ask of [SearchOrCreate], each given what's typed. */
+private class SearchHooks(
+    val query: String,
+    val create: (String) -> Unit,
+    val online: (String) -> Unit,
+    val scan: (String) -> Unit,
+    /** Why the last scan didn't work, if it didn't. */
+    val notice: String?,
+)
+
 /**
- * A search that can turn into the "add a food" form or Open Food Facts results, in the same sheet.
- * The form starts with what was in the search box, or with the picked product's numbers. Back
- * steps back one view (form → results → search), keeping what was typed and what was found.
+ * A search that can turn into the "add a food" form, Open Food Facts results or a barcode lookup,
+ * in the same sheet. The form starts with what was in the search box, or with the product's
+ * numbers. Back steps back one view (form → results → search), keeping what was typed and found.
+ * A barcode already saved goes straight to [onPick]; a product found opens the form to check.
  */
 @Composable
 private fun SearchOrCreate(
     initial: String,
     onCreate: (LabelForm) -> Unit,
+    onPick: (Candidate) -> Unit,
     searchOnline: suspend (String) -> OnlineSearch,
-    /** The search, given what to show in its box, what "Add it" does and what "Search Open Food Facts" does. */
-    search: @Composable (query: String, create: (String) -> Unit, online: (String) -> Unit) -> Unit,
+    lookupBarcode: suspend (String) -> BarcodeLookup,
+    search: @Composable (SearchHooks) -> Unit,
 ) {
     var query by remember { mutableStateOf(initial) }
     var form by remember { mutableStateOf<LabelForm?>(null) }
@@ -265,8 +292,16 @@ private fun SearchOrCreate(
     /** The last answer and its query. Kept across Back, so returning costs no second search. */
     var online by remember { mutableStateOf<Pair<String, OnlineSearch>?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
+    /** A scanned code, while it's looked up or when there's nothing to fill the form with. */
+    var barcode by remember { mutableStateOf<String?>(null) }
+    var lookup by remember { mutableStateOf<BarcodeLookup?>(null) }
+    var lookupAttempt by remember { mutableIntStateOf(0) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val f = form
     val q = onlineQuery
+    val b = barcode
     when {
         f != null -> MyFoodForm(
             initial = f,
@@ -274,6 +309,24 @@ private fun SearchOrCreate(
             onSave = onCreate,
             onCancel = { form = null },
         )
+        b != null -> {
+            LaunchedEffect(b, lookupAttempt) {
+                lookup = null
+                when (val r = lookupBarcode(b)) {
+                    is BarcodeLookup.Mine -> { barcode = null; onPick(r.candidate) }
+                    is BarcodeLookup.Found -> { barcode = null; form = r.food.toForm() }
+                    else -> lookup = r
+                }
+            }
+            BarcodeResult(
+                code = b,
+                result = lookup,
+                // Saved with the barcode, so the next scan of this packet finds it.
+                onAdd = { name -> barcode = null; form = LabelForm(name = name.orEmpty(), source = MyFood.SOURCE_BARCODE + b) },
+                onRetry = { lookupAttempt++ },
+                onBack = { barcode = null },
+            )
+        }
         q != null -> {
             LaunchedEffect(q, attempt) {
                 if (online?.let { it.first == q && it.second is OnlineSearch.Found } == true) return@LaunchedEffect
@@ -289,9 +342,23 @@ private fun SearchOrCreate(
             )
         }
         else -> search(
-            query,
-            { typed -> query = typed; form = LabelForm(name = typed.trim().replaceFirstChar(Char::uppercase)) },
-            { typed -> query = typed; onlineQuery = typed.trim() },
+            SearchHooks(
+                query = query,
+                create = { typed -> query = typed; form = LabelForm(name = typed.trim().replaceFirstChar(Char::uppercase)) },
+                online = { typed -> query = typed; onlineQuery = typed.trim() },
+                scan = { typed ->
+                    query = typed
+                    notice = null
+                    scope.launch {
+                        when (val r = BarcodeScanner.scan(context)) {
+                            is BarcodeScanner.Result.Code -> barcode = r.value
+                            BarcodeScanner.Result.Cancelled -> Unit
+                            is BarcodeScanner.Result.Failed -> notice = r.message
+                        }
+                    }
+                },
+                notice = notice,
+            ),
         )
     }
 }
@@ -303,7 +370,7 @@ private fun SearchOrCreate(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FoodSearch(
-    initial: String,
+    hooks: SearchHooks,
     search: suspend (String) -> List<Candidate>,
     onPick: (Candidate) -> Unit,
     onCancel: (() -> Unit)?,
@@ -313,11 +380,8 @@ private fun FoodSearch(
     recent: List<RecentFood> = emptyList(),
     loadingRecent: Boolean = false,
     onRecent: ((RecentFood) -> Unit)? = null,
-    /** "Not in the list? Add it", with what's typed. */
-    onCreate: ((String) -> Unit)? = null,
-    /** "Search Open Food Facts", with what's typed. */
-    onOnline: ((String) -> Unit)? = null,
 ) {
+    val initial = hooks.query
     var query by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
     var results by remember { mutableStateOf<List<Candidate>?>(null) }
     val focus = remember { FocusRequester() }
@@ -336,13 +400,21 @@ private fun FoodSearch(
         onValueChange = { query = it },
         singleLine = true,
         placeholder = { Text("Search the food list") },
+        trailingIcon = {
+            IconButton(onClick = { hooks.scan(query.text) }) {
+                Icon(ThaliIcons.Barcode, contentDescription = "Scan a barcode", tint = Thali.textSecondary)
+            }
+        },
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp).focusRequester(focus),
     )
     // Under the box, not the results: with the keyboard up, the end of the list is hidden.
     FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        onCreate?.let { create -> Link("Not in the list? Add it") { create(query.text) } }
+        Link("Not in the list? Add it") { hooks.create(query.text) }
         // A button, not as-you-type: Open Food Facts allows 10 searches a minute.
-        if (onOnline != null && query.text.isNotBlank()) Link("Search Open Food Facts") { onOnline(query.text) }
+        if (query.text.isNotBlank()) Link("Search Open Food Facts") { hooks.online(query.text) }
+    }
+    hooks.notice?.let {
+        Text(it, style = MaterialTheme.typography.labelMedium, color = Thali.accentText, modifier = Modifier.padding(bottom = 4.dp))
     }
     val list = results
     when {

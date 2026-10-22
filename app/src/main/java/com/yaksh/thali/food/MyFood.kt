@@ -17,7 +17,7 @@ data class MyFood(
     /** One of [SERVING_UNITS], or null when the label gives no serving. */
     val servingUnit: String?,
     val servingGrams: Double?,
-    /** [SOURCE_LABEL], or [SOURCE_OFF] + barcode. */
+    /** [SOURCE_LABEL]; [SOURCE_OFF] + barcode; or [SOURCE_BARCODE] + barcode (typed from a scanned packet's label). */
     val source: String,
     val created: LocalDate,
 ) {
@@ -40,6 +40,14 @@ data class MyFood(
         const val PREFIX = "MY:"
         const val SOURCE_LABEL = "label"
         const val SOURCE_OFF = "openfoodfacts:"
+        const val SOURCE_BARCODE = "barcode:"
+
+        /** The barcode a food was saved from, so scanning the packet again finds it. Leading zeros dropped (UPC-A = EAN-13 with a 0). */
+        fun barcodeOf(source: String): String? =
+            listOf(SOURCE_OFF, SOURCE_BARCODE).firstOrNull(source::startsWith)
+                ?.let { normalBarcode(source.removePrefix(it)) }
+
+        fun normalBarcode(code: String): String = code.trim().trimStart('0')
 
         /** The product page for a food from Open Food Facts; null for anything else. */
         fun sourceLink(source: String): String? =

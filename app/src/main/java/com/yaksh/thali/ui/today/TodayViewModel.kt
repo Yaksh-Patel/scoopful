@@ -10,6 +10,7 @@ import com.yaksh.thali.food.FoodDatabase
 import com.yaksh.thali.food.FoodMatcher
 import com.yaksh.thali.food.LabelForm
 import com.yaksh.thali.food.MatchResult
+import com.yaksh.thali.food.MyFood
 import com.yaksh.thali.food.Portions
 import com.yaksh.thali.log.Days
 import com.yaksh.thali.log.Draft
@@ -19,6 +20,7 @@ import com.yaksh.thali.log.Meal
 import com.yaksh.thali.log.MealLog
 import com.yaksh.thali.log.RecentFood
 import com.yaksh.thali.log.Recents
+import com.yaksh.thali.online.BarcodeLookup
 import com.yaksh.thali.online.OnlineSearch
 import com.yaksh.thali.parse.MealParser
 import com.yaksh.thali.parse.ParseException
@@ -293,6 +295,12 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
     suspend fun search(query: String): List<Candidate> = foods.search(query)
 
     suspend fun searchOnline(query: String): OnlineSearch = graph.onlineFoods.search(query)
+
+    /** A packet scanned before is already one of the user's foods: no network, straight onto the strip. */
+    suspend fun lookupBarcode(code: String): BarcodeLookup {
+        val mine = log.myFoods().firstOrNull { MyFood.barcodeOf(it.source) == MyFood.normalBarcode(code) }
+        return mine?.let { BarcodeLookup.Mine(Candidate(it.code, it.name)) } ?: graph.onlineFoods.product(code)
+    }
 
     fun sheetStep(up: Boolean) = editSheet { it.step(up) }
 

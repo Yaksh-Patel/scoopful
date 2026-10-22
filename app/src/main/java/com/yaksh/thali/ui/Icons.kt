@@ -56,6 +56,12 @@ object ThaliIcons {
             "c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6" +
             "s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z",
     )
+    /** Drawn for this app (not Material): a barcode in a viewfinder's corners. */
+    val Barcode = icon(
+        "Barcode",
+        "M2,2h5v2H4v3H2zM17,2h5v5h-2V4h-3zM2,17h2v3h3v2H2zM20,17h2v5h-5v-2h3z" +
+            "M6,7h1.5v10H6zM8.5,7h1v10h-1zM10.5,7h2v10h-2zM13.5,7h1v10h-1zM15.5,7h1v10h-1zM17,7h1v10h-1z",
+    )
 
     private fun icon(name: String, path: String) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
         .addPath(PathParser().parsePathString(path).toNodes(), fill = SolidColor(Color.Black))

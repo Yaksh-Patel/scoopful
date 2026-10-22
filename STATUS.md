@@ -1,12 +1,12 @@
 # Status
 
-**Current chunk:** 15 — **DONE** (Open Food Facts search). Chunk 14's cloud gate still in progress.
-Next: 16 (barcode) **only if Yaksh finds OFF search useful on the phone**: ask him, don't assume.
+**Current chunk:** 16 — **DONE** (barcode scan). Chunks 15–16 finish PLAN.md; chunk 14's cloud gate
+still in progress. **Next: nothing planned.** Ask Yaksh what he wants after using 16 on the phone.
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` = next 20 golden rows (free tier: 20
 calls/day/model, resets ~midnight Pacific), added to `evals/runs/cloud-gemini-3.6-flash-c1-conventions/`.
 Progress 2026-10-22: **18/277** (dev 18/39, fresh 0/40), 17/18 exact. Fresh first, then dev, holdout.
 Gate: fresh ≥ Nano's 82.5%. Never run it unasked or on a schedule.
-**Waiting on Yaksh:** phone test of `thali-chunk15-debug.apk` (supersedes 13's and 14's);
+**Waiting on Yaksh:** phone test of `thali-chunk16-debug.apk` (supersedes 13–15; a real packet scan is phone-only);
 `evals/data-review.md` (plate definitions, small INDB pieces, caps, missing foods), not blocking.
 **Push pending:** `gh` is logged in to the *work* account, so no repo was created; he makes a
 **private** personal repo (INDB licence), then
@@ -66,6 +66,23 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
   Capture them opportunistically when next on the phone.
 
 ## Log
+
+### 2026-10-22 — chunk 16 DONE: barcode scan
+- **Scanner:** `play-services-code-scanner:16.1.0` (Google's own scan screen, unbundled). Needs **no camera
+  permission** (merged manifest checked), better than PLAN's "ask on first use". EAN-13/8, UPC-A/E,
+  `allowManualInput` (creased barcodes; also how the AVD was tested), auto-zoom. Module missing →
+  `installModules` + "getting the scanner ready, try again"; manifest `barcode_ui` meta-data covers Play installs.
+  Release APK 3.3 MB (was 3.2).
+- **Entry:** barcode icon in the search box (add sheet and a chip's "Which food?"). Flow: scan → a My food
+  with that barcode → straight onto the strip, **no network**; else `/api/v2/product/<code>` (15 reads/min,
+  own counter) → "Check and save" form, now with the product page's serving when it names a unit
+  ("1 bar (50 g)" → 1 piece = 50 g; "70" or "30 g" → none). Partial macros still open the form.
+  404 or no numbers → "Add it from the label", saved as `barcode:<code>` so the next scan finds it.
+- Note: the product API can differ from the search index (Yoga Bar Protein Bar 362 vs 380 kcal).
+- **AVD:** scanned (typed) 8904335602385 → form with serving → 181 kcal logged (1,564 → 1,745); same code
+  offline → straight to the strip; unknown 8909999999993 → added from label → rescan found it.
+  Test food deleted afterwards. A real camera scan is phone-only.
+- JVM 144 (+7: product, serving, not found / no numbers, barcode sources, HTTP, read limit).
 
 ### 2026-10-22 — chunk 15 DONE: Open Food Facts search
 - **API:** search-a-licious (`search.openfoodfacts.org/search?q=…&fields=…`), no key. The legacy

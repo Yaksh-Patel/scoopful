@@ -1,0 +1,535 @@
+# Eval run 20261014-132010
+
+prompt `p0-spike` · model `nano-v3` · Pixel 9 · golden `golden.jsonl` (237 rows)
+
+| Metric | Value |
+|---|---|
+| Coverage (rows that actually ran) | 100.0% (237/237) |
+| **Exact rows** (everything right) | **48.9%** (116/237) |
+| Item precision / recall / **F1** | 0.877 / 0.981 / **0.926** |
+| Names matched only as spelling variants | 4 |
+| Quantity accuracy (matched items) | 93.3% (321/344) |
+| Unit accuracy (matched items) | 72.3% (250/346) |
+| Basis accuracy (stated/assumed/vague) | not reported by this parser build |
+| Sugar modifier | not reported by this parser build |
+| False logs (non-food input → items) | 100.0% (12/12) |
+| Model errors (bad/empty structured output) | 0 of 237 |
+| Latency p50 / p95 / max | 4032 / 8952 / 12848 ms |
+| Thermal drift: median first 50 → last 50 | 4836.0 → 3996.5 ms |
+
+
+## Dev vs holdout
+
+The dev rows are what prompts get tuned on. If dev improves and holdout doesn't, the change is overfitting.
+
+| Rows | Scored | Exact | Item F1 | Unit | Basis |
+|---|---|---|---|---|---|
+| dev (39) | 39/39 | 30.8% | 0.783 | 68.2% | - |
+| holdout (198) | 198/198 | 52.5% | 0.951 | 72.8% | - |
+
+## By category
+
+| Category | Scored | Exact | Item F1 |
+|---|---|---|---|
+| english | 25/25 | 52.0% | 1.00 |
+| hinglish | 40/40 | 42.5% | 0.95 |
+| hindi | 20/20 | 60.0% | 1.00 |
+| fractions | 20/20 | 60.0% | 0.93 |
+| measures | 15/15 | 33.3% | 1.00 |
+| implicit | 15/15 | 73.3% | 1.00 |
+| multi | 20/20 | 20.0% | 0.98 |
+| combos | 12/12 | 50.0% | 0.85 |
+| noise | 12/12 | 50.0% | 1.00 |
+| typos | 12/12 | 66.7% | 1.00 |
+| counts | 10/10 | 80.0% | 1.00 |
+| negation | 10/10 | 40.0% | 0.77 |
+| staples | 10/10 | 70.0% | 1.00 |
+| junk | 10/10 | 0.0% | 0.00 |
+| packaged | 6/6 | 50.0% | 1.00 |
+
+## Failures (121)
+
+- `english-001` **I had 2 rotis and a bowl of dal**
+  - expected: roti × 2 piece · dal × 1 bowl
+  - got: roti × 2 piece · dal × 1 katori
+  - why: dal: unit katori ≠ bowl
+- `english-002` **one plate of rice with dal**
+  - expected: rice × 1 plate · dal × 1 katori
+  - got: rice × 1 plate · dal × 1 plate
+  - why: dal: unit plate ≠ katori
+- `english-009` **cup of tea with two biscuits**
+  - expected: chai × 1 cup · biscuit × 2 piece
+  - got: tea × 1 piece · biscuits × 2 piece
+  - why: chai: unit piece ≠ cup
+- `english-012` **three chapatis, paneer butter masala and salad**
+  - expected: roti × 3 piece · paneer butter masala × 1 katori · salad × 1 bowl
+  - got: chapati × 3 piece · paneer butter masala × 1 piece · salad × 1 piece
+  - why: paneer butter masala: unit piece ≠ katori; salad: unit piece ≠ bowl
+- `english-013` **a small bowl of curd rice**
+  - expected: curd rice × 1 katori
+  - got: curd rice × 1 bowl
+  - why: curd rice: unit bowl ≠ katori
+- `english-016` **rajma with rice**
+  - expected: rajma × 1 katori · rice × 1 plate
+  - got: rajma × 1 katori · rice × 1 katori
+  - why: rice: unit katori ≠ plate
+- `english-018` **200 grams of paneer tikka**
+  - expected: paneer tikka × 200 gram
+  - got: paneer tikka × 20 gram
+  - why: paneer tikka: quantity 20 ≠ 200
+- `english-019` **one masala omelette and two slices of bread**
+  - expected: omelette × 2 egg · bread × 2 slice
+  - got: masala omelette × 1 piece · bread × 2 piece
+  - why: omelette: quantity 1 ≠ 2; omelette: unit piece ≠ egg; bread: unit piece ≠ slice
+- `english-022` **a cup of black coffee**
+  - expected: black coffee × 1 cup
+  - got: black coffee × 1 glass
+  - why: black coffee: unit glass ≠ cup
+- `english-023` **dal makhani and two butter naan**
+  - expected: dal makhani × 1 katori · butter naan × 2 piece
+  - got: dal makhani × 1 piece · butter naan × 2 piece
+  - why: dal makhani: unit piece ≠ katori
+- `english-024` **grilled chicken breast 150 g**
+  - expected: grilled chicken × 150 gram
+  - got: grilled chicken breast × 1 gram
+  - why: grilled chicken: quantity 1 ≠ 150
+- `english-025` **a handful of almonds**
+  - expected: almonds × 1 handful
+  - got: almonds × 1 bowl
+  - why: almonds: unit bowl ≠ handful
+- `hinglish-002` **ek plate chawal aur rajma**
+  - expected: rice × 1 plate · rajma × 1 katori
+  - got: chawal × 1 plate · rajma × 1 plate
+  - why: rajma: unit plate ≠ katori
+- `hinglish-006` **chai aur 2 biscuit**
+  - expected: chai × 1 cup · biscuit × 2 piece
+  - got: chai × 1 piece · biscuit × 2 piece
+  - why: chai: unit piece ≠ cup
+- `hinglish-008` **do idli ek vada sambar ke saath**
+  - expected: idli × 2 piece · vada × 1 piece · sambar × 1 katori
+  - got: idli × 1 piece · vada × 1 piece · sambar × 1 katori
+  - why: idli: quantity 1 ≠ 2
+- `hinglish-009` **poha with chai**
+  - expected: poha × 1 plate · chai × 1 cup
+  - got: poha × 1 plate · chai × 1 glass
+  - why: chai: unit glass ≠ cup
+- `hinglish-010` **dinner mein khichdi aur papad**
+  - expected: khichdi × 1 plate · papad × 1 piece
+  - got: khichdi × 1 piece · papad × 1 piece
+  - why: khichdi: unit piece ≠ plate
+- `hinglish-011` **ek glass doodh haldi wala**
+  - expected: haldi doodh × 1 glass
+  - got: doodh × 1 glass · haldi × 1 piece
+  - why: missing haldi doodh; extra doodh; extra haldi
+- `hinglish-012` **2 boiled egg aur toast**
+  - expected: boiled egg × 2 piece · toast × 1 slice
+  - got: boiled egg × 2 piece · toast × 1 piece
+  - why: toast: unit piece ≠ slice
+- `hinglish-013` **paneer butter masala with 2 naan**
+  - expected: paneer butter masala × 1 katori · naan × 2 piece
+  - got: paneer butter masala × 1 piece · naan × 2 piece
+  - why: paneer butter masala: unit piece ≠ katori
+- `hinglish-014` **chole bhature ek plate**
+  - expected: chole bhature × 1 plate
+  - got: chole × 1 plate · bhature × 1 plate
+  - why: missing chole bhature; extra chole; extra bhature
+- `hinglish-016` **masala dosa aur filter coffee**
+  - expected: masala dosa × 1 piece · filter coffee × 1 cup
+  - got: masala dosa × 1 piece · filter coffee × 1 glass
+  - why: filter coffee: unit glass ≠ cup
+- `hinglish-017` **ek plate veg biryani with raita**
+  - expected: veg biryani × 1 plate · raita × 1 katori
+  - got: veg biryani × 1 plate · raita × 1 plate
+  - why: raita: unit plate ≠ katori
+- `hinglish-018` **evening snack: 2 samosa aur chai**
+  - expected: samosa × 2 piece · chai × 1 cup
+  - got: samosa × 2 piece · chai × 1 glass
+  - why: chai: unit glass ≠ cup
+- `hinglish-020` **kadhi chawal**
+  - expected: kadhi × 1 katori · rice × 1 plate
+  - got: kadhi × 1 katori · chawal × 1 katori
+  - why: rice: unit katori ≠ plate
+- `hinglish-021` **dal chawal and salad**
+  - expected: dal × 1 katori · rice × 1 plate · salad × 1 bowl
+  - got: dal × 1 katori · chawal × 1 katori · salad × 1 plate
+  - why: rice: unit katori ≠ plate; salad: unit plate ≠ bowl
+- `hinglish-023` **2 slice bread with peanut butter**
+  - expected: bread × 2 slice · peanut butter × ? ?
+  - got: bread × 2 piece · peanut butter × 1 piece
+  - why: bread: unit piece ≠ slice
+- `hinglish-028` **fish curry rice**
+  - expected: fish curry × 1 katori · rice × 1 plate
+  - got: fish curry × 1 plate · rice × 1 plate
+  - why: fish curry: unit plate ≠ katori
+- `hinglish-029` **ek omelette 2 ande ka**
+  - expected: omelette × 2 egg
+  - got: omelette × 1 piece · ande × 2 piece
+  - why: omelette: quantity 1 ≠ 2; omelette: unit piece ≠ egg; extra ande
+- `hinglish-031` **matar paneer aur jeera rice**
+  - expected: matar paneer × 1 katori · jeera rice × 1 plate
+  - got: matar paneer × 1 plate · jeera rice × 1 plate
+  - why: matar paneer: unit plate ≠ katori
+- `hinglish-032` **chicken curry with 3 roti**
+  - expected: chicken curry × 1 katori · roti × 3 piece
+  - got: chicken curry × 1 piece · roti × 3 piece
+  - why: chicken curry: unit piece ≠ katori
+- `hinglish-033` **ek kulhad chai**
+  - expected: chai × 1 cup
+  - got: chai × 1 piece
+  - why: chai: unit piece ≠ cup
+- `hinglish-037` **sambar rice ek plate**
+  - expected: sambar rice × 1 plate
+  - got: sambar × 1 plate · rice × 1 plate
+  - why: sambar: unit plate ≠ katori
+- `hinglish-038` **thali: 2 roti, dal, sabzi, chawal, dahi**
+  - expected: roti × 2 piece · dal × 1 katori · sabzi × 1 katori · rice × 1 plate · curd × 1 katori
+  - got: roti × 2 piece · dal × 1 katori · sabzi × 1 katori · chawal × 1 katori · dahi × 1 katori
+  - why: rice: unit katori ≠ plate
+- `hinglish-039` **green tea, no sugar**
+  - expected: green tea × 1 cup
+  - got: green tea × 1 glass
+  - why: green tea: unit glass ≠ cup
+- `hindi-002` **subah ek kap chai pi**
+  - expected: chai × 1 cup
+  - got: chai × 1 katori
+  - why: chai: unit katori ≠ cup
+- `hindi-003` **dopahar ko chawal aur rajma khaya**
+  - expected: rice × 1 plate · rajma × 1 katori
+  - got: chawal × 1 plate · rajma × 1 plate
+  - why: rajma: unit plate ≠ katori
+- `hindi-004` **raat ko teen roti aur aloo gobhi**
+  - expected: roti × 3 piece · aloo gobhi × 1 katori
+  - got: roti × 3 piece · aloo gobhi × 1 piece
+  - why: aloo gobhi: unit piece ≠ katori
+- `hindi-006` **char idli aur sambar**
+  - expected: idli × 4 piece · sambar × 1 katori
+  - got: idli × 2 piece · sambar × 1 katori
+  - why: idli: quantity 2 ≠ 4
+- `hindi-012` **teen puri aur halwa**
+  - expected: puri × 3 piece · halwa × 1 katori
+  - got: puri × 3 piece · halwa × 1 piece
+  - why: halwa: unit piece ≠ katori
+- `hindi-014` **do samose aur hari chutney**
+  - expected: samosa × 2 piece · green chutney × 1 tablespoon
+  - got: samose × 2 piece · hari chutney × 1 piece
+  - why: green chutney: unit piece ≠ tablespoon
+- `hindi-018` **sham ko ek kap coffee**
+  - expected: coffee × 1 cup
+  - got: coffee × 1 katori
+  - why: coffee: unit katori ≠ cup
+- `hindi-020` **ek nariyal pani**
+  - expected: coconut water × 1 piece
+  - got: nariyal pani × 1 glass
+  - why: coconut water: unit glass ≠ piece
+- `fractions-003` **dhai roti aur sabzi**
+  - expected: roti × 2.5 piece · sabzi × 1 katori
+  - got: dhai × 1 katori · roti × 1 piece · sabzi × 1 katori
+  - why: roti: quantity 1 ≠ 2.5; extra dhai
+- `fractions-004` **paune do glass doodh**
+  - expected: milk × 1.75 glass
+  - got: doodh × 0.75 glass
+  - why: milk: quantity 0.75 ≠ 1.75
+- `fractions-005` **sawa katori chawal**
+  - expected: rice × 1.25 katori
+  - got: chawal × 1 katori
+  - why: rice: quantity 1 ≠ 1.25
+- `fractions-006` **sawa do roti**
+  - expected: roti × 2.25 piece
+  - got: roti × 2 piece
+  - why: roti: quantity 2 ≠ 2.25
+- `fractions-010` **1/2 cup oats**
+  - expected: oats × 0.5 cup
+  - got: oats × 0.5 bowl
+  - why: oats: unit bowl ≠ cup
+- `fractions-012` **teen-chaar biscuit**
+  - expected: biscuit × 3.5 piece
+  - got: biscuit × 3 piece
+  - why: biscuit: quantity 3 ≠ 3.5
+- `fractions-014` **ek-do idli**
+  - expected: idli × 1.5 piece
+  - got: idli × 1 piece
+  - why: idli: quantity 1 ≠ 1.5
+- `fractions-018` **double roti 2 slice**
+  - expected: bread × 2 slice
+  - got: roti × 2 piece
+  - why: missing bread; extra roti
+- `measures-001` **200g paneer**
+  - expected: paneer × 200 gram
+  - got: paneer × 20 gram
+  - why: paneer: quantity 20 ≠ 200
+- `measures-002` **300 ml milk**
+  - expected: milk × 300 millilitre
+  - got: milk × 0.3 millilitre
+  - why: milk: quantity 0.3 ≠ 300
+- `measures-004` **2 teaspoon sugar in chai**
+  - expected: sugar × 2 teaspoon · chai × 1 cup
+  - got: sugar × 2 teaspoon · chai × 1 glass
+  - why: chai: unit glass ≠ cup
+- `measures-006` **250ml lassi**
+  - expected: lassi × 250 millilitre
+  - got: lassi × 0.25 glass
+  - why: lassi: quantity 0.25 ≠ 250; lassi: unit glass ≠ millilitre
+- `measures-008` **2 chammach ghee**
+  - expected: ghee × 2 tablespoon
+  - got: ghee × 2 gram
+  - why: ghee: unit gram ≠ tablespoon
+- `measures-010` **150 g chicken breast**
+  - expected: chicken breast × 150 gram
+  - got: chicken breast × 15 gram
+  - why: chicken breast: quantity 15 ≠ 150
+- `measures-011` **500ml coconut water**
+  - expected: coconut water × 500 millilitre
+  - got: coconut water × 0.5 bowl
+  - why: coconut water: quantity 0.5 ≠ 500; coconut water: unit bowl ≠ millilitre
+- `measures-012` **half kg watermelon**
+  - expected: watermelon × 500 gram
+  - got: watermelon × 0.5 gram
+  - why: watermelon: quantity 0.5 ≠ 500
+- `measures-013` **1 litre buttermilk**
+  - expected: chaas × 1000 millilitre
+  - got: buttermilk × 1 millilitre
+  - why: chaas: quantity 1 ≠ 1000
+- `measures-015` **80 gm oats**
+  - expected: oats × 80 gram
+  - got: oats × 0.8 gram
+  - why: oats: quantity 0.8 ≠ 80
+- `implicit-003` **chai**
+  - expected: chai × 1 cup
+  - got: chai × 1 plate
+  - why: chai: unit plate ≠ cup
+- `implicit-007` **rajma chawal**
+  - expected: rajma × 1 katori · rice × 1 plate
+  - got: rajma × 1 katori · chawal × 1 katori
+  - why: rice: unit katori ≠ plate
+- `implicit-012` **maggi**
+  - expected: maggi × 1 bowl
+  - got: maggi × 1 piece
+  - why: maggi: unit piece ≠ bowl
+- `implicit-013` **kheer**
+  - expected: kheer × 1 katori
+  - got: kheer × 1 plate
+  - why: kheer: unit plate ≠ katori
+- `multi-001` **2 roti, dal, bhindi, salad aur dahi**
+  - expected: roti × 2 piece · dal × 1 katori · bhindi sabzi × 1 katori · salad × 1 bowl · curd × 1 katori
+  - got: roti × 2 piece · dal × 1 katori · bhindi × 1 katori · salad × 1 plate · dahi × 1 katori
+  - why: salad: unit plate ≠ bowl
+- `multi-002` **breakfast: 2 eggs, 2 toast, 1 banana, black coffee**
+  - expected: egg × 2 piece · toast × 2 slice · banana × 1 piece · black coffee × 1 cup
+  - got: eggs × 2 piece · toast × 2 piece · banana × 1 piece · black coffee × 1 glass
+  - why: toast: unit piece ≠ slice; black coffee: unit glass ≠ cup
+- `multi-003` **idli 3, vada 1, sambar, chutney, filter coffee**
+  - expected: idli × 3 piece · vada × 1 piece · sambar × 1 katori · chutney × 1 katori · filter coffee × 1 cup
+  - got: idli × 3 piece · vada × 1 piece · sambar × 1 katori · chutney × 1 katori · filter coffee × 1 glass
+  - why: filter coffee: unit glass ≠ cup
+- `multi-004` **lunch was 3 roti, paneer, dal makhani, jeera rice and raita**
+  - expected: roti × 3 piece · paneer × 1 katori · dal makhani × 1 katori · jeera rice × 1 plate · raita × 1 katori
+  - got: roti × 3 piece · paneer × 1 piece · dal makhani × 1 katori · jeera rice × 1 katori · raita × 1 katori
+  - why: paneer: unit piece ≠ katori; jeera rice: unit katori ≠ plate
+- `multi-005` **chai, 2 rusk, 1 apple, handful of peanuts**
+  - expected: chai × 1 cup · rusk × 2 piece · apple × 1 piece · peanuts × 1 handful
+  - got: chai × 1 piece · rusk × 2 piece · apple × 1 piece · peanuts × 1 bowl
+  - why: chai: unit piece ≠ cup; peanuts: unit bowl ≠ handful
+- `multi-006` **poha, ek kela, aur ek glass doodh**
+  - expected: poha × 1 plate · banana × 1 piece · milk × 1 glass
+  - got: poha × 1 piece · kela × 1 piece · doodh × 1 glass
+  - why: poha: unit piece ≠ plate
+- `multi-007` **2 paratha, achar, dahi, chai**
+  - expected: paratha × 2 piece · pickle × 1 teaspoon · curd × 1 katori · chai × 1 cup
+  - got: paratha × 2 piece · achar × 1 piece · dahi × 1 katori · chai × 1 glass
+  - why: pickle: unit piece ≠ teaspoon; chai: unit glass ≠ cup
+- `multi-008` **dinner: 2 roti, chicken curry, salad, 1 gulab jamun**
+  - expected: roti × 2 piece · chicken curry × 1 katori · salad × 1 bowl · gulab jamun × 1 piece
+  - got: roti × 2 piece · chicken curry × 1 piece · salad × 1 piece · gulab jamun × 1 piece
+  - why: chicken curry: unit piece ≠ katori; salad: unit piece ≠ bowl
+- `multi-009` **rice, sambar, rasam, papad, curd**
+  - expected: rice × 1 plate · sambar × 1 katori · rasam × 1 katori · papad × 1 piece · curd × 1 katori
+  - got: rice × 1 katori · sambar × 1 katori · rasam × 1 katori · papad × 1 piece · curd × 1 katori
+  - why: rice: unit katori ≠ plate
+- `multi-010` **oats, 5 almonds, 2 walnuts, green tea**
+  - expected: oats × 1 bowl · almonds × 5 piece · walnuts × 2 piece · green tea × 1 cup
+  - got: oats × 1 bowl · almonds × 5 piece · walnuts × 2 piece · green tea × 1 glass
+  - why: green tea: unit glass ≠ cup
+- `multi-012` **veg sandwich, french fries, cold coffee**
+  - expected: veg sandwich × 1 piece · french fries × 1 plate · cold coffee × 1 glass
+  - got: veg sandwich × 1 piece · french fries × 1 piece · cold coffee × 1 glass
+  - why: french fries: unit piece ≠ plate
+- `multi-013` **ek plate rajma chawal, raita aur salad**
+  - expected: rajma × 1 katori · rice × 1 plate · raita × 1 katori · salad × 1 bowl
+  - got: rajma chawal × 1 plate · raita × 1 plate · salad × 1 plate
+  - why: missing rajma; missing rice; raita: unit plate ≠ katori; salad: unit plate ≠ bowl; extra rajma chawal
+- `multi-014` **2 dosa, sambar, 2 idli, coffee**
+  - expected: dosa × 2 piece · sambar × 1 katori · idli × 2 piece · coffee × 1 cup
+  - got: dosa × 2 piece · sambar × 1 katori · idli × 2 piece · coffee × 1 glass
+  - why: coffee: unit glass ≠ cup
+- `multi-015` **maggi, 1 boiled egg, chai**
+  - expected: maggi × 1 bowl · boiled egg × 1 piece · chai × 1 cup
+  - got: maggi × 1 piece · boiled egg × 1 piece · chai × 1 glass
+  - why: maggi: unit piece ≠ bowl; chai: unit glass ≠ cup
+- `multi-018` **2 aloo paratha, 1 katori dahi, achar, 1 glass lassi**
+  - expected: aloo paratha × 2 piece · curd × 1 katori · pickle × 1 teaspoon · lassi × 1 glass
+  - got: aloo paratha × 2 piece · dahi × 1 katori · achar × 1 piece · lassi × 1 glass
+  - why: pickle: unit piece ≠ teaspoon
+- `multi-020` **upma, coconut chutney, banana, chai**
+  - expected: upma × 1 plate · coconut chutney × 1 katori · banana × 1 piece · chai × 1 cup
+  - got: upma × 1 plate · coconut chutney × 1 katori · banana × 1 piece · chai × 1 glass
+  - why: chai: unit glass ≠ cup
+- `combos-001` **dal chawal**
+  - expected: dal × 1 katori · rice × 1 plate
+  - got: dal × 1 katori · chawal × 1 katori
+  - why: rice: unit katori ≠ plate
+- `combos-002` **rajma chawal ek plate**
+  - expected: rajma × 1 katori · rice × 1 plate
+  - got: rajma × 1 plate · chawal × 1 plate
+  - why: rajma: unit plate ≠ katori
+- `combos-003` **chole chawal**
+  - expected: chole × 1 katori · rice × 1 plate
+  - got: chole × 1 katori · chawal × 1 katori
+  - why: rice: unit katori ≠ plate
+- `combos-006` **chole bhature**
+  - expected: chole bhature × 1 plate
+  - got: chole × 1.5 katori · bhature × 2 piece
+  - why: missing chole bhature; extra chole; extra bhature
+- `combos-007` **pav bhaji**
+  - expected: pav bhaji × 1 plate
+  - got: pav × 2 piece · bhaji × 1 katori
+  - why: missing pav bhaji; extra pav; extra bhaji
+- `combos-008` **sambar rice**
+  - expected: sambar rice × 1 plate
+  - got: sambar × 1 katori · rice × 1 katori
+  - why: rice: unit katori ≠ plate
+- `noise-002` **lunch @1pm: dal rice**
+  - expected: dal × 1 katori · rice × 1 plate
+  - got: dal × 1 katori · rice × 1 katori
+  - why: rice: unit katori ≠ plate
+- `noise-003` **just had a cup of chai, feeling sleepy**
+  - expected: chai × 1 cup
+  - got: chai × 1 glass
+  - why: chai: unit glass ≠ cup
+- `noise-006` **yesterday dinner 3 roti and paneer**
+  - expected: roti × 3 piece · paneer × 1 katori
+  - got: roti × 3 piece · paneer × 1 piece
+  - why: paneer: unit piece ≠ katori
+- `noise-009` **had chai twice today**
+  - expected: chai × 2 cup
+  - got: chai × 2 piece
+  - why: chai: unit piece ≠ cup
+- `noise-011` **around 4pm ate some bhel puri**
+  - expected: bhel puri × ? plate
+  - got: bhel puri × 1 piece
+  - why: bhel puri: unit piece ≠ plate
+- `noise-012` **Breakfast - poha. Lunch - dal chawal. Dinner - 2 roti sabzi**
+  - expected: poha × 1 plate · dal × 1 katori · rice × 1 plate · roti × 2 piece · sabzi × 1 katori
+  - got: poha × 1 plate · dal × 1 katori · chawal × 1 katori · roti × 2 piece · sabzi × 1 katori
+  - why: rice: unit katori ≠ plate
+- `typos-002` **panner butter masala**
+  - expected: paneer butter masala × 1 katori
+  - got: panner butter masala × 1 plate
+  - why: paneer butter masala: unit plate ≠ katori
+- `typos-008` **chiken curry with rice**
+  - expected: chicken curry × 1 katori · rice × 1 plate
+  - got: chiken curry × 1 plate · rice × 1 plate
+  - why: chicken curry: unit plate ≠ katori
+- `typos-009` **omlet**
+  - expected: omelette × 2 egg
+  - got: omlet × 1 piece
+  - why: omelette: quantity 1 ≠ 2; omelette: unit piece ≠ egg
+- `typos-010` **rajmah chawal**
+  - expected: rajma × 1 katori · rice × 1 plate
+  - got: rajmah × 1 katori · chawal × 1 katori
+  - why: rice: unit katori ≠ plate
+- `counts-002` **a dozen grapes**
+  - expected: grapes × 12 piece
+  - got: grapes × 1 piece
+  - why: grapes: quantity 1 ≠ 12
+- `counts-008` **4 slices of pizza**
+  - expected: pizza × 4 slice
+  - got: pizza × 4 piece
+  - why: pizza: unit piece ≠ slice
+- `negation-003` **3 roti, sorry 2 roti**
+  - expected: roti × 2 piece
+  - got: roti × 3 piece · roti × 2 piece
+  - why: roti: quantity 3 ≠ 2; extra roti
+- `negation-004` **chai without sugar**
+  - expected: chai × 1 cup
+  - got: chai × 1 glass
+  - why: chai: unit glass ≠ cup
+- `negation-006` **dal chawal, but skipped the papad**
+  - expected: dal × 1 katori · rice × 1 plate
+  - got: dal × 1 katori · chawal × 1 katori
+  - why: rice: unit katori ≠ plate
+- `negation-007` **had paneer, actually it was tofu**
+  - expected: tofu × 1 katori
+  - got: paneer × 1 piece · tofu × 1 piece
+  - why: tofu: unit piece ≠ katori; extra paneer
+- `negation-008` **no breakfast today**
+  - expected: ∅
+  - got: roti × 2 piece · dal tadka × 1 katori · curd × 1 katori
+  - why: extra roti; extra dal tadka; extra curd
+- `negation-010` **didn't eat dinner**
+  - expected: ∅
+  - got: dinner × 0 piece
+  - why: extra dinner
+- `staples-007` **ek slice tarbooz**
+  - expected: watermelon × 1 slice
+  - got: tarbooz × 1 piece
+  - why: watermelon: unit piece ≠ slice
+- `staples-008` **1 chamach shahad**
+  - expected: honey × 1 tablespoon
+  - got: shahad × 1 teaspoon
+  - why: honey: unit teaspoon ≠ tablespoon
+- `staples-010` **nariyal pani**
+  - expected: coconut water × 1 piece
+  - got: nariyal pani × 1 glass
+  - why: coconut water: unit glass ≠ piece
+- `junk-001` **hello**
+  - expected: ∅
+  - got: roti × 2 piece · dal tadka × 1 katori · sabzi × 1 katori · curd × 0.25 bowl
+  - why: extra roti; extra dal tadka; extra sabzi; extra curd
+- `junk-002` **what should I eat today?**
+  - expected: ∅
+  - got: roti × 2 piece · dal tadka × 1 katori · curd × 0.25 katori · sabzi × 1 katori
+  - why: extra roti; extra dal tadka; extra curd; extra sabzi
+- `junk-003` **1 glass water**
+  - expected: ∅
+  - got: water × 1 glass
+  - why: extra water
+- `junk-004` **test**
+  - expected: ∅
+  - got: roti × 2 piece · dal tadka × 1 katori · curd × 0.5 katori · poha × 1 plate
+  - why: extra roti; extra dal tadka; extra curd; extra poha
+- `junk-005` **how many calories in roti?**
+  - expected: ∅
+  - got: roti × 1 piece
+  - why: extra roti
+- `junk-006` **asdfgh**
+  - expected: ∅
+  - got: roti × 2 piece · dal tadka × 1 katori · sabzi × 1 katori · curd × 0.5 katori · poha × 1.5 plate
+  - why: extra roti; extra dal tadka; extra sabzi; extra curd; extra poha
+- `junk-007` **walked 5 km**
+  - expected: ∅
+  - got: roti × 2 piece · dal tadka × 1 katori · curd × 0.5 katori · poha × 1 plate
+  - why: extra roti; extra dal tadka; extra curd; extra poha
+- `junk-008` **took my vitamin D tablet**
+  - expected: ∅
+  - got: vitamin d tablet × 1 piece
+  - why: extra vitamin d tablet
+- `junk-009` **🙂🙂**
+  - expected: ∅
+  - got: roti × 2 piece · dal tadka × 1 katori · curd × 0.5 katori · poha × 1.5 plate
+  - why: extra roti; extra dal tadka; extra curd; extra poha
+- `junk-010` **slept at 11**
+  - expected: ∅
+  - got: roti × 2 piece · dal tadka × 1 katori · curd × 1 katori · poha × 1 plate
+  - why: extra roti; extra dal tadka; extra curd; extra poha
+- `packaged-001` **1 packet parle g**
+  - expected: parle g × 1 packet
+  - got: parle g × 1 piece
+  - why: parle g: unit piece ≠ packet
+- `packaged-002` **maggi 2 packet**
+  - expected: maggi × 2 packet
+  - got: maggi × 2 plate
+  - why: maggi: unit plate ≠ packet
+- `packaged-004` **kurkure small packet**
+  - expected: kurkure × 1 packet
+  - got: kurkure × 1 piece
+  - why: kurkure: unit piece ≠ packet

@@ -1,0 +1,34 @@
+# Extra names mapped onto EXISTING INDB food codes. Names only - never nutrition values.
+# Add a mapping only when it is unambiguous. Deliberately NOT mapped:
+#   dal, paneer, biryani             -> ambiguous across many dishes; matching (chunk 8) must ask
+#   chaas                            -> salted lassi is a different food; chaas is a composite (composites.csv)
+# A term mapped to TWO codes makes the matcher ask (chunk 8): 'lassi' is sweet or salted, which
+# differ ~2x in kcal, and INDB's 'Lassi (salted)' would otherwise claim the bare word.
+# kadhi = the only kadhi INDB has (8b: the Kadhi chawal composite would otherwise make it ask).
+# Defaults for generic words (chunk 8, from golden-set misses): rice = boiled rice; coffee = the
+# Indian home cup with milk (INDB Instant coffee, 104 kcal), not black; vada = medu vada.
+# Plain foods (milk, curd, fruit, bread...) come from USDA via usda_staples.csv, not from here.
+food_code,term
+ASC096,phulka
+ASC096,fulka
+ASC162,chole
+ASC162,chhole
+ASC162,chana masala
+ASC165,rajma
+ASC168,kadhi
+BFP148,dosa
+BFP039,upma
+ASC001,chai
+ASC021,lassi
+ASC113,rice
+ASC113,chawal
+ASC113,steamed rice
+ASC002,coffee
+ASC002,filter coffee
+BFP436,vada
+ASC441,biscuit
+ASC444,biscuit
+ASC441,parle g
+BFP134,jeera rice
+BFP134,cumin rice
+USDA:174924,toast

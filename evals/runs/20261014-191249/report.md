@@ -1,0 +1,911 @@
+# Eval run 20261014-191249
+
+prompt `p1-schema` · model `nano-v3` · Pixel 9 · golden `golden.jsonl` (237 rows)
+
+| Metric | Value |
+|---|---|
+| Coverage (rows that actually ran) | 100.0% (237/237) |
+| **Exact rows** (everything right) | **9.3%** (22/237) |
+| Item precision / recall / **F1** | 0.952 / 0.975 / **0.963** |
+| Names matched only as spelling variants | 4 |
+| Quantity accuracy (matched items) | 93.0% (317/341) |
+| Unit accuracy (matched items) | 82.8% (284/343) |
+| Basis accuracy (stated/assumed/vague) | 52.8% (187/354) |
+| Sugar modifier | 0.7% (2/292) |
+| False logs (non-food input → items) | 100.0% (12/12) |
+| Model errors (bad/empty structured output) | 0 of 237 |
+| Latency p50 / p95 / max | 10446 / 14059 / 16659 ms |
+| Thermal drift: median first 50 → last 50 | 9809.5 → 10190.0 ms |
+
+
+## Dev vs holdout
+
+The dev rows are what prompts get tuned on. If dev improves and holdout doesn't, the change is overfitting.
+
+| Rows | Scored | Exact | Item F1 | Unit | Basis |
+|---|---|---|---|---|---|
+| dev (39) | 39/39 | 10.3% | 0.874 | 81.8% | 48.9% |
+| holdout (198) | 198/198 | 9.1% | 0.978 | 82.9% | 53.4% |
+
+## By category
+
+| Category | Scored | Exact | Item F1 |
+|---|---|---|---|
+| english | 25/25 | 12.0% | 1.00 |
+| hinglish | 40/40 | 12.5% | 0.99 |
+| hindi | 20/20 | 0.0% | 1.00 |
+| fractions | 20/20 | 10.0% | 0.93 |
+| measures | 15/15 | 20.0% | 0.97 |
+| implicit | 15/15 | 6.7% | 1.00 |
+| multi | 20/20 | 0.0% | 0.98 |
+| combos | 12/12 | 0.0% | 0.89 |
+| noise | 12/12 | 16.7% | 1.00 |
+| typos | 12/12 | 16.7% | 1.00 |
+| counts | 10/10 | 10.0% | 1.00 |
+| negation | 10/10 | 20.0% | 0.82 |
+| staples | 10/10 | 10.0% | 1.00 |
+| junk | 10/10 | 0.0% | 0.00 |
+| packaged | 6/6 | 0.0% | 1.00 |
+
+## Failures (215)
+
+- `english-001` **I had 2 rotis and a bowl of dal**
+  - expected: roti × 2 piece · dal × 1 bowl
+  - got: roti × 2 piece · dal × 1 bowl
+  - why: roti: sugar none ≠ None; dal: sugar none ≠ None
+- `english-002` **one plate of rice with dal**
+  - expected: rice × 1 plate · dal × 1 katori
+  - got: rice × 1 plate · dal × 1 plate
+  - why: rice: sugar none ≠ None; dal: unit plate ≠ katori; dal: basis stated ≠ assumed; dal: sugar none ≠ None
+- `english-003` **I had 3 idlis with sambar**
+  - expected: idli × 3 piece · sambar × 1 katori
+  - got: idli × 3 piece · sambar × 1 katori
+  - why: idli: sugar none ≠ None; sambar: basis stated ≠ assumed; sambar: sugar none ≠ None
+- `english-004` **a glass of milk**
+  - expected: milk × 1 glass
+  - got: milk × 1 glass
+  - why: milk: sugar none ≠ None
+- `english-005` **two boiled eggs**
+  - expected: boiled egg × 2 piece
+  - got: boiled eggs × 2 piece
+  - why: boiled egg: sugar none ≠ None
+- `english-006` **masala dosa with coconut chutney**
+  - expected: masala dosa × 1 piece · coconut chutney × 1 katori
+  - got: masala dosa × 1 piece · coconut chutney × 1 katori
+  - why: masala dosa: basis stated ≠ assumed; masala dosa: sugar none ≠ None; coconut chutney: basis stated ≠ assumed; coconut chutney: sugar none ≠ None
+- `english-007` **a bowl of poha**
+  - expected: poha × 1 bowl
+  - got: poha × 1 bowl
+  - why: poha: sugar none ≠ None
+- `english-008` **one banana and an apple**
+  - expected: banana × 1 piece · apple × 1 piece
+  - got: banana × 1 piece · apple × 1 piece
+  - why: banana: sugar none ≠ None; apple: sugar none ≠ None
+- `english-009` **cup of tea with two biscuits**
+  - expected: chai × 1 cup · biscuit × 2 piece
+  - got: tea × 1 cup · biscuits × 2 piece
+  - why: chai: sugar none ≠ None; biscuit: sugar none ≠ None
+- `english-010` **aloo paratha with curd**
+  - expected: aloo paratha × 1 piece · curd × 1 katori
+  - got: aloo paratha × 1 piece · curd × 1 katori
+  - why: aloo paratha: basis stated ≠ assumed; aloo paratha: sugar none ≠ None; curd: basis stated ≠ assumed; curd: sugar none ≠ None
+- `english-012` **three chapatis, paneer butter masala and salad**
+  - expected: roti × 3 piece · paneer butter masala × 1 katori · salad × 1 bowl
+  - got: chapati × 3 piece · paneer butter masala × 1 katori · salad × 1 plate
+  - why: roti: sugar none ≠ None; paneer butter masala: basis stated ≠ assumed; paneer butter masala: sugar none ≠ None; salad: unit plate ≠ bowl; salad: basis stated ≠ assumed; salad: sugar none ≠ None
+- `english-013` **a small bowl of curd rice**
+  - expected: curd rice × 1 katori
+  - got: curd rice × 1 bowl
+  - why: curd rice: unit bowl ≠ katori; curd rice: sugar none ≠ None
+- `english-015` **half a plate of chole bhature**
+  - expected: chole bhature × 0.5 plate
+  - got: chole bhature × 0.5 plate
+  - why: chole bhature: sugar none ≠ None
+- `english-016` **rajma with rice**
+  - expected: rajma × 1 katori · rice × 1 plate
+  - got: rajma × 1 katori · rice × 1 katori
+  - why: rajma: basis stated ≠ assumed; rajma: sugar none ≠ None; rice: unit katori ≠ plate; rice: basis stated ≠ assumed; rice: sugar none ≠ None
+- `english-017` **a glass of mango lassi**
+  - expected: mango lassi × 1 glass
+  - got: mango lassi × 1 glass
+  - why: mango lassi: sugar none ≠ None
+- `english-019` **one masala omelette and two slices of bread**
+  - expected: omelette × 2 egg · bread × 2 slice
+  - got: masala omelette × 1 piece · bread × 2 slice
+  - why: omelette: quantity 1 ≠ 2; omelette: unit piece ≠ egg; omelette: basis stated ≠ assumed; omelette: sugar none ≠ None; bread: sugar none ≠ None
+- `english-020` **a bowl of oats with milk**
+  - expected: oats × 1 bowl · milk × ? ?
+  - got: oats × 1 bowl · milk × 1 bowl
+  - why: oats: sugar none ≠ None; milk: basis stated ≠ vague; milk: sugar none ≠ None
+- `english-021` **4 pieces of gulab jamun**
+  - expected: gulab jamun × 4 piece
+  - got: gulab jamun × 4 piece
+  - why: gulab jamun: sugar none ≠ None
+- `english-022` **a cup of black coffee**
+  - expected: black coffee × 1 cup
+  - got: black coffee × 1 cup
+  - why: black coffee: sugar none ≠ None
+- `english-023` **dal makhani and two butter naan**
+  - expected: dal makhani × 1 katori · butter naan × 2 piece
+  - got: dal makhani × 1 katori · butter naan × 2 piece
+  - why: dal makhani: basis stated ≠ assumed; dal makhani: sugar none ≠ None; butter naan: sugar none ≠ None
+- `english-024` **grilled chicken breast 150 g**
+  - expected: grilled chicken × 150 gram
+  - got: grilled chicken breast × 150 glass
+  - why: grilled chicken: unit glass ≠ gram
+- `english-025` **a handful of almonds**
+  - expected: almonds × 1 handful
+  - got: almonds × 1 handful
+  - why: almonds: basis stated ≠ vague; almonds: sugar none ≠ None
+- `hinglish-001` **2 roti aur dal**
+  - expected: roti × 2 piece · dal × 1 katori
+  - got: roti × 2 piece · dal × 1 katori
+  - why: roti: sugar none ≠ None; dal: basis stated ≠ assumed; dal: sugar none ≠ None
+- `hinglish-002` **ek plate chawal aur rajma**
+  - expected: rice × 1 plate · rajma × 1 katori
+  - got: chawal × 1 plate · rajma × 1 plate
+  - why: rice: sugar none ≠ None; rajma: unit plate ≠ katori; rajma: basis stated ≠ assumed; rajma: sugar none ≠ None
+- `hinglish-003` **aaj lunch mein 3 chapati, bhindi ki sabzi aur dahi**
+  - expected: roti × 3 piece · bhindi sabzi × 1 katori · curd × 1 katori
+  - got: chapati × 3 piece · bhindi ki sabzi × 1 katori · dahi × 1 katori
+  - why: roti: sugar none ≠ None; bhindi sabzi: basis stated ≠ assumed; bhindi sabzi: sugar none ≠ None; curd: basis stated ≠ assumed; curd: sugar none ≠ None
+- `hinglish-004` **breakfast: 2 aloo paratha with butter**
+  - expected: aloo paratha × 2 piece · butter × ? ?
+  - got: aloo paratha × 2 piece · butter × 1 tablespoon
+  - why: aloo paratha: sugar none ≠ None; butter: basis stated ≠ vague; butter: sugar none ≠ None
+- `hinglish-006` **chai aur 2 biscuit**
+  - expected: chai × 1 cup · biscuit × 2 piece
+  - got: chai × 1 cup · biscuit × 2 piece
+  - why: chai: basis stated ≠ assumed; chai: sugar none ≠ None; biscuit: sugar none ≠ None
+- `hinglish-007` **1 bowl maggi**
+  - expected: maggi × 1 bowl
+  - got: maggi × 1 bowl
+  - why: maggi: sugar none ≠ None
+- `hinglish-008` **do idli ek vada sambar ke saath**
+  - expected: idli × 2 piece · vada × 1 piece · sambar × 1 katori
+  - got: idli × 1 piece · vada × 1 piece · sambar × 1 katori
+  - why: idli: quantity 1 ≠ 2; idli: sugar none ≠ None; vada: sugar none ≠ None; sambar: basis stated ≠ assumed; sambar: sugar none ≠ None
+- `hinglish-009` **poha with chai**
+  - expected: poha × 1 plate · chai × 1 cup
+  - got: poha × 1 plate · chai × 1 cup
+  - why: poha: basis stated ≠ assumed; poha: sugar none ≠ None; chai: basis stated ≠ assumed; chai: sugar none ≠ None
+- `hinglish-010` **dinner mein khichdi aur papad**
+  - expected: khichdi × 1 plate · papad × 1 piece
+  - got: khichdi × 1 plate · papad × 1 piece
+  - why: khichdi: basis stated ≠ assumed; papad: basis stated ≠ assumed
+- `hinglish-011` **ek glass doodh haldi wala**
+  - expected: haldi doodh × 1 glass
+  - got: doodh × 1 glass
+  - why: missing haldi doodh; extra doodh
+- `hinglish-012` **2 boiled egg aur toast**
+  - expected: boiled egg × 2 piece · toast × 1 slice
+  - got: boiled egg × 2 piece · toast × 1 piece
+  - why: boiled egg: sugar none ≠ None; toast: unit piece ≠ slice; toast: basis stated ≠ assumed; toast: sugar none ≠ None
+- `hinglish-013` **paneer butter masala with 2 naan**
+  - expected: paneer butter masala × 1 katori · naan × 2 piece
+  - got: paneer butter masala × 1 katori · naan × 2 piece
+  - why: paneer butter masala: basis stated ≠ assumed; paneer butter masala: sugar none ≠ None; naan: sugar none ≠ None
+- `hinglish-015` **3 puri aur aloo sabzi**
+  - expected: puri × 3 piece · aloo sabzi × 1 katori
+  - got: puri × 3 piece · aloo sabzi × 1 katori
+  - why: puri: sugar none ≠ None; aloo sabzi: basis stated ≠ assumed; aloo sabzi: sugar none ≠ None
+- `hinglish-016` **masala dosa aur filter coffee**
+  - expected: masala dosa × 1 piece · filter coffee × 1 cup
+  - got: masala dosa × 1 piece · filter coffee × 1 cup
+  - why: masala dosa: basis stated ≠ assumed; masala dosa: sugar none ≠ None; filter coffee: basis stated ≠ assumed; filter coffee: sugar none ≠ None
+- `hinglish-017` **ek plate veg biryani with raita**
+  - expected: veg biryani × 1 plate · raita × 1 katori
+  - got: veg biryani × 1 plate · raita × 1 plate
+  - why: veg biryani: sugar none ≠ None; raita: unit plate ≠ katori; raita: basis stated ≠ assumed; raita: sugar none ≠ None
+- `hinglish-018` **evening snack: 2 samosa aur chai**
+  - expected: samosa × 2 piece · chai × 1 cup
+  - got: samosa × 2 piece · chai × 1 glass
+  - why: chai: unit glass ≠ cup; chai: basis stated ≠ assumed
+- `hinglish-020` **kadhi chawal**
+  - expected: kadhi × 1 katori · rice × 1 plate
+  - got: kadhi × 1 katori · chawal × 1 katori
+  - why: kadhi: basis stated ≠ assumed; kadhi: sugar none ≠ None; rice: unit katori ≠ plate; rice: basis stated ≠ assumed; rice: sugar none ≠ None
+- `hinglish-021` **dal chawal and salad**
+  - expected: dal × 1 katori · rice × 1 plate · salad × 1 bowl
+  - got: dal × 1 katori · chawal × 1 katori · salad × 1 plate
+  - why: dal: basis stated ≠ assumed; dal: sugar none ≠ None; rice: unit katori ≠ plate; rice: basis stated ≠ assumed; rice: sugar none ≠ None; salad: unit plate ≠ bowl; salad: basis stated ≠ assumed; salad: sugar none ≠ None
+- `hinglish-022` **ek banana aur 10 badam**
+  - expected: banana × 1 piece · almonds × 10 piece
+  - got: banana × 1 piece · badam × 10 piece
+  - why: banana: sugar none ≠ None; almonds: sugar none ≠ None
+- `hinglish-023` **2 slice bread with peanut butter**
+  - expected: bread × 2 slice · peanut butter × ? ?
+  - got: bread × 2 slice · peanut butter × 1 tablespoon
+  - why: bread: sugar none ≠ None; peanut butter: basis stated ≠ vague; peanut butter: sugar none ≠ None
+- `hinglish-024` **upma aur coconut chutney**
+  - expected: upma × 1 plate · coconut chutney × 1 katori
+  - got: upma × 1 plate · coconut chutney × 1 katori
+  - why: upma: basis stated ≠ assumed; upma: sugar none ≠ None; coconut chutney: basis stated ≠ assumed; coconut chutney: sugar none ≠ None
+- `hinglish-025` **lassi ek glass**
+  - expected: lassi × 1 glass
+  - got: lassi × 1 glass
+  - why: lassi: sugar none ≠ None
+- `hinglish-026` **2 gulab jamun after dinner**
+  - expected: gulab jamun × 2 piece
+  - got: gulab jamun × 2 piece
+  - why: gulab jamun: sugar none ≠ None
+- `hinglish-028` **fish curry rice**
+  - expected: fish curry × 1 katori · rice × 1 plate
+  - got: fish curry × 1 plate · rice × 1 plate
+  - why: fish curry: unit plate ≠ katori; fish curry: basis stated ≠ assumed; fish curry: sugar none ≠ None; rice: basis stated ≠ assumed; rice: sugar none ≠ None
+- `hinglish-029` **ek omelette 2 ande ka**
+  - expected: omelette × 2 egg
+  - got: omelette × 1 piece
+  - why: omelette: quantity 1 ≠ 2; omelette: unit piece ≠ egg; omelette: sugar none ≠ None
+- `hinglish-030` **sprouts salad ek bowl**
+  - expected: sprouts salad × 1 bowl
+  - got: sprouts salad × 1 bowl
+  - why: sprouts salad: sugar none ≠ None
+- `hinglish-031` **matar paneer aur jeera rice**
+  - expected: matar paneer × 1 katori · jeera rice × 1 plate
+  - got: matar paneer × 1 katori · jeera rice × 1 plate
+  - why: matar paneer: basis stated ≠ assumed; matar paneer: sugar none ≠ None; jeera rice: basis stated ≠ assumed; jeera rice: sugar none ≠ None
+- `hinglish-032` **chicken curry with 3 roti**
+  - expected: chicken curry × 1 katori · roti × 3 piece
+  - got: chicken curry × 1 plate · roti × 3 piece
+  - why: chicken curry: unit plate ≠ katori; chicken curry: basis stated ≠ assumed; chicken curry: sugar none ≠ None; roti: sugar none ≠ None
+- `hinglish-033` **ek kulhad chai**
+  - expected: chai × 1 cup
+  - got: chai × 1 cup
+  - why: chai: sugar none ≠ None
+- `hinglish-035` **pani puri 6 piece**
+  - expected: pani puri × 6 piece
+  - got: pani puri × 6 piece
+  - why: pani puri: sugar none ≠ None
+- `hinglish-036` **1 plate momos**
+  - expected: momos × 1 plate
+  - got: momos × 1 plate
+  - why: momos: sugar none ≠ None
+- `hinglish-037` **sambar rice ek plate**
+  - expected: sambar rice × 1 plate
+  - got: sambar rice × 1 plate
+  - why: sambar rice: sugar none ≠ None
+- `hinglish-038` **thali: 2 roti, dal, sabzi, chawal, dahi**
+  - expected: roti × 2 piece · dal × 1 katori · sabzi × 1 katori · rice × 1 plate · curd × 1 katori
+  - got: roti × 2 piece · dal × 1 katori · sabzi × 1 katori · chawal × 1 katori · dahi × 1 katori
+  - why: roti: sugar none ≠ None; dal: basis stated ≠ assumed; dal: sugar none ≠ None; sabzi: basis stated ≠ assumed; sabzi: sugar none ≠ None; rice: unit katori ≠ plate; rice: basis stated ≠ assumed; rice: sugar none ≠ None; curd: basis stated ≠ assumed; curd: sugar none ≠ None
+- `hinglish-039` **green tea, no sugar**
+  - expected: green tea × 1 cup
+  - got: green tea × 1 glass
+  - why: green tea: unit glass ≠ cup; green tea: basis stated ≠ assumed
+- `hinglish-040` **ek mango shake**
+  - expected: mango shake × 1 glass
+  - got: mango shake × 1 glass
+  - why: mango shake: sugar none ≠ None
+- `hindi-001` **maine do roti aur ek katori dal khayi**
+  - expected: roti × 2 piece · dal × 1 katori
+  - got: roti × 2 piece · dal × 1 katori
+  - why: roti: sugar none ≠ None; dal: sugar none ≠ None
+- `hindi-002` **subah ek kap chai pi**
+  - expected: chai × 1 cup
+  - got: chai × 1 cup
+  - why: chai: sugar none ≠ None
+- `hindi-003` **dopahar ko chawal aur rajma khaya**
+  - expected: rice × 1 plate · rajma × 1 katori
+  - got: chawal × 1 katori · rajma × 1 katori
+  - why: rice: unit katori ≠ plate; rice: basis stated ≠ assumed; rice: sugar none ≠ None; rajma: basis stated ≠ assumed; rajma: sugar none ≠ None
+- `hindi-004` **raat ko teen roti aur aloo gobhi**
+  - expected: roti × 3 piece · aloo gobhi × 1 katori
+  - got: roti × 3 piece · aloo gobhi × 1 katori
+  - why: roti: sugar none ≠ None; aloo gobhi: basis stated ≠ assumed; aloo gobhi: sugar none ≠ None
+- `hindi-005` **ek gilaas doodh piya**
+  - expected: milk × 1 glass
+  - got: doodh × 1 glass
+  - why: milk: sugar none ≠ None
+- `hindi-006` **char idli aur sambar**
+  - expected: idli × 4 piece · sambar × 1 katori
+  - got: idli × 1 piece · sambar × 1 katori
+  - why: idli: quantity 1 ≠ 4; idli: sugar none ≠ None; sambar: basis stated ≠ assumed; sambar: sugar none ≠ None
+- `hindi-007` **do kele khaye**
+  - expected: banana × 2 piece
+  - got: kele × 1 piece
+  - why: banana: quantity 1 ≠ 2
+- `hindi-008` **ek plate poha khaya nashte mein**
+  - expected: poha × 1 plate
+  - got: poha × 1 plate
+  - why: poha: sugar none ≠ None
+- `hindi-009` **paanch badam aur ek seb**
+  - expected: almonds × 5 piece · apple × 1 piece
+  - got: badam × 5 piece · seb × 1 piece
+  - why: almonds: sugar none ≠ None; apple: sugar none ≠ None
+- `hindi-010` **do paratha dahi ke saath**
+  - expected: paratha × 2 piece · curd × 1 katori
+  - got: paratha × 1 piece · dahi × 1 katori
+  - why: paratha: quantity 1 ≠ 2; curd: basis stated ≠ assumed
+- `hindi-011` **ek katori kheer**
+  - expected: kheer × 1 katori
+  - got: kheer × 1 katori
+  - why: kheer: sugar none ≠ None
+- `hindi-012` **teen puri aur halwa**
+  - expected: puri × 3 piece · halwa × 1 katori
+  - got: puri × 3 piece · halwa × 1 piece
+  - why: puri: sugar none ≠ None; halwa: unit piece ≠ katori; halwa: basis stated ≠ assumed; halwa: sugar none ≠ None
+- `hindi-013` **ek gilas lassi**
+  - expected: lassi × 1 glass
+  - got: lassi × 1 glass
+  - why: lassi: sugar none ≠ None
+- `hindi-014` **do samose aur hari chutney**
+  - expected: samosa × 2 piece · green chutney × 1 tablespoon
+  - got: samose × 1 piece · hari chutney × 1 packet
+  - why: samosa: quantity 1 ≠ 2; samosa: sugar none ≠ None; green chutney: unit packet ≠ tablespoon; green chutney: basis stated ≠ assumed; green chutney: sugar none ≠ None
+- `hindi-015` **ek plate biryani**
+  - expected: biryani × 1 plate
+  - got: biryani × 1 plate
+  - why: biryani: sugar none ≠ None
+- `hindi-016` **nashte mein do anda**
+  - expected: egg × 2 piece
+  - got: anda × 2 piece
+  - why: egg: sugar none ≠ None
+- `hindi-017` **ek katori moong dal**
+  - expected: moong dal × 1 katori
+  - got: moong dal × 1 katori
+  - why: moong dal: sugar none ≠ None
+- `hindi-018` **sham ko ek kap coffee**
+  - expected: coffee × 1 cup
+  - got: coffee × 1 cup
+  - why: coffee: sugar none ≠ None
+- `hindi-019` **teen chapati aur palak paneer**
+  - expected: roti × 3 piece · palak paneer × 1 katori
+  - got: chapati × 3 piece · palak paneer × 1 katori
+  - why: roti: sugar none ≠ None; palak paneer: basis stated ≠ assumed; palak paneer: sugar none ≠ None
+- `hindi-020` **ek nariyal pani**
+  - expected: coconut water × 1 piece
+  - got: nariyal pani × 1 glass
+  - why: coconut water: unit glass ≠ piece; coconut water: sugar none ≠ None
+- `fractions-002` **dedh roti**
+  - expected: roti × 1.5 piece
+  - got: roti × 0.5 piece
+  - why: roti: quantity 0.5 ≠ 1.5; roti: sugar none ≠ None
+- `fractions-003` **dhai roti aur sabzi**
+  - expected: roti × 2.5 piece · sabzi × 1 katori
+  - got: dhai × 1 katori · roti × 1 piece · sabzi × 1 katori
+  - why: roti: quantity 1 ≠ 2.5; roti: sugar none ≠ None; sabzi: basis stated ≠ assumed; sabzi: sugar none ≠ None; extra dhai
+- `fractions-004` **paune do glass doodh**
+  - expected: milk × 1.75 glass
+  - got: doodh × 2 glass
+  - why: milk: quantity 2 ≠ 1.75; milk: sugar none ≠ None
+- `fractions-005` **sawa katori chawal**
+  - expected: rice × 1.25 katori
+  - got: chawal × 1 katori
+  - why: rice: quantity 1 ≠ 1.25
+- `fractions-006` **sawa do roti**
+  - expected: roti × 2.25 piece
+  - got: roti × 2 piece
+  - why: roti: quantity 2 ≠ 2.25; roti: sugar none ≠ None
+- `fractions-008` **one and a half plates of biryani**
+  - expected: biryani × 1.5 plate
+  - got: biryani × 1.5 plate
+  - why: biryani: sugar none ≠ None
+- `fractions-009` **aadhi plate chole bhature**
+  - expected: chole bhature × 0.5 plate
+  - got: chole bhature × 0.5 plate
+  - why: chole bhature: sugar none ≠ None
+- `fractions-010` **1/2 cup oats**
+  - expected: oats × 0.5 cup
+  - got: oats × 0.5 cup
+  - why: oats: sugar none ≠ None
+- `fractions-011` **2.5 roti**
+  - expected: roti × 2.5 piece
+  - got: roti × 2.5 piece
+  - why: roti: sugar none ≠ None
+- `fractions-012` **teen-chaar biscuit**
+  - expected: biscuit × 3.5 piece
+  - got: biscuit × 3.5 piece
+  - why: biscuit: basis stated ≠ assumed; biscuit: sugar none ≠ None
+- `fractions-013` **quarter plate rice**
+  - expected: rice × 0.25 plate
+  - got: rice × 0.25 plate
+  - why: rice: sugar none ≠ None
+- `fractions-014` **ek-do idli**
+  - expected: idli × 1.5 piece
+  - got: idli × 1 piece
+  - why: idli: quantity 1 ≠ 1.5; idli: basis stated ≠ assumed; idli: sugar none ≠ None
+- `fractions-015` **aadha kela**
+  - expected: banana × 0.5 piece
+  - got: kela × 0.5 piece
+  - why: banana: sugar none ≠ None
+- `fractions-016` **dedh katori rajma**
+  - expected: rajma × 1.5 katori
+  - got: rajma × 0.5 katori
+  - why: rajma: quantity 0.5 ≠ 1.5; rajma: sugar none ≠ None
+- `fractions-017` **paune glass lassi**
+  - expected: lassi × 0.75 glass
+  - got: lassi × 1 glass
+  - why: lassi: quantity 1 ≠ 0.75; lassi: sugar none ≠ None
+- `fractions-018` **double roti 2 slice**
+  - expected: bread × 2 slice
+  - got: roti × 2 slice
+  - why: missing bread; extra roti
+- `fractions-019` **two and half chapatis**
+  - expected: roti × 2.5 piece
+  - got: chapati × 2.5 piece
+  - why: roti: sugar none ≠ None
+- `fractions-020` **teen chauthai katori dal**
+  - expected: dal × 0.75 katori
+  - got: dal × 3 katori
+  - why: dal: quantity 3 ≠ 0.75; dal: sugar none ≠ None
+- `measures-002` **300 ml milk**
+  - expected: milk × 300 millilitre
+  - got: milk × 0.3 millilitre
+  - why: milk: quantity 0.3 ≠ 300; milk: sugar none ≠ None
+- `measures-004` **2 teaspoon sugar in chai**
+  - expected: sugar × 2 teaspoon · chai × 1 cup
+  - got: sugar × 2 teaspoon
+  - why: sugar: sugar extra ≠ None; missing chai
+- `measures-006` **250ml lassi**
+  - expected: lassi × 250 millilitre
+  - got: lassi × 0.25 millilitre
+  - why: lassi: quantity 0.25 ≠ 250; lassi: sugar none ≠ None
+- `measures-007` **50 grams almonds**
+  - expected: almonds × 50 gram
+  - got: almonds × 50 gram
+  - why: almonds: sugar none ≠ None
+- `measures-008` **2 chammach ghee**
+  - expected: ghee × 2 tablespoon
+  - got: ghee × 2 gram
+  - why: ghee: unit gram ≠ tablespoon
+- `measures-009` **1 tsp honey**
+  - expected: honey × 1 teaspoon
+  - got: honey × 1 teaspoon
+  - why: honey: sugar none ≠ None
+- `measures-010` **150 g chicken breast**
+  - expected: chicken breast × 150 gram
+  - got: chicken breast × 150 glass
+  - why: chicken breast: unit glass ≠ gram
+- `measures-011` **500ml coconut water**
+  - expected: coconut water × 500 millilitre
+  - got: coconut water × 0.5 millilitre
+  - why: coconut water: quantity 0.5 ≠ 500; coconut water: sugar none ≠ None
+- `measures-012` **half kg watermelon**
+  - expected: watermelon × 500 gram
+  - got: watermelon × 0.5 gram
+  - why: watermelon: quantity 0.5 ≠ 500; watermelon: sugar none ≠ None
+- `measures-013` **1 litre buttermilk**
+  - expected: chaas × 1000 millilitre
+  - got: buttermilk × 1 millilitre
+  - why: chaas: quantity 1 ≠ 1000; chaas: sugar none ≠ None
+- `measures-014` **3 tablespoon peanut butter**
+  - expected: peanut butter × 3 tablespoon
+  - got: peanut butter × 3 tablespoon
+  - why: peanut butter: sugar none ≠ None
+- `measures-015` **80 gm oats**
+  - expected: oats × 80 gram
+  - got: oats × 80 gram
+  - why: oats: sugar none ≠ None
+- `implicit-001` **dal**
+  - expected: dal × 1 katori
+  - got: dal × 1 katori
+  - why: dal: basis stated ≠ assumed; dal: sugar none ≠ None
+- `implicit-002` **roti**
+  - expected: roti × 1 piece
+  - got: roti × 1 piece
+  - why: roti: basis stated ≠ assumed; roti: sugar none ≠ None
+- `implicit-003` **chai**
+  - expected: chai × 1 cup
+  - got: chai × 1 cup
+  - why: chai: sugar none ≠ None
+- `implicit-004` **biryani**
+  - expected: biryani × 1 plate
+  - got: biryani × 1 plate
+  - why: biryani: basis stated ≠ assumed
+- `implicit-005` **milk**
+  - expected: milk × 1 glass
+  - got: milk × 1 glass
+  - why: milk: basis stated ≠ assumed; milk: sugar none ≠ None
+- `implicit-006` **apple**
+  - expected: apple × 1 piece
+  - got: apple × 1 piece
+  - why: apple: basis stated ≠ assumed; apple: sugar none ≠ None
+- `implicit-007` **rajma chawal**
+  - expected: rajma × 1 katori · rice × 1 plate
+  - got: rajma × 1 katori · chawal × 1 katori
+  - why: rajma: basis stated ≠ assumed; rajma: sugar none ≠ None; rice: unit katori ≠ plate; rice: basis stated ≠ assumed; rice: sugar none ≠ None
+- `implicit-008` **2 dosa**
+  - expected: dosa × 2 piece
+  - got: dosa × 2 piece
+  - why: dosa: sugar none ≠ None
+- `implicit-009` **curd**
+  - expected: curd × 1 katori
+  - got: curd × 1 katori
+  - why: curd: basis stated ≠ assumed; curd: sugar none ≠ None
+- `implicit-010` **samosa**
+  - expected: samosa × 1 piece
+  - got: samosa × 1 piece
+  - why: samosa: basis stated ≠ assumed
+- `implicit-012` **maggi**
+  - expected: maggi × 1 bowl
+  - got: maggi × 1 packet
+  - why: maggi: unit packet ≠ bowl; maggi: basis stated ≠ assumed; maggi: sugar none ≠ None
+- `implicit-013` **kheer**
+  - expected: kheer × 1 katori
+  - got: kheer × 1 katori
+  - why: kheer: basis stated ≠ assumed; kheer: sugar none ≠ None
+- `implicit-014` **lassi**
+  - expected: lassi × 1 glass
+  - got: lassi × 1 glass
+  - why: lassi: basis stated ≠ assumed; lassi: sugar none ≠ None
+- `implicit-015` **poha**
+  - expected: poha × 1 plate
+  - got: poha × 1 plate
+  - why: poha: basis stated ≠ assumed; poha: sugar none ≠ None
+- `multi-001` **2 roti, dal, bhindi, salad aur dahi**
+  - expected: roti × 2 piece · dal × 1 katori · bhindi sabzi × 1 katori · salad × 1 bowl · curd × 1 katori
+  - got: roti × 2 piece · dal × 1 katori · bhindi × 1 katori · salad × 1 katori · dahi × 1 katori
+  - why: roti: sugar none ≠ None; dal: basis stated ≠ assumed; dal: sugar none ≠ None; bhindi sabzi: basis stated ≠ assumed; bhindi sabzi: sugar none ≠ None; salad: unit katori ≠ bowl; salad: basis stated ≠ assumed; salad: sugar none ≠ None; curd: basis stated ≠ assumed; curd: sugar none ≠ None
+- `multi-002` **breakfast: 2 eggs, 2 toast, 1 banana, black coffee**
+  - expected: egg × 2 piece · toast × 2 slice · banana × 1 piece · black coffee × 1 cup
+  - got: eggs × 2 piece · toast × 2 piece · banana × 1 piece · black coffee × 1 cup
+  - why: egg: sugar none ≠ None; toast: unit piece ≠ slice; toast: sugar none ≠ None; banana: sugar none ≠ None; black coffee: basis stated ≠ assumed; black coffee: sugar none ≠ None
+- `multi-003` **idli 3, vada 1, sambar, chutney, filter coffee**
+  - expected: idli × 3 piece · vada × 1 piece · sambar × 1 katori · chutney × 1 katori · filter coffee × 1 cup
+  - got: idli × 3 piece · vada × 1 piece · sambar × 1 katori · chutney × 1 katori · filter coffee × 1 cup
+  - why: idli: sugar none ≠ None; vada: sugar none ≠ None; sambar: basis stated ≠ assumed; sambar: sugar none ≠ None; chutney: basis stated ≠ assumed; chutney: sugar none ≠ None; filter coffee: basis stated ≠ assumed; filter coffee: sugar none ≠ None
+- `multi-004` **lunch was 3 roti, paneer, dal makhani, jeera rice and raita**
+  - expected: roti × 3 piece · paneer × 1 katori · dal makhani × 1 katori · jeera rice × 1 plate · raita × 1 katori
+  - got: roti × 3 piece · paneer × 1 katori · dal makhani × 1 katori · jeera rice × 1 katori · raita × 1 katori
+  - why: roti: sugar none ≠ None; paneer: basis stated ≠ assumed; paneer: sugar none ≠ None; dal makhani: basis stated ≠ assumed; dal makhani: sugar none ≠ None; jeera rice: unit katori ≠ plate; jeera rice: basis stated ≠ assumed; jeera rice: sugar none ≠ None; raita: basis stated ≠ assumed; raita: sugar none ≠ None
+- `multi-005` **chai, 2 rusk, 1 apple, handful of peanuts**
+  - expected: chai × 1 cup · rusk × 2 piece · apple × 1 piece · peanuts × 1 handful
+  - got: chai × 1 cup · rusk × 2 piece · apple × 1 piece · peanuts × 1 handful
+  - why: chai: sugar none ≠ None; rusk: sugar none ≠ None; apple: sugar none ≠ None; peanuts: basis stated ≠ vague; peanuts: sugar none ≠ None
+- `multi-006` **poha, ek kela, aur ek glass doodh**
+  - expected: poha × 1 plate · banana × 1 piece · milk × 1 glass
+  - got: poha × 1 plate · kela × 1 piece · doodh × 1 glass
+  - why: poha: basis stated ≠ assumed; poha: sugar none ≠ None; banana: sugar none ≠ None; milk: sugar none ≠ None
+- `multi-007` **2 paratha, achar, dahi, chai**
+  - expected: paratha × 2 piece · pickle × 1 teaspoon · curd × 1 katori · chai × 1 cup
+  - got: paratha × 2 piece · achar × 1 katori · dahi × 1 katori · chai × 1 cup
+  - why: paratha: sugar none ≠ None; pickle: unit katori ≠ teaspoon; pickle: basis stated ≠ assumed; pickle: sugar none ≠ None; curd: basis stated ≠ assumed; curd: sugar none ≠ None; chai: basis stated ≠ assumed; chai: sugar none ≠ None
+- `multi-008` **dinner: 2 roti, chicken curry, salad, 1 gulab jamun**
+  - expected: roti × 2 piece · chicken curry × 1 katori · salad × 1 bowl · gulab jamun × 1 piece
+  - got: roti × 2 piece · chicken curry × 1 katori · salad × 1 katori · gulab jamun × 1 piece
+  - why: roti: sugar none ≠ None; chicken curry: basis stated ≠ assumed; chicken curry: sugar none ≠ None; salad: unit katori ≠ bowl; salad: basis stated ≠ assumed; salad: sugar none ≠ None; gulab jamun: sugar extra ≠ None
+- `multi-009` **rice, sambar, rasam, papad, curd**
+  - expected: rice × 1 plate · sambar × 1 katori · rasam × 1 katori · papad × 1 piece · curd × 1 katori
+  - got: rice × 1 katori · sambar × 1 katori · rasam × 1 katori · papad × 1 piece · curd × 1 katori
+  - why: rice: unit katori ≠ plate; rice: basis stated ≠ assumed; rice: sugar none ≠ None; sambar: basis stated ≠ assumed; sambar: sugar none ≠ None; rasam: basis stated ≠ assumed; rasam: sugar none ≠ None; papad: basis stated ≠ assumed; papad: sugar none ≠ None; curd: basis stated ≠ assumed; curd: sugar none ≠ None
+- `multi-010` **oats, 5 almonds, 2 walnuts, green tea**
+  - expected: oats × 1 bowl · almonds × 5 piece · walnuts × 2 piece · green tea × 1 cup
+  - got: oats × 1 bowl · almonds × 5 piece · walnuts × 2 piece · green tea × 1 glass
+  - why: oats: basis stated ≠ assumed; oats: sugar none ≠ None; almonds: sugar none ≠ None; walnuts: sugar none ≠ None; green tea: unit glass ≠ cup; green tea: basis stated ≠ assumed; green tea: sugar none ≠ None
+- `multi-011` **3 puri, chole, halwa aur lassi**
+  - expected: puri × 3 piece · chole × 1 katori · halwa × 1 katori · lassi × 1 glass
+  - got: puri × 3 piece · chole × 1 katori · halwa × 1 katori · lassi × 1 glass
+  - why: puri: sugar none ≠ None; chole: basis stated ≠ assumed; chole: sugar none ≠ None; halwa: basis stated ≠ assumed; halwa: sugar none ≠ None; lassi: basis stated ≠ assumed; lassi: sugar none ≠ None
+- `multi-012` **veg sandwich, french fries, cold coffee**
+  - expected: veg sandwich × 1 piece · french fries × 1 plate · cold coffee × 1 glass
+  - got: veg sandwich × 1 piece · french fries × 1 piece · cold coffee × 1 glass
+  - why: veg sandwich: basis stated ≠ assumed; french fries: unit piece ≠ plate; french fries: basis stated ≠ assumed; cold coffee: basis stated ≠ assumed
+- `multi-013` **ek plate rajma chawal, raita aur salad**
+  - expected: rajma × 1 katori · rice × 1 plate · raita × 1 katori · salad × 1 bowl
+  - got: rajma chawal × 1 plate · raita × 1 plate · salad × 1 plate
+  - why: missing rajma; missing rice; raita: unit plate ≠ katori; raita: basis stated ≠ assumed; salad: unit plate ≠ bowl; salad: basis stated ≠ assumed; extra rajma chawal
+- `multi-014` **2 dosa, sambar, 2 idli, coffee**
+  - expected: dosa × 2 piece · sambar × 1 katori · idli × 2 piece · coffee × 1 cup
+  - got: dosa × 2 piece · sambar × 1 katori · idli × 2 piece · coffee × 1 cup
+  - why: dosa: sugar none ≠ None; sambar: basis stated ≠ assumed; sambar: sugar none ≠ None; idli: sugar none ≠ None; coffee: basis stated ≠ assumed; coffee: sugar none ≠ None
+- `multi-015` **maggi, 1 boiled egg, chai**
+  - expected: maggi × 1 bowl · boiled egg × 1 piece · chai × 1 cup
+  - got: maggi × 1 packet · boiled egg × 1 piece · chai × 1 cup
+  - why: maggi: unit packet ≠ bowl; maggi: basis stated ≠ assumed; maggi: sugar none ≠ None; boiled egg: sugar none ≠ None; chai: basis stated ≠ assumed; chai: sugar none ≠ None
+- `multi-016` **chicken biryani, raita, mirchi ka salan, 1 coke**
+  - expected: chicken biryani × 1 plate · raita × 1 katori · mirchi ka salan × 1 katori · coke × 1 ?
+  - got: chicken biryani × 1 plate · raita × 1 katori · mirchi ka salan × 1 katori · coke × 1 glass
+  - why: chicken biryani: basis stated ≠ assumed; chicken biryani: sugar none ≠ None; raita: basis stated ≠ assumed; raita: sugar none ≠ None; mirchi ka salan: basis stated ≠ assumed; mirchi ka salan: sugar none ≠ None; coke: sugar none ≠ None
+- `multi-017` **fruit bowl: apple, banana, papaya, grapes**
+  - expected: apple × ? ? · banana × ? ? · papaya × ? ? · grapes × ? ?
+  - got: apple × 1 piece · banana × 1 piece · papaya × 1 piece · grapes × 1 bowl
+  - why: apple: basis stated ≠ vague; apple: sugar none ≠ None; banana: basis stated ≠ vague; banana: sugar none ≠ None; papaya: basis stated ≠ vague; papaya: sugar none ≠ None; grapes: basis stated ≠ vague; grapes: sugar none ≠ None
+- `multi-018` **2 aloo paratha, 1 katori dahi, achar, 1 glass lassi**
+  - expected: aloo paratha × 2 piece · curd × 1 katori · pickle × 1 teaspoon · lassi × 1 glass
+  - got: aloo paratha × 2 piece · dahi × 1 katori · achar × 1 piece · lassi × 1 glass
+  - why: aloo paratha: sugar none ≠ None; curd: sugar none ≠ None; pickle: unit piece ≠ teaspoon; pickle: basis stated ≠ assumed; pickle: sugar none ≠ None; lassi: sugar none ≠ None
+- `multi-019` **khichdi, kadhi, papad, ghee 1 chammach**
+  - expected: khichdi × 1 plate · kadhi × 1 katori · papad × 1 piece · ghee × 1 tablespoon
+  - got: khichdi × 1 plate · kadhi × 1 plate · papad × 1 piece · ghee × 1 teaspoon
+  - why: khichdi: basis stated ≠ assumed; khichdi: sugar none ≠ None; kadhi: unit plate ≠ katori; kadhi: basis stated ≠ assumed; kadhi: sugar none ≠ None; papad: basis stated ≠ assumed; papad: sugar none ≠ None; ghee: unit teaspoon ≠ tablespoon; ghee: sugar none ≠ None
+- `multi-020` **upma, coconut chutney, banana, chai**
+  - expected: upma × 1 plate · coconut chutney × 1 katori · banana × 1 piece · chai × 1 cup
+  - got: upma × 1 katori · coconut chutney × 1 katori · banana × 1 piece · chai × 1 cup
+  - why: upma: unit katori ≠ plate; upma: basis stated ≠ assumed; coconut chutney: basis stated ≠ assumed; banana: basis stated ≠ assumed; chai: basis stated ≠ assumed
+- `combos-001` **dal chawal**
+  - expected: dal × 1 katori · rice × 1 plate
+  - got: dal × 1 katori · chawal × 1 katori
+  - why: dal: basis stated ≠ assumed; rice: unit katori ≠ plate; rice: basis stated ≠ assumed
+- `combos-002` **rajma chawal ek plate**
+  - expected: rajma × 1 katori · rice × 1 plate
+  - got: rajma chawal × 1 plate
+  - why: missing rajma; missing rice; extra rajma chawal
+- `combos-003` **chole chawal**
+  - expected: chole × 1 katori · rice × 1 plate
+  - got: chole × 1 katori · chawal × 1 katori
+  - why: chole: basis stated ≠ assumed; chole: sugar none ≠ None; rice: unit katori ≠ plate; rice: basis stated ≠ assumed; rice: sugar none ≠ None
+- `combos-004` **puri sabzi**
+  - expected: puri × ? piece · sabzi × 1 katori
+  - got: puri × 1 piece · sabzi × 1 plate
+  - why: puri: basis stated ≠ vague; puri: sugar none ≠ None; sabzi: unit plate ≠ katori; sabzi: basis stated ≠ assumed; sabzi: sugar none ≠ None
+- `combos-005` **curd rice**
+  - expected: curd rice × 1 plate
+  - got: curd rice × 1 plate
+  - why: curd rice: basis stated ≠ assumed; curd rice: sugar none ≠ None
+- `combos-006` **chole bhature**
+  - expected: chole bhature × 1 plate
+  - got: chole bhature × 1 plate
+  - why: chole bhature: basis stated ≠ assumed; chole bhature: sugar none ≠ None
+- `combos-007` **pav bhaji**
+  - expected: pav bhaji × 1 plate
+  - got: pav bhaji × 1 plate
+  - why: pav bhaji: basis stated ≠ assumed
+- `combos-008` **sambar rice**
+  - expected: sambar rice × 1 plate
+  - got: sambar × 1 katori · rice × 1 plate
+  - why: sambar: basis stated ≠ assumed; sambar: sugar none ≠ None; rice: basis stated ≠ assumed; rice: sugar none ≠ None
+- `combos-009` **roti sabzi**
+  - expected: roti × ? piece · sabzi × 1 katori
+  - got: roti × 1 piece
+  - why: roti: basis stated ≠ vague; missing sabzi
+- `combos-010` **dal roti**
+  - expected: dal × 1 katori · roti × ? piece
+  - got: dal × 1 katori · roti × 1 piece
+  - why: dal: basis stated ≠ assumed; dal: sugar none ≠ None; roti: basis stated ≠ vague; roti: sugar none ≠ None
+- `combos-011` **masala dosa**
+  - expected: masala dosa × 1 piece
+  - got: masala dosa × 1 piece
+  - why: masala dosa: basis stated ≠ assumed
+- `combos-012` **egg fried rice**
+  - expected: egg fried rice × 1 plate
+  - got: egg fried rice × 1 plate
+  - why: egg fried rice: basis stated ≠ assumed; egg fried rice: sugar none ≠ None
+- `noise-001` **for breakfast today I had 2 idlis**
+  - expected: idli × 2 piece
+  - got: idli × 2 piece
+  - why: idli: sugar none ≠ None
+- `noise-002` **lunch @1pm: dal rice**
+  - expected: dal × 1 katori · rice × 1 plate
+  - got: dal × 1 katori · rice × 1 katori
+  - why: dal: basis stated ≠ assumed; dal: sugar none ≠ None; rice: unit katori ≠ plate; rice: basis stated ≠ assumed; rice: sugar none ≠ None
+- `noise-003` **just had a cup of chai, feeling sleepy**
+  - expected: chai × 1 cup
+  - got: chai × 1 cup
+  - why: chai: sugar none ≠ None
+- `noise-004` **mom made aloo paratha, I ate 2**
+  - expected: aloo paratha × 2 piece
+  - got: aloo paratha × 2 piece
+  - why: aloo paratha: sugar none ≠ None
+- `noise-005` **at office canteen - 1 plate veg pulao**
+  - expected: veg pulao × 1 plate
+  - got: veg pulao × 1 plate
+  - why: veg pulao: sugar none ≠ None
+- `noise-006` **yesterday dinner 3 roti and paneer**
+  - expected: roti × 3 piece · paneer × 1 katori
+  - got: roti × 3 piece · paneer × 1 piece
+  - why: paneer: unit piece ≠ katori; paneer: basis stated ≠ assumed
+- `noise-007` **post workout: 1 banana and a protein shake**
+  - expected: banana × 1 piece · protein shake × 1 glass
+  - got: banana × 1 piece · protein shake × 1 glass
+  - why: banana: sugar none ≠ None; protein shake: basis stated ≠ assumed; protein shake: sugar none ≠ None
+- `noise-008` **snack time!! 2 samosa 🙂**
+  - expected: samosa × 2 piece
+  - got: samosa × 2 piece
+  - why: samosa: sugar none ≠ None
+- `noise-011` **around 4pm ate some bhel puri**
+  - expected: bhel puri × ? plate
+  - got: bhel puri × 1 piece
+  - why: bhel puri: unit piece ≠ plate; bhel puri: basis stated ≠ vague
+- `noise-012` **Breakfast - poha. Lunch - dal chawal. Dinner - 2 roti sabzi**
+  - expected: poha × 1 plate · dal × 1 katori · rice × 1 plate · roti × 2 piece · sabzi × 1 katori
+  - got: poha × 1 plate · dal × 1 katori · chawal × 1 katori · roti × 2 piece · sabzi × 1 plate
+  - why: poha: basis stated ≠ assumed; dal: basis stated ≠ assumed; rice: unit katori ≠ plate; rice: basis stated ≠ assumed; sabzi: unit plate ≠ katori; sabzi: basis stated ≠ assumed
+- `typos-001` **2 chapatti and daal**
+  - expected: roti × 2 piece · dal × 1 katori
+  - got: chapatti × 2 piece · daal × 1 katori
+  - why: roti: sugar none ≠ None; dal: basis stated ≠ assumed; dal: sugar none ≠ None
+- `typos-002` **panner butter masala**
+  - expected: paneer butter masala × 1 katori
+  - got: panner butter masala × 1 plate
+  - why: paneer butter masala: unit plate ≠ katori; paneer butter masala: basis stated ≠ assumed; paneer butter masala: sugar none ≠ None
+- `typos-003` **3 idly**
+  - expected: idli × 3 piece
+  - got: idly × 3 piece
+  - why: idli: sugar none ≠ None
+- `typos-004` **biriyani**
+  - expected: biryani × 1 plate
+  - got: biriyani × 1 plate
+  - why: biryani: basis stated ≠ assumed; biryani: sugar none ≠ None
+- `typos-005` **1 glas milk**
+  - expected: milk × 1 glass
+  - got: milk × 1 glass
+  - why: milk: sugar none ≠ None
+- `typos-007` **dosai 2**
+  - expected: dosa × 2 piece
+  - got: dosai × 2 piece
+  - why: dosa: sugar none ≠ None
+- `typos-008` **chiken curry with rice**
+  - expected: chicken curry × 1 katori · rice × 1 plate
+  - got: chiken curry × 1 plate · rice × 1 plate
+  - why: chicken curry: unit plate ≠ katori; chicken curry: basis stated ≠ assumed; chicken curry: sugar none ≠ None; rice: basis stated ≠ assumed; rice: sugar none ≠ None
+- `typos-009` **omlet**
+  - expected: omelette × 2 egg
+  - got: omlet × 1 piece
+  - why: omelette: quantity 1 ≠ 2; omelette: unit piece ≠ egg; omelette: basis stated ≠ assumed; omelette: sugar none ≠ None
+- `typos-010` **rajmah chawal**
+  - expected: rajma × 1 katori · rice × 1 plate
+  - got: rajmah × 1 katori · chawal × 1 katori
+  - why: rajma: basis stated ≠ assumed; rajma: sugar none ≠ None; rice: unit katori ≠ plate; rice: basis stated ≠ assumed; rice: sugar none ≠ None
+- `typos-011` **gulab jamon 2**
+  - expected: gulab jamun × 2 piece
+  - got: gulab jamon × 2 piece
+  - why: gulab jamun: sugar none ≠ None
+- `counts-001` **a couple of rotis**
+  - expected: roti × 2 piece
+  - got: roti × 2 piece
+  - why: roti: sugar none ≠ None
+- `counts-002` **a dozen grapes**
+  - expected: grapes × 12 piece
+  - got: grapes × 1 handful
+  - why: grapes: quantity 1 ≠ 12; grapes: unit handful ≠ piece; grapes: sugar none ≠ None
+- `counts-003` **few biscuits**
+  - expected: biscuit × ? piece
+  - got: biscuits × 2 piece
+  - why: biscuit: basis stated ≠ vague; biscuit: sugar none ≠ None
+- `counts-004` **a pair of samosas**
+  - expected: samosa × 2 piece
+  - got: samosas × 1 piece
+  - why: samosa: quantity 1 ≠ 2; samosa: sugar none ≠ None
+- `counts-006` **two idlis and one vada**
+  - expected: idli × 2 piece · vada × 1 piece
+  - got: idli × 2 piece · vada × 1 piece
+  - why: idli: sugar none ≠ None; vada: sugar none ≠ None
+- `counts-007` **5 jalebis**
+  - expected: jalebi × 5 piece
+  - got: jalebis × 5 piece
+  - why: jalebi: sugar none ≠ None
+- `counts-008` **4 slices of pizza**
+  - expected: pizza × 4 slice
+  - got: pizza × 4 slice
+  - why: pizza: sugar none ≠ None
+- `counts-009` **2 ladoos**
+  - expected: ladoo × 2 piece
+  - got: ladoo × 2 piece
+  - why: ladoo: sugar none ≠ None
+- `counts-010` **six pani puris**
+  - expected: pani puri × 6 piece
+  - got: pani puris × 6 piece
+  - why: pani puri: sugar none ≠ None
+- `negation-001` **2 roti, no rice**
+  - expected: roti × 2 piece
+  - got: roti × 2 piece
+  - why: roti: sugar none ≠ None
+- `negation-002` **roti nahi khayi, sirf dal**
+  - expected: dal × 1 katori
+  - got: dal × 1 katori
+  - why: dal: basis stated ≠ assumed; dal: sugar none ≠ None
+- `negation-004` **chai without sugar**
+  - expected: chai × 1 cup
+  - got: chai × 1 glass
+  - why: chai: unit glass ≠ cup; chai: basis stated ≠ assumed
+- `negation-006` **dal chawal, but skipped the papad**
+  - expected: dal × 1 katori · rice × 1 plate
+  - got: dal × 1 katori · chawal × 1 katori
+  - why: dal: basis stated ≠ assumed; rice: unit katori ≠ plate; rice: basis stated ≠ assumed
+- `negation-007` **had paneer, actually it was tofu**
+  - expected: tofu × 1 katori
+  - got: paneer × 1 piece
+  - why: missing tofu; extra paneer
+- `negation-008` **no breakfast today**
+  - expected: ∅
+  - got: chai × 1 glass
+  - why: extra chai
+- `negation-009` **1 glass milk, oh and 2 biscuits**
+  - expected: milk × 1 glass · biscuit × 2 piece
+  - got: milk × 1 glass · biscuits × 2 piece
+  - why: milk: sugar none ≠ None; biscuit: sugar none ≠ None
+- `negation-010` **didn't eat dinner**
+  - expected: ∅
+  - got: dinner × 1 piece
+  - why: extra dinner
+- `staples-001` **1 apple**
+  - expected: apple × 1 piece
+  - got: apple × 1 piece
+  - why: apple: sugar none ≠ None
+- `staples-002` **ek glass doodh**
+  - expected: milk × 1 glass
+  - got: doodh × 1 glass
+  - why: milk: sugar none ≠ None
+- `staples-003` **katori dahi**
+  - expected: curd × 1 katori
+  - got: dahi × 1 katori
+  - why: curd: sugar none ≠ None
+- `staples-005` **10 kaju**
+  - expected: cashews × 10 piece
+  - got: kaju × 10 katori
+  - why: cashews: unit katori ≠ piece; cashews: sugar none ≠ None
+- `staples-006` **1 orange**
+  - expected: orange × 1 piece
+  - got: orange × 1 piece
+  - why: orange: sugar none ≠ None
+- `staples-007` **ek slice tarbooz**
+  - expected: watermelon × 1 slice
+  - got: tarbooz × 1 slice
+  - why: watermelon: sugar none ≠ None
+- `staples-008` **1 chamach shahad**
+  - expected: honey × 1 tablespoon
+  - got: shahad × 1 gram
+  - why: honey: unit gram ≠ tablespoon; honey: sugar none ≠ None
+- `staples-009` **half papaya**
+  - expected: papaya × 0.5 piece
+  - got: papaya × 0.5 piece
+  - why: papaya: sugar none ≠ None
+- `staples-010` **nariyal pani**
+  - expected: coconut water × 1 piece
+  - got: nariyal pani × 1 glass
+  - why: coconut water: unit glass ≠ piece; coconut water: basis stated ≠ vague
+- `junk-001` **hello**
+  - expected: ∅
+  - got: chai × 1 glass
+  - why: extra chai
+- `junk-002` **what should I eat today?**
+  - expected: ∅
+  - got: chai × 1 glass
+  - why: extra chai
+- `junk-003` **1 glass water**
+  - expected: ∅
+  - got: water × 1 glass
+  - why: extra water
+- `junk-004` **test**
+  - expected: ∅
+  - got: test × 1 packet
+  - why: extra test
+- `junk-005` **how many calories in roti?**
+  - expected: ∅
+  - got: roti × 1 piece
+  - why: extra roti
+- `junk-006` **asdfgh**
+  - expected: ∅
+  - got: chai × 1 glass
+  - why: extra chai
+- `junk-007` **walked 5 km**
+  - expected: ∅
+  - got: chai × 1 glass
+  - why: extra chai
+- `junk-008` **took my vitamin D tablet**
+  - expected: ∅
+  - got: vitamin d tablet × 1 piece
+  - why: extra vitamin d tablet
+- `junk-009` **🙂🙂**
+  - expected: ∅
+  - got: chai × 1 glass
+  - why: extra chai
+- `junk-010` **slept at 11**
+  - expected: ∅
+  - got: chai × 1 glass
+  - why: extra chai
+- `packaged-001` **1 packet parle g**
+  - expected: parle g × 1 packet
+  - got: parle g × 1 packet
+  - why: parle g: sugar none ≠ None
+- `packaged-002` **maggi 2 packet**
+  - expected: maggi × 2 packet
+  - got: maggi × 2 packet
+  - why: maggi: sugar none ≠ None
+- `packaged-003` **1 can coke**
+  - expected: coke × 1 ?
+  - got: coke × 1 piece
+  - why: coke: sugar none ≠ None
+- `packaged-004` **kurkure small packet**
+  - expected: kurkure × 1 packet
+  - got: kurkure × 1 packet
+  - why: kurkure: sugar none ≠ None
+- `packaged-005` **dairy milk chocolate 1 bar**
+  - expected: dairy milk × 1 ?
+  - got: dairy milk chocolate × 1 piece
+  - why: dairy milk: sugar none ≠ None
+- `packaged-006` **1 bowl cornflakes with milk**
+  - expected: cornflakes × 1 bowl · milk × ? ?
+  - got: cornflakes × 1 bowl · milk × 1 bowl
+  - why: cornflakes: sugar none ≠ None; milk: basis stated ≠ vague; milk: sugar none ≠ None

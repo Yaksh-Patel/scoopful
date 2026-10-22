@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Score on-device eval runs.
+#   ./eval              score the newest thali-eval-*.jsonl in evals/runs/incoming/ or ~/Downloads
+#   ./eval <file>       score a specific predictions file
+#   ./eval pull         copy the newest run off a USB-connected phone, then score it
+#   ./eval selftest     prove the scorer itself is correct
+set -euo pipefail
+cd "$(dirname "$0")"
+ADB="${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb"
+command -v "$ADB" >/dev/null 2>&1 || ADB=adb
+
+case "${1:-}" in
+  selftest)
+    exec python3 -I tools/score_eval.py --selftest ;;
+  pull)
+    mkdir -p evals/runs/incoming
+    remote=/sdcard/Android/data/com.yaksh.thali/files/eval
+    newest=$("$ADB" shell "ls -t $remote/thali-eval-*.jsonl 2>/dev/null | head -1" | tr -d '\r')
+    [ -n "$newest" ] || { echo "No eval runs on the device yet. Run 'Thali Eval' first."; exit 1; }
+    "$ADB" pull "$newest" evals/runs/incoming/ >/dev/null
+    exec python3 -I tools/score_eval.py "evals/runs/incoming/$(basename "$newest")" ;;
+  "")
+    newest=$(ls -t evals/runs/incoming/thali-eval-*.jsonl ~/Downloads/thali-eval-*.jsonl 2>/dev/null | head -1 || true)
+    [ -n "$newest" ] || { echo "No thali-eval-*.jsonl in evals/runs/incoming/ or ~/Downloads. Share one from the phone first."; exit 1; }
+    echo "scoring $newest"
+    exec python3 -I tools/score_eval.py "$newest" ;;
+  *)
+    exec python3 -I tools/score_eval.py "$1" ;;
+esac

@@ -1,0 +1,112 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("com.google.devtools.ksp")
+}
+
+android {
+    namespace = "com.yaksh.thali"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.yaksh.thali"
+        // ML Kit GenAI Prompt API requires 26+. Target device is Pixel 9, so this is academic,
+        // but the dependency will refuse to build below it.
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1"
+        ndk {
+            // Pixel 9 only. No reason to carry other ABIs.
+            abiFilters += "arm64-v8a"
+        }
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    // The release key lives outside every repo (~/.thali/, or THALI_KEYSTORE_PROPERTIES). Never
+    // put a keystore or its passwords in this folder. Without it, release builds come out unsigned.
+    val keystoreProps = file(System.getenv("THALI_KEYSTORE_PROPERTIES") ?: "${System.getProperty("user.home")}/.thali/keystore.properties")
+    if (keystoreProps.exists()) {
+        val p = Properties().apply { keystoreProps.inputStream().use(::load) }
+        signingConfigs.create("release") {
+            storeFile = file(p.getProperty("storeFile"))
+            storePassword = p.getProperty("storePassword")
+            keyAlias = p.getProperty("keyAlias")
+            keyPassword = p.getProperty("keyPassword")
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("release")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+        debug {
+            isMinifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+// The golden set ships inside DEBUG builds only, for the on-device eval runner
+// (src/debug/.../eval). Copied at build time so it can never drift from evals/golden.jsonl.
+val evalAssetsDir = layout.buildDirectory.dir("generated/evalAssets")
+val copyGoldenSet by tasks.registering(Copy::class) {
+    from(rootProject.file("evals/golden.jsonl"))
+    into(evalAssetsDir)
+}
+android.sourceSets.getByName("debug").assets.srcDir(evalAssetsDir)
+tasks.named("preBuild") { dependsOn(copyGoldenSet) }
+
+// JVM tests read these directly (golden set, food-matching key, the food DB). Declared as inputs so
+// editing one re-runs the tests instead of Gradle reporting a stale UP-TO-DATE pass.
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.file("evals/golden.jsonl"))
+    inputs.file(rootProject.file("evals/match_key.tsv"))
+    inputs.file(file("src/main/assets/thali-foods.db"))
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    implementation(platform("androidx.compose:compose-bom:2025.10.01"))
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    debugImplementation("androidx.compose.ui:ui-tooling")
+
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
+
+    // On-device Gemini Nano. Beta; structured output is alpha.
+    implementation("com.google.mlkit:genai-prompt:1.0.0-beta4")
+    implementation("com.google.mlkit:genai-schema:1.0.0-alpha1")
+    testImplementation("junit:junit:4.13.2")
+    // Real org.json for JVM tests (android.jar's copy is a stub); BasisRulesTest reads golden.jsonl.
+    testImplementation("org.json:json:20240303")
+    // Real SQLite for JVM tests: FoodMatcherGoldenTest reads the bundled food database asset.
+    testImplementation("org.xerial:sqlite-jdbc:3.46.1.3")
+    ksp("com.google.mlkit:genai-schema-compiler:1.0.0-alpha1")
+}

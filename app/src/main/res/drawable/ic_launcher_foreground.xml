@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher foreground: a thali from above, in ink on saffron: the rim, a roti, three katoris around
+     the edge. Deliberately asymmetric: symmetric dot layouts read as a face or a paw print. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#1C1A17" android:strokeWidth="4" android:pathData="M27,54 a27,27 0 1,0 54,0 a27,27 0 1,0 -54,0 z" />
+    <path android:strokeColor="#1C1A17" android:strokeWidth="3" android:pathData="M57,41 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0 zM64,57 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0 zM53,72 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0 z" />
+    <path android:fillColor="#1C1A17" android:pathData="M34.5,60 a10.5,10.5 0 1,0 21.0,0 a10.5,10.5 0 1,0 -21.0,0 z" />
+</vector>

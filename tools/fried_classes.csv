@@ -1,0 +1,32 @@
+# Fried-food correction (chunk 8b). INDB recipes count ALL the frying oil as eaten: Bhatura is
+# 82.6% fat, one "bowl" of Dum aloo 4,576 kcal. The INDB paper says cooking losses aren't
+# corrected yet.
+#
+# The correction, applied by build_db.py to every row listed as `fried,<class>` in row_fixes.csv:
+#   keep INDB's NON-FAT part of the recipe (protein, carbs, fibre, water, micronutrients: the
+#   dish-specific information) and set fat to the fat fraction MEASURED in a comparable fried
+#   food from USDA SR Legacy (public domain, CC0). One serving keeps the same non-fat mass, so
+#   "1 poori" is the same dough plus a realistic amount of absorbed oil.
+#   Fat-borne micronutrients (fatty acids, vitamins E and K1) scale with the fat instead.
+#
+# Every fat fraction is read from the USDA zip at build time - none is typed here. The build
+# fails if the description below doesn't match the fdc_id, or a listed row's INDB fat is already
+# at or under its class's (then it isn't the oil problem). Original values are kept in the DB
+# (food_corrections) and listed in evals/db-audit.md.
+#
+# Known limit: INDB's water accounting for fried items is inconsistent, so per-100 g values of
+# dry fried snacks may read low. Per piece, which is how they're logged, is the reliable figure.
+class,fdc_id,usda_description,applies_to
+bread,167635,"Frybread, made with lard (Navajo)",deep-fried flatbreads: poori and bhatura
+pastry,167660,"Restaurant, Latino, empanadas, beef, prepared",deep-fried filled pastry: samosa; kachori; gujiya; spring roll
+crisp,167558,"Snacks, tortilla chips, plain, white corn, salted",deep-fried crisp dough: mathri; namak paras; papdi; sev; murukku
+banana_chips,168849,"Snacks, banana chips",the same food
+fritter,170697,"Fast foods, onion rings, breaded and fried",batter-coated and deep-fried: pakora; bonda; aigrettes
+fried_veg,170698,"Fast foods, potato, french fried in vegetable oil",vegetable pieces deep-fried without batter
+vada,172455,"Falafel, home-prepared",ground-pulse fritters: medu vada; dal vada; sabudana vada
+cutlet_veg,170092,Potato pancakes,fried vegetable patties: cutlet; tikki; veg kebab
+cutlet_meat,172111,"Chicken, nuggets, dark and white meat, precooked, frozen, not reheated",fried minced-meat or egg patties: kebab; chops; scotch egg
+fish,174187,"Fish, catfish, channel, cooked, breaded and fried",fried fish
+pancake,175009,"Pancakes, plain, prepared from recipe",griddled batter: cheela; uttapam; appam
+sweet,172758,"Doughnuts, yeast-leavened, glazed, enriched (includes honey buns)",fried dough in sugar syrup: gulab jamun; malpua
+in_sauce,168081,"Restaurant, Chinese, sweet and sour chicken",fried pieces in a sauce or gravy: kofta curry; manchurian; dum aloo

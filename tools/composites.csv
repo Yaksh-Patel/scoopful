@@ -1,0 +1,38 @@
+# Composite foods (chunk 8b): plates and drinks made of foods already in the DB.
+# DRAFT FOR YAKSH TO REVIEW (evals/data-review.md) - every quantity here is a judgement call.
+#
+# A composite is a food row (dataset 'composite', food_code CMP:<id>) with no numbers of its own.
+# The app adds up its parts with the same portion rules as any logged food (food/Portions.kt),
+# so "half a plate" is half of each part and a corrected part corrects the plate.
+#
+# One line per part. The first line of a composite carries its name, unit and synonyms.
+#   unit      what one serving of the composite is: plate, piece, glass
+#   quantity, part_unit   any unit Portions.kt resolves for that part: piece, katori, plate,
+#             glass, teaspoon, gram...
+id,name,unit,synonyms,part_code,quantity,part_unit
+chole_bhature,Chole bhature,plate,chole bhature;chhole bhature;chole bhatura;chana bhatura,ASC143,2,piece
+chole_bhature,,,,ASC162,1,katori
+pav_bhaji,Pav bhaji,plate,pav bhaji;pao bhaji,USDA:172810,2,piece
+pav_bhaji,,,,OSR112,1.5,katori
+pav_bhaji,,,,USDA:173410,1,tablespoon
+vada_pav,Vada pav,piece,vada pav;wada pav;vadapav;batata vada pav,USDA:172810,1,piece
+vada_pav,,,,ASC360,1,piece
+dal_chawal,Dal chawal,plate,dal chawal;dal rice;daal chawal,ASC155,1,katori
+dal_chawal,,,,ASC113,1,plate
+rajma_chawal,Rajma chawal,plate,rajma chawal,ASC165,1,katori
+rajma_chawal,,,,ASC113,1,plate
+chole_chawal,Chole chawal,plate,chole chawal;chole rice;chana chawal,ASC162,1,katori
+chole_chawal,,,,ASC113,1,plate
+kadhi_chawal,Kadhi chawal,plate,kadhi chawal;kadhi rice,ASC168,1,katori
+kadhi_chawal,,,,ASC113,1,plate
+thali,Thali (home),plate,thali,ASC096,2,piece
+thali,,,,ASC155,1,katori
+thali,,,,ASC171,1,katori
+thali,,,,ASC113,0.5,plate
+thali,,,,USDA:171284,1,katori
+chaas,Chaas (buttermilk drink),glass,chaas;chhaas;chhach;chaach;mattha;buttermilk,USDA:171284,100,gram
+chaas,,,,USDA:173647,150,gram
+haldi_doodh,Haldi doodh (turmeric milk),glass,haldi doodh;doodh haldi;haldi wala doodh;turmeric milk;golden milk,USDA:171265,1,glass
+badam_milk,Badam milk,glass,badam milk;badam doodh;badam wala doodh,USDA:171265,1,glass
+badam_milk,,,,USDA:170567,6,piece
+badam_milk,,,,USDA:169655,2,teaspoon

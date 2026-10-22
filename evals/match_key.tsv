@@ -1,0 +1,264 @@
+# Food-matching answer key (chunk 8). Hand-labelled from the food DB BEFORE the matcher existed.
+# REVIEWED by Yaksh 2026-10-22 (evals/match-review.v1-reviewed.md); his comments are applied here.
+# 2026-10-22 chunk 8b: labels for foods the DB gained (USDA staples, composites) moved from none to
+# match; boiled egg now points at USDA (INDB row hidden). No label changed to suit the matcher.
+# Re-review after changes: python3 -I tools/match_review.py renders a fresh sheet.
+#
+# Columns (tab-separated): set, name, outcome, codes, note
+#   set      golden = an expected name in golden.jsonl (its accept-list aliases inherit the label)
+#            model  = a name the model actually produced on device (run 20261015-111409) that no
+#                     accept list covers
+#            unseen = common dishes absent from golden; written before any tuning. NEVER tune on
+#                     these; they are the out-of-sample measure, like the fresh parse rows.
+#            alias  = overrides the inherited label for one accept-list alias whose meaning differs
+#                     from its golden name (accept lists are loose by design for parse scoring:
+#                     "mango pickle" is accepted for chunda, but it is a different food). An alias
+#                     that is itself a golden name always takes its own row.
+#   outcome  match = a specific food exists; any listed code is right
+#            ask   = a generic word over materially different foods (dal, raita); the app should
+#                    offer candidates, and one of the listed codes must be among them
+#            none  = no acceptable row in the DB. The right answer is "not found"; asking is
+#                    tolerated (counted separately). A confident match is a silent error.
+#   codes    space-separated food_code values; empty for none
+#
+# Scoring (FoodMatcherGoldenTest): a confident match to a code NOT listed is a SILENT ERROR, the
+# one failure that puts wrong numbers on screen without the user seeing a question.
+set	name	outcome	codes	note
+golden	almonds	match	USDA:170567
+golden	aloo gobhi	match	ASC171
+golden	aloo matar	match	ASC190
+golden	aloo paratha	match	ASC098
+golden	aloo sabzi	match	BFP239 ASC178
+golden	aloo tikki	none		potato patty; Soyabean tikki is a different food
+golden	apple	match	USDA:171688
+golden	baati	none
+golden	badam milk	match	CMP:badam_milk	composite drink, 8b; Badam ka soup is not it
+golden	banana	match	USDA:173944
+golden	bhel puri	match	OSR114
+golden	bhindi sabzi	match	BFP269
+golden	biryani	ask	ASC123 ASC122
+golden	biscuit	ask	ASC441 ASC444
+golden	black coffee	match	USDA:171890	added 8b (USDA)
+golden	boiled egg	match	USDA:173424	INDB Boiled egg hidden in 8b (cooking water counted)
+golden	bread	match	USDA:174924 USDA:172688
+golden	butter	match	USDA:173410
+golden	butter naan	match	ASC142	naan; the butter is a modifier
+golden	cashews	match	USDA:170162
+golden	chaas	match	CMP:chaas	composite drink, 8b; Buttermilk biscuit must never match
+golden	chai	match	ASC001
+golden	chicken biryani	none		only mutton and veg biryani exist
+golden	chicken breast	match	USDA:171477	added 8b (USDA)
+golden	chicken curry	match	ASC240
+golden	chicken tikka	none
+golden	chokha	none
+golden	chole	match	ASC162
+golden	chole bhature	match	CMP:chole_bhature	composite plate, 8b
+golden	chowmein	match	ASC134 ASC135
+golden	chunda	none
+golden	chutney	ask	OSR098 ASC387 BFP444
+golden	coconut chutney	match	ASC386
+golden	coconut water	match	USDA:170174
+golden	coffee	match	ASC002 BFP008
+golden	coke	match	USDA:174852	added 8b (USDA cola)
+golden	cold coffee	match	BFP013 ASC015
+golden	cornflakes	match	ASC051	INDB row includes milk; double-count risk if milk is also logged
+golden	curd	match	USDA:171284
+golden	curd rice	match	ASC126
+golden	dairy milk	none		chocolate bar, not milk
+golden	dal	ask	ASC155 ASC151 ASC156 ASC157 BFP166 BFP172 ASC152 ASC159 BFP178 BFP170 ASC153
+golden	dal makhani	match	OSR139
+golden	dal tadka	ask	ASC155 ASC151 ASC156 ASC157 BFP166 BFP172 ASC152 ASC159 BFP178 BFP170 ASC153	no toor dal tadka in INDB
+golden	dhokla	match	ASC474 BFP439
+golden	dosa	match	BFP148
+golden	egg	ask	USDA:173424 ASC057 ASC058
+golden	egg fried rice	none		Chinese fried rice is close but egg-free
+golden	filter coffee	match	ASC002 BFP008
+golden	fish curry	match	ASC246
+golden	fish fry	match	ASC247
+golden	french fries	match	USDA:170698	added 8b (USDA fast-food fries; a plate = their medium serving)
+golden	ghee	match	USDA:173412
+golden	grapes	match	USDA:174683
+golden	green chutney	match	OSR098 ASC387 BFP444	mint-coriander and coriander chutneys are green chutney
+golden	green tea	match	USDA:171917	added 8b (USDA)
+golden	grilled chicken	match	BFP212 ASC241
+golden	gulab jamun	match	ASC348 BFP386
+golden	haldi doodh	match	CMP:haldi_doodh	composite drink, 8b
+golden	halwa	ask	ASC293 ASC294 ASC295
+golden	honey	match	USDA:169640
+golden	idli	match	ASC144
+golden	jalebi	none
+golden	jeera rice	match	BFP134	Cumin pulao (Jeera pulao)
+golden	juice	none
+golden	kadhi	match	ASC168
+golden	khakhra	match	OSR102
+golden	kheer	ask	ASC282
+golden	khichdi	match	BFP144 BFP554 ASC487
+golden	kulfi	match	ASC321
+golden	kurkure	none
+golden	ladoo	ask	ASC343 BFP404 ASC341 ASC342
+golden	lassi	ask	ASC021 ASC022	sweet vs salted differ ~2x in kcal
+golden	litti	none
+golden	maggi	none
+golden	mango lassi	none
+golden	mango shake	match	ASC017 BFP607
+golden	masala dosa	match	ASC146
+golden	masala oats	none		Oatmeal porridge is sweet, made with milk
+golden	matar paneer	match	ASC191
+golden	milk	match	USDA:171265 USDA:171267
+golden	mirchi ka salan	none
+golden	misal pav	none
+golden	momos	none
+golden	moong dal	match	ASC151 ASC156 BFP166
+golden	naan	match	ASC142
+golden	nimbu pani	match	ASC008	Lemonade
+golden	oats	match	USDA:173904 ASC050
+golden	omelette	match	ASC061
+golden	orange	match	USDA:169097
+golden	palak paneer	match	ASC215
+golden	paneer	none		raw paneer not in DB; paneer dishes are not it
+golden	paneer butter masala	match	ASC222	Paneer in butter sauce
+golden	paneer paratha	match	ASC105
+golden	paneer tikka	match	ASC381
+golden	pani puri	none		Bhel puri must not match
+golden	papad	none
+golden	papaya	match	USDA:169926
+golden	paratha	match	ASC097
+golden	parle g	match	ASC441	Sweet plain biscuit; a brand name needs a synonym
+golden	pav bhaji	match	CMP:pav_bhaji	composite plate, 8b; OSR112 is the bhaji alone
+golden	peanut butter	match	USDA:172470	added 8b (USDA)
+golden	peanuts	match	USDA:173806
+golden	pickle	ask	ASC507
+golden	pizza	match	BFP122
+golden	poha	match	BFP044
+golden	pongal	none
+golden	protein shake	none
+golden	puri	match	ASC107	Poori
+golden	raita	ask	ASC273 ASC277 ASC269
+golden	rajma	match	ASC165
+golden	rasam	match	BFP176 BFP177	never BFP004 Rasam powder
+golden	rasgulla	match	BFP392
+golden	rice	match	ASC113	Boiled rice
+golden	roti	match	ASC096
+golden	rusk	none
+golden	sabudana khichdi	match	OSR099
+golden	sabzi	ask	BFP239 ASC193 ASC178 BFP269 ASC171 ASC190 BFP241
+golden	salad	ask	ASC260 BFP301
+golden	sambar	match	ASC167
+golden	sambar rice	none
+golden	samosa	match	ASC361 BFP431
+golden	sev	match	OSR147
+golden	sprouts chaat	match	ASC170
+golden	sprouts salad	match	ASC259
+golden	sugar	match	USDA:169655
+golden	thepla	match	OSR104
+golden	toast	match	USDA:174924 USDA:172688	toasted bread
+golden	tofu	match	USDA:172475	added 8b (USDA)
+golden	tomato soup	match	ASC079 ASC082
+golden	upma	match	BFP039
+golden	vada	match	BFP436 BFP437 ASC378
+golden	vada pav	match	CMP:vada_pav	composite, 8b
+golden	veg biryani	match	ASC123
+golden	veg pulao	match	ASC115 ASC114
+golden	veg sandwich	none
+golden	walnuts	match	USDA:170187	added 8b (USDA)
+golden	watermelon	match	USDA:167765
+model	boiled eggs	match	USDA:173424
+model	chapatis	match	ASC096
+model	chiken curry	match	ASC240	typo
+model	dal baati	none		combo the parser kept whole
+model	dal chawal	match	CMP:dal_chawal	composite, 8b
+model	doodh haldi	match	CMP:haldi_doodh	composite drink, 8b
+model	gilas lassi	ask	ASC021 ASC022	"gilas" = glass, a parser slip
+model	gulab jamon	match	ASC348 BFP386	typo
+model	mirchi salan	none
+model	nothing	none
+model	omlet	match	ASC061
+model	panner butter masala	match	ASC222	typo
+model	rajma chawal	match	CMP:rajma_chawal	composite, 8b
+model	rotis	match	ASC096
+model	samosas	match	ASC361 BFP431
+unseen	gajar halwa	match	ASC295
+unseen	besan ladoo	match	ASC343
+unseen	kadhi pakora	match	ASC168
+unseen	chana dal	match	ASC153 OSR142	OSR142 Split bengal gram dal (Channa dal) missed in the first labelling
+unseen	masoor dal	match	ASC157
+unseen	dahi vada	match	ASC279
+unseen	medu vada	match	BFP436
+unseen	uttapam	match	BFP152 ASC148
+unseen	veg fried rice	match	ASC129
+unseen	egg curry	match	BFP240
+unseen	mutton curry	none
+unseen	butter chicken	match	ASC242
+unseen	chicken korma	match	BFP222
+unseen	kaju katli	match	ASC339
+unseen	lauki sabzi	none		only lauki kofta curry
+unseen	baingan bharta	match	ASC177 BFP266
+unseen	dal fry	ask	ASC155 ASC151 ASC156 ASC157 BFP166 BFP172 ASC152 ASC159 BFP178 BFP170 ASC153
+unseen	jeera aloo	match	ASC178	Dry potato
+unseen	matar pulao	match	BFP136
+unseen	lemon rice	match	ASC124
+unseen	sweet lassi	match	ASC021
+unseen	fruit salad	match	ASC265 BFP308
+unseen	aam	match	USDA:169910
+unseen	anaar	match	USDA:169134
+unseen	chikoo	match	USDA:167759
+unseen	amrood	match	USDA:173044
+unseen	onion pakoda	match	ASC352 BFP415
+unseen	bread pakoda	match	ASC358
+unseen	kachori	match	ASC365 BFP118
+unseen	khandvi	none		Shrikhand must not match
+unseen	appam	match	BFP153
+unseen	methi paratha	match	BFP110
+unseen	gobi paratha	none
+unseen	suji halwa	match	ASC293 ASC294
+unseen	rava upma	match	BFP039
+unseen	plain dosa	match	BFP148
+unseen	mix veg	none
+unseen	shahi paneer	match	ASC221
+unseen	kadai paneer	match	ASC226
+unseen	chilli paneer	match	ASC224
+unseen	tandoori roti	none
+unseen	missi roti	none
+unseen	makki ki roti	match	ASC150
+unseen	sarson ka saag	match	ASC217
+unseen	aloo methi	match	ASC175
+unseen	bhindi fry	match	BFP269
+unseen	masala chai	match	ASC001
+unseen	hot chocolate	match	BFP011 ASC014
+unseen	jal jeera	match	BFP024
+unseen	aam panna	match	ASC005
+unseen	pineapple	none		no raw pineapple; desserts must not match
+unseen	guava	match	USDA:173044
+unseen	boiled chana	none
+unseen	makhana	none
+unseen	peanut chikki	match	ASC382
+unseen	murukku	match	OSR113
+unseen	banana chips	match	OSR119
+unseen	namkeen	none
+unseen	seviyan	ask	BFP040 ASC285 BFP036
+unseen	phirni	match	ASC292
+unseen	rabri	match	OSR025
+unseen	rasmalai	match	BFP393
+unseen	kaju barfi	match	ASC339
+unseen	soan papdi	none		Papdi (savoury cracker) must not match
+unseen	egg bhurji	match	ASC059
+unseen	mutton biryani	match	ASC122
+unseen	tandoori chicken	match	ASC241
+unseen	chicken soup	ask	ASC081 ASC087
+unseen	sooji cheela	none
+unseen	besan chilla	match	OSR100 BFP570 ASC461
+unseen	pesarattu	match	OSR103
+unseen	rajma rice	match	CMP:rajma_chawal	composite, 8b (label follows the DB; no synonym added for it)
+alias	mango pickle	match	ASC507	accepted for chunda; a different food
+alias	paneer curry	match	ASC195	accepted for paneer
+alias	sooji halwa	match	ASC293 ASC294	accepted for halwa
+alias	sweet lassi	match	ASC021	accepted for lassi
+alias	aloo	ask	BFP239 ASC178	accepted for aloo sabzi; alone it's generic
+alias	chana	ask	ASC162 OSR142	accepted for chole
+alias	porridge	ask	ASC050 BFP554 BFP555 BFP558	accepted for oats; Indian dal porridges too (Yaksh)
+alias	soup	ask	ASC079 ASC082 ASC480 ASC092 OSR133	accepted for tomato soup; hot and sour, sweet corn too (Yaksh)
+alias	chaat	ask	ASC170 OSR108 OSR116	accepted for sprouts chaat; any Indian chaat (Yaksh)
+alias	sprouts	ask	ASC170 ASC259	accepted for sprouts chaat
+alias	noodles	ask	ASC134 BFP164	accepted for chowmein
+alias	chicken	ask	USDA:171477 ASC240 BFP212 ASC241	accepted for chicken breast; generic (8b: the breast row gave it a match label)
+alias	grilled chicken breast	match	BFP212 ASC241 USDA:171477	accepted for grilled chicken; USDA roasted breast (8b) is the same food

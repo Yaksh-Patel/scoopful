@@ -1,0 +1,17 @@
+# Per-food portion overrides (chunk 8b). The app's general rules (food/Portions.kt) cover most
+# foods: katori/bowl/glass/cup by volume (evals/CONVENTIONS.md), pieces and plates by the food's
+# own serving. These rows are the exceptions, where a unit means something specific for one food.
+#
+# Exactly one of:
+#   usda_portion  exact "<amount> <modifier>" from USDA food_portion.csv for this food (USDA rows
+#                 only); the build reads the grams. Nothing typed here is a gram value.
+#   servings      a multiple of the food's own serving (its serving_grams)
+food_code,unit,usda_portion,servings,note
+USDA:173806,handful,1 oz,,a handful of nuts = 1 oz (USDA's standard nut portion)
+USDA:170162,handful,1 oz,,
+USDA:170567,handful,1 oz (23 whole kernels),,
+USDA:170187,handful,1 oz (14 halves),,
+USDA:170174,piece,1 coconut yields,,"ek nariyal pani" = one coconut's water
+ASC061,egg,,0.5,"INDB's serving is one omelette, taken as 2 eggs (CONVENTIONS: omelette = 2 egg)"
+ASC062,egg,,0.5,same
+OSR072,egg,,0.5,same

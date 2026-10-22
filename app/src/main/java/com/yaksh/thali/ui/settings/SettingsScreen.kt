@@ -1,0 +1,145 @@
+package com.yaksh.thali.ui.settings
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.yaksh.thali.Settings
+import com.yaksh.thali.ThemeChoice
+import com.yaksh.thali.food.Portions
+import com.yaksh.thali.log.Amounts
+import com.yaksh.thali.parse.ParserAvailability
+import com.yaksh.thali.ui.Choice
+import com.yaksh.thali.ui.ThaliIcons
+import com.yaksh.thali.ui.theme.Thali
+import com.yaksh.thali.ui.today.TargetDialog
+
+/** Opened from the gear on Today; back returns there. Changes apply as they're tapped. */
+@Composable
+fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
+    val theme by vm.theme.collectAsStateWithLifecycle()
+    val target by vm.targetKcal.collectAsStateWithLifecycle()
+    val sizes by vm.sizes.collectAsStateWithLifecycle()
+    val parser by vm.parser.collectAsStateWithLifecycle()
+    var editingTarget by remember { mutableStateOf(false) }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .windowInsetsPadding(WindowInsets.statusBars).padding(start = 8.dp, end = 20.dp, top = 4.dp, bottom = 16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(ThaliIcons.Back, contentDescription = "Back to today") }
+            Text("Settings", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp))
+        }
+        Column(Modifier.padding(start = 12.dp)) {
+            Section("Theme")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeChoice.entries.forEach { c ->
+                    Choice(selected = c == theme, label = c.label, note = null) { vm.setTheme(c) }
+                }
+            }
+
+            Section("Daily target")
+            Card {
+                Row(
+                    Modifier.fillMaxWidth().clickable { editingTarget = true }.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("${Amounts.kcal(target.toDouble())} kcal", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text("Change", style = MaterialTheme.typography.labelLarge, color = Thali.accentText)
+                }
+            }
+
+            Section("Your containers")
+            Text(
+                "What “1 katori” or “a glass” means when you log it. Entries already saved keep their numbers.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Thali.textSecondary,
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
+            Card {
+                Column {
+                    Portions.HOUSEHOLD_CONTAINERS.forEachIndexed { i, unit ->
+                        if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Thali.surfaceEdge)
+                        SizeRow(unit, sizes.getValue(unit)) { vm.setSize(unit, it) }
+                    }
+                }
+            }
+
+            Section("On-device model")
+            Card {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("Gemini Nano", style = MaterialTheme.typography.bodyLarge)
+                    Text(parserStatus(parser), style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary)
+                }
+            }
+        }
+    }
+
+    if (editingTarget) {
+        TargetDialog(target, onDone = { t -> t?.let(vm::setTarget); editingTarget = false })
+    }
+}
+
+@Composable
+private fun SizeRow(unit: String, ml: Double, onPick: (Double) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(unit.replaceFirstChar(Char::uppercase), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(64.dp))
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+            Settings.SIZE_CHOICES.getValue(unit).zip(listOf("Small", "Medium", "Large")).forEach { (choice, label) ->
+                Choice(selected = choice == ml, label = label, note = "${Amounts.grams(choice)} ml") { onPick(choice) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Section(title: String) = Text(
+    title,
+    style = MaterialTheme.typography.labelLarge,
+    color = Thali.textSecondary,
+    modifier = Modifier.padding(top = 24.dp, bottom = 8.dp),
+)
+
+@Composable
+private fun Card(content: @Composable () -> Unit) = Surface(
+    color = Thali.surfaceRaised,
+    contentColor = Thali.textPrimary,
+    shape = RoundedCornerShape(16.dp),
+    modifier = Modifier.fillMaxWidth(),
+    content = content,
+)
+
+private fun parserStatus(p: ParserAvailability?): String = when (p) {
+    null -> "Checking…"
+    ParserAvailability.Ready -> "Ready, on this phone."
+    ParserAvailability.Downloadable, ParserAvailability.Downloading ->
+        "Downloading to this phone (needs internet the first time). Until then, typing searches the food list."
+    is ParserAvailability.Unavailable -> "${p.reason}. Typing searches the food list instead."
+}

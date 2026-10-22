@@ -1,0 +1,83 @@
+# Thali — project context
+
+> Under git since 2026-10-22 (local `main`). Stage explicit paths, never `git add -A`.
+
+Natural-language diet tracker for **Pixel 9 only**. You type or say
+*"2 roti, dal tadka, aadha katori sabzi"* and it logs it with real nutrition numbers.
+
+## The one architectural rule
+
+**The LLM is a translator, not a knowledge base.**
+
+```
+NL input → Gemini Nano parses to structured items → SQLite lookup → arithmetic → display
+```
+
+The model **never** supplies a nutrition number. It only converts language to fields and back.
+If you ever find yourself asking the model for a calorie count, the design has gone wrong.
+
+## Stack
+
+- **Android, Kotlin, Compose.** Pixel 9 / 9 Pro only (**not 9a** — unsupported).
+- **ML Kit GenAI Prompt API** (`com.google.mlkit:genai-prompt`, beta) → on-device Gemini Nano.
+  Structured output via `@Generable` / `@param:Guide` on Kotlin data classes.
+- Prompt/schema/model-setting combinations are **variants** (`parse/NanoVariants.kt`). Never
+  change one in place: add a new id, compare it in Thali Eval, then switch `DEFAULT`.
+- **No bundled model.** App should stay ~40MB.
+- **SQLite** for the food database (INDB) and the user's log.
+- arm64-only builds. Release key in `~/.thali/` (never in this folder); see README.
+
+## Non-negotiables
+
+1. Every model call sits behind an interface (`MealParser`) — never call ML Kit from UI or
+   domain code. Keeps a llama.cpp fallback a day's work rather than a rewrite.
+2. Structured-output compliance is **not** guaranteed by ML Kit. Always keep a defensive
+   parser and a retry path.
+3. Prompt input caps at **~4,000 tokens**. Food matching happens in SQLite *after* parsing —
+   never stuff a food list into the prompt.
+4. No nutrition number comes from the model. Ever.
+5. Every parse result must be correctable in ≤2 taps.
+6. No secrets, keys or keystores in this folder. See `.gitignore`.
+7. `GeminiNanoMealParser` and `FoodDatabase` are **main-safe** — they switch to IO themselves.
+   Keep it that way, and never call either from composition. (Main-thread model work caused an
+   ANR on device in chunk 3.)
+
+## Where things are
+
+- `PLAN.md` — the chunked work plan. **Read the current chunk only, not the whole file.**
+- `STATUS.md` — handoff log. Read this first; it says where we are. Older detail is in
+  `STATUS-archive.md`: don't read it unless a chunk needs that history.
+- `evals/` — `CONVENTIONS.md` (what a correct parse is), `golden.jsonl` (generated — edit
+  `tools/golden_source.py`), `runs/index.tsv` (every eval run). Score runs with `./eval`.
+  `match_key.tsv` — food-matching answer key; unseen rows are never tuned on. Yaksh reviews it
+  via `match-review.md` (`python3 -I tools/match_review.py`; never overwrites an edited sheet).
+  v1 signed off 2026-10-22 (`match-review.v1-reviewed.md`).
+- Food data decisions live in `tools/*.csv` (`row_fixes.csv`: roles/corrections per row;
+  `fried_classes.csv`; `portions.csv`; `composites.csv` = plates/drinks). Each build writes
+  `evals/db-audit.md` (generated). Yaksh's open questions: `evals/data-review.md`.
+- Numbers on screen: `Nutrition.estimate(food, qty, unit, sugar)` → grams via `Portions`
+  (household volumes; a source serving only when it's one item) → per-100 g arithmetic.
+- App: `AppGraph` (one of each service per process), `ui/ThaliApp.kt` (two tabs), `ui/today/` (any day's
+  screen + `TodayViewModel`), `ui/history/` (week/month/year; numbers in `log/Trends.kt`), `ui/item/` (item sheet), `ui/settings/`, `log/` (`Draft` = chips and sheet edits,
+  `MealLog` = the user's log DB with snapshotted numbers, `Days` = 04:00 day boundary + meals).
+- Colours: `ui/theme/Theme.kt`, one token set per theme (`Thali.*` reads the current one, so not
+  inside draw lambdas). In light, saffron is only a fill: text uses `accentText`, marks `accent`.
+  Check new colour pairs with the dataviz validator, not by eye.
+- `API-NOTES.md` — verified ML Kit GenAI signatures. Read in parser chunks (6, 7) instead of
+  re-deriving them; the published docs are incomplete.
+- Background research: `../brainstorming/on-device-llm-apps/` — **don't load these unless a
+  chunk explicitly says to.** They're long and already summarised here.
+
+## Checks
+
+- `./gradlew :app:testDebugUnitTest` — JVM tests (parser rules, food matching on the real DB;
+  report at `app/build/reports/food-match.md`; `FoodDataTest` checks logged numbers on the real
+  DB). After editing anything in `tools/` that feeds the DB: rebuild it (command at the top of
+  `build_db.py`; it fails on any undecided implausible row) and bump `FoodDatabase.VERSION`.
+- `./eval selftest` — the scorer's own tests. `./eval` scores a device run.
+- UI look: AVD `Pixel_9` on this Mac (no Gemini Nano there). Seed it with `tools/seed_emulator.py`
+  (usage in its header). Yaksh checks on the phone rarely: verify on the AVD, don't ask for installs.
+
+## Session discipline
+
+One chunk per session, then `/clear`. Context size drives cost far more than model choice.

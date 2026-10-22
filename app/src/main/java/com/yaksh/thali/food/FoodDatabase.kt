@@ -1,0 +1,148 @@
+package com.yaksh.thali.food
+
+import android.content.Context
+import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/**
+ * A food as the app computes with it. Numbers are per 100 g; [Nutrition.estimate] turns a logged
+ * amount into grams ([Portions]) and then into numbers.
+ *
+ * A composite (chole bhature, chaas) is built from its [parts] when loaded: its serving is the sum
+ * of the parts and [per100g] their combined numbers, so everything else treats it as one food.
+ */
+data class Food(
+    val code: String,
+    val name: String,
+    /** The source's own unit for [servingGrams] ("poori", "tea cup", "plate"); see [Portions.canonicalUnit]. */
+    val servingUnit: String?,
+    val servingGrams: Double?,
+    /** Null only for a composite whose parts couldn't be resolved (FoodDataTest guards against it). */
+    val per100g: Nutrients?,
+    /** Per-food unit overrides: grams in one unit (tools/portions.csv). */
+    val unitGrams: Map<String, Double> = emptyMap(),
+    val parts: List<Part> = emptyList(),
+) {
+    data class Part(val food: Food, val quantity: Double, val unit: String)
+
+    val isComposite get() = parts.isNotEmpty()
+}
+
+/** The SQL reads the food database needs, behind a seam so JVM tests run [FoodLoader] on sqlite-jdbc. */
+fun interface SqlReader {
+    fun rows(sql: String, args: Array<String>): List<List<Any?>>
+}
+
+/** Rows → [Food]. Shared by the app ([FoodDatabase]) and the JVM tests, so both load identically. */
+class FoodLoader(private val sql: SqlReader) {
+
+    fun food(code: String): Food? {
+        val r = sql.rows(FOOD_SQL, arrayOf(code)).firstOrNull() ?: return null
+        val units = sql.rows("SELECT unit, grams FROM food_portions WHERE food_code = ?", arrayOf(code))
+            .associate { it[0] as String to (it[1] as Number).toDouble() }
+        val food = Food(
+            code = r[0] as String,
+            name = r[1] as String,
+            servingUnit = r[3] as String?,
+            servingGrams = (r[4] as Number?)?.toDouble(),
+            per100g = (r[5] as Number?)?.let {
+                Nutrients(it.toDouble(), r[6].dbl(), r[7].dbl(), r[8].dbl(), (r[9] as Number?)?.toDouble())
+            },
+            unitGrams = units,
+        )
+        if (r[2] != "composite") return food
+        val parts = sql.rows(
+            "SELECT part_code, quantity, unit FROM composite_parts WHERE composite_code = ? ORDER BY seq", arrayOf(code),
+        ).map { p ->
+            Food.Part(food(p[0] as String) ?: error("composite $code: missing part ${p[0]}"), p[1].dbl(), p[2] as String)
+        }
+        return composite(food, parts)
+    }
+
+    private fun composite(shell: Food, parts: List<Food.Part>): Food {
+        val estimates = parts.map { Nutrition.estimate(it.food, it.quantity, it.unit) }
+        if (estimates.any { it == null }) return shell.copy(parts = parts)
+        val grams = estimates.sumOf { it!!.grams }
+        val total = estimates.fold(Nutrients.ZERO) { acc, e -> acc + e!!.nutrients }
+        return shell.copy(servingGrams = grams, per100g = total * (100 / grams), parts = parts)
+    }
+
+    private fun Any?.dbl() = (this as Number?)?.toDouble() ?: 0.0
+
+    companion object {
+        private const val FOOD_SQL =
+            "SELECT food_code, name, dataset, serving_unit, serving_grams, " +
+                "energy_kcal, protein_g, carb_g, fat_g, freesugar_g FROM foods WHERE food_code = ?"
+    }
+}
+
+/**
+ * Read-only access to the bundled food database (built by `tools/build_db.py`).
+ *
+ * The asset is copied out once because SQLite can't open a file inside the APK. The file name
+ * carries [VERSION]: bump it whenever the asset is rebuilt and the next launch copies the new
+ * one, with no migration logic needed for data we never write to.
+ *
+ * **Main-safe:** construction is free; the copy, open and matcher index happen lazily on first
+ * lookup, on [io].
+ */
+class FoodDatabase(
+    private val context: Context,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+) {
+
+    private val db: SQLiteDatabase by lazy {
+        val file = File(context.noBackupFilesDir, "thali-foods-v$VERSION.db")
+        if (!file.exists()) {
+            context.noBackupFilesDir.listFiles { f -> f.name.startsWith("thali-foods-") }
+                ?.forEach { it.delete() }
+            context.assets.open(ASSET).use { input -> file.outputStream().use { input.copyTo(it) } }
+        }
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
+    }
+
+    private val loader by lazy {
+        FoodLoader { sql, args -> db.rawQuery(sql, args).use { c -> buildList { while (c.moveToNext()) add(c.values()) } } }
+    }
+
+    /** Built once from every name in the database (~2k), then matching is pure in-memory work. */
+    private val matcher: FoodMatcher by lazy {
+        db.rawQuery(FoodMatcher.NAMES_SQL, null).use { c ->
+            val rows = buildList { while (c.moveToNext()) add(Triple(c.getString(0), c.getString(1), c.getStringOrNull(2))) }
+            FoodMatcher(rows.groupBy { it.first }.map { (code, rs) -> FoodNames(code, rs.first().second, rs.mapNotNull { it.third }) })
+        }
+    }
+
+    /** Parsed name → food, or candidates to ask about. See [FoodMatcher] for the rules. */
+    suspend fun match(name: String, memory: ChoiceMemory? = null): MatchResult = withContext(io) {
+        matcher.match(name, memory)
+    }
+
+    suspend fun food(code: String): Food? = withContext(io) { loader.food(code) }
+
+    /** The search box: see [FoodMatcher.search]. */
+    suspend fun search(query: String): List<Candidate> = withContext(io) { matcher.search(query) }
+
+    companion object {
+        private const val ASSET = "thali-foods.db"
+        private const val VERSION = 4
+
+        /** Must stay identical to `norm()` in tools/build_db.py, or lookups silently miss. */
+        fun normalise(term: String) = term.lowercase().replace(Regex("[^a-z0-9]"), "")
+    }
+}
+
+private fun Cursor.getStringOrNull(i: Int) = if (isNull(i)) null else getString(i)
+
+private fun Cursor.values(): List<Any?> = (0 until columnCount).map { i ->
+    when (getType(i)) {
+        Cursor.FIELD_TYPE_NULL -> null
+        Cursor.FIELD_TYPE_INTEGER -> getLong(i)
+        Cursor.FIELD_TYPE_FLOAT -> getDouble(i)
+        else -> getString(i)
+    }
+}

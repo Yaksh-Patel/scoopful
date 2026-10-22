@@ -1,0 +1,254 @@
+# Food matching — review sheet
+
+236 names. Rendered from `evals/match_key.tsv` by `tools/match_review.py`. Tick a line once you agree. If something is wrong, write a comment on the line in plain words ("should just log sweet lassi", "X is a different dish") and I will change the key. You never need to touch food codes.
+
+## 1. Asks you to choose — the design calls
+
+For each: **should the app ask here, or is there one obvious default?** And is the right food among the options? (Once you pick, the app remembers your choice for that word.)
+
+- [X] **biryani** → asks; right answers include: Vegetable biryani/biriyani · Mutton biryani/biriyani
+- [X] **biscuit** → asks; right answers include: Sweet plain biscuit · Sweet and salty biscuit (Meethay aur namkeen biscuit)
+- [X] **chutney** → asks; right answers include: Green chutney · Mint and coriander chutney (Pudinay aur dhaniye ki chutney) · Coriander chutney (Hare dhaniye ki chutney)
+- [X] **dal** → asks; right answers include: Mixed dal · Washed moong dal (Dhuli moong ki dal) · Whole moong (Moong ki dal) · Whole masoor (Masoor ki dal) · Dal moong · Arhar with spinach (Arhar dal aur palak) · Washed urad dal (Dhuli urad ki dal) · Whole urad (Urad ki dal) · Green gram whole with baghar (Sabut moong dal with tadka) · Sour lentils (Khatti dal) · Split bengal gram with bottle gourd (Channa dal with ghiya/lauki)
+- [X] **dal tadka** → asks; right answers include: Mixed dal · Washed moong dal (Dhuli moong ki dal) · Whole moong (Moong ki dal) · Whole masoor (Masoor ki dal) · Dal moong · Arhar with spinach (Arhar dal aur palak) · Washed urad dal (Dhuli urad ki dal) · Whole urad (Urad ki dal) · Green gram whole with baghar (Sabut moong dal with tadka) · Sour lentils (Khatti dal) · Split bengal gram with bottle gourd (Channa dal with ghiya/lauki) — _no toor dal tadka in INDB_
+- [X] **egg** → asks; right answers include: Boiled egg (Ubla anda) · Fried Egg · Poached egg
+- [X] **halwa** → asks; right answers include: Semolina halwa (Suji ka halwa) · Shahi suji halwa · Carrot halwa (Gajar ka halwa)
+- [X] **kheer** → asks; right answers include: Rice kheer (Chawal ki kheer)
+- [x] **ladoo** → asks; right answers include: Gram flour ladoo (Besan ladoo) · Khoa ladoo · Semolina ladoo with khoya (Suji/Rava aur khoye ke ladoo ) · Semolina ladoo with coconut (Suji/Rava aur nariyal ke ladoo )
+- [X] **lassi** → asks; right answers include: Sweet Lassi (Meethi lassi) · Lassi (salted) — _sweet vs salted differ ~2x in kcal_
+- [X] **pickle** → asks; right answers include: Mango pickle (Aam ka achaar)
+- [X] **raita** → asks; right answers include: Cucumber raita (Kheere ka raita) · Boondi raita · Tomato onion raita (Tamatar aur pyaaz ka raita)
+- [X] **sabzi** → asks; right answers include: Potato curry (Aloo ki sabzi) · Pea curry (Matar ki sabzi) · Dry potato (Sookhe aloo) · Okra/Lady's fingers fry (Bhindi sabzi/sabji/subji) · Potato cauliflower (Aloo gobhi) · Pea potato curry (Aloo matar) · Vegetable curry with coconut
+- [X] **salad** → asks; right answers include: Tossed salad · Tossed green salad
+- [X] **gilas lassi** *(from the phone)* → asks; right answers include: Sweet Lassi (Meethi lassi) · Lassi (salted) — _"gilas" = glass, a parser slip_
+- [X] **dal fry** *(unseen)* → asks; right answers include: Mixed dal · Washed moong dal (Dhuli moong ki dal) · Whole moong (Moong ki dal) · Whole masoor (Masoor ki dal) · Dal moong · Arhar with spinach (Arhar dal aur palak) · Washed urad dal (Dhuli urad ki dal) · Whole urad (Urad ki dal) · Green gram whole with baghar (Sabut moong dal with tadka) · Sour lentils (Khatti dal) · Split bengal gram with bottle gourd (Channa dal with ghiya/lauki)
+- [X] **seviyan** *(unseen)* → asks; right answers include: Vermicelli upma (Semiya/Seviyan upma) · Vermicelli kheer (Semiya/Seviyan ki kheer) · Vermicelli porridge (Semiya/Seviyan porridge)
+- [X] **chicken soup** *(unseen)* → asks; right answers include: Chicken consomme (Clear chicken soup) · Chicken sweet corn soup
+- [X] **aloo** *(alias)* → asks; right answers include: Potato curry (Aloo ki sabzi) · Dry potato (Sookhe aloo) — _accepted for aloo sabzi; alone it's generic_
+- [X] **chana** *(alias)* → asks; right answers include: Chickpeas curry (Safed channa curry) · Split bengal gram dal (Channa dal) — _accepted for chole_
+- [X] **porridge** *(alias)* → asks; right answers include: Oatmeal Porridge — _accepted for oats_ (option can be Indian style moong daal porridge too)
+- [X] **soup** *(alias)* → asks; right answers include: Clear tomato soup (Tamatar ka soup) · Cream of tomato soup · Vegetable soup — _accepted for tomato soup_ (can include these in options: manchaw soup, hot and sour soup, etc)
+- [X] **chaat** *(alias)* → asks; right answers include: Sprouted moong dal chat — _accepted for sprouts chaat_ (can include many other Indian chaats like sev puri, chole chaat, samosa chaat, etc)
+- [X] **sprouts** *(alias)* → asks; right answers include: Sprouted moong dal chat · Sprouted moong salad — _accepted for sprouts chaat_
+- [X] **noodles** *(alias)* → asks; right answers include: Vegetable chowmein · Home made plain noodles — _accepted for chowmein_
+
+## 2. Not in the database
+
+For each: do you agree none of our foods is this? The closest names in the database are shown; if one of them really is the same food, say so.
+
+- [ ] **aloo tikki** → not found. Closest: Dum aloo · Soyabean tikki · Dry potato (Sookhe aloo) — _Soyabean tikki is a different food_ (this is potato patty)
+- [ ] **baati** → not found. Closest: nothing
+- [ ] **badam milk** → not found. Closest: Milk cake · Milk cookies · Milk, 2% fat — _no almond-milk drink; Badam ka soup is not it_ (almond flavoured milk)
+- [ ] **black coffee** → not found. Closest: Coffee drops · Coffee biscuit · Espreso coffee — _INDB coffees include milk/sugar_ (normal black coffee without milk)
+- [ ] **chaas** → not found. Closest: Khakhra chaat · Spicy corn chaat · Maa chaane ki dal — _Buttermilk biscuit must never match_ (buttermilk it is)
+- [ ] **chicken biryani** → not found. Closest: Chicken stew · Cajun chicken · Chicken curry — _only mutton and veg biryani exist_
+- [ ] **chicken breast** → not found. Closest: Chicken stew · Cajun chicken · Chicken curry
+- [ ] **chicken tikka** → not found. Closest: Fish tikka · Chicken stew · Cajun chicken
+- [ ] **chokha** → not found. Closest: nothing
+- [ ] **chole bhature** → not found. Closest: Bhatura — _composite plate; chunk 8b defines plates_
+- [ ] **chunda** → not found. Closest: nothing
+- [ ] **coke** → not found. Closest: nothing
+- [ ] **dairy milk** → not found. Closest: Milk cake · Milk cookies · Milk, 2% fat — _chocolate bar, not milk_
+- [X] **egg fried rice** → not found. Closest: Fried Egg · Chinese fried rice · Eggplant/Brinjal rice (Vangi bhat) — _Chinese fried rice is close but egg-free_
+- [ ] **french fries** → not found. Closest: Fried Egg · French dressing · French onion soup
+- [ ] **green tea** → not found. Closest: Iced tea · Green chutney · Orange gateau
+- [ ] **haldi doodh** → not found. Closest: Saffron milk (Kesariya doodh) · Fish in coconut milk (Nariyal ke doodh ke saath machli) (this is turmeric milk)
+- [ ] **jalebi** → not found. Closest: nothing
+- [ ] **juice** → not found. Closest: Fruit Punch (with fresh juices) · Woodapple juice (Bel ka sharbat)
+- [ ] **kurkure** → not found. Closest: nothing
+- [ ] **litti** → not found. Closest: nothing
+- [ ] **maggi** → not found. Closest: nothing
+- [ ] **mango lassi** → not found. Closest: Mango · Mango malpua · Mango mousse
+- [ ] **masala oats** → not found. Closest: Oats (dry) · Oats burfi · Oatmeal Porridge — _Oatmeal porridge is sweet, made with milk_
+- [ ] **mirchi ka salan** → not found. Closest: Potato capsicum (Shimla mirch aloo) · Stuffed capsicum (Bharwa shimla mirch) · Green chilli raita (Hari mirch ka raita)
+- [ ] **misal pav** → not found. Closest: Pavlova · Pav bhaji · Pav bhaji masala
+- [ ] **momos** → not found. Closest: nothing
+- [ ] **paneer** → not found. Closest: Paneer soup · Paneer curry · Paneer kheer — _raw paneer not in DB; paneer dishes are not it_
+- [ ] **pani puri** → not found. Closest: Bhel puri · Spanish rice · Spanish omelette/omlet — _Bhel puri must not match_
+- [ ] **papad** → not found. Closest: nothing
+- [ ] **peanut butter** → not found. Closest: Peanut butter cucumber sandwich · Butter · Butter icing
+- [ ] **pongal** → not found. Closest: nothing
+- [ ] **protein shake** → not found. Closest: Flavoured milkshake · Mango milkshake (Aam milkshake) · Banana milkshake (Kele milkshake)
+- [ ] **rusk** → not found. Closest: nothing
+- [ ] **sambar rice** → not found. Closest: Sambar · Rice upma · Mexican rice
+- [ ] **tofu** → not found. Closest: nothing
+- [ ] **vada pav** → not found. Closest: Pavlova · Pav bhaji · Masala vada
+- [ ] **veg sandwich** → not found. Closest: Club sandwich · Fish sandwich · Prawn sandwich
+- [ ] **walnuts** → not found. Closest: Cherry and walnut cookies · Walnut chutney (Akhrot ki chutney) · Chicken walnut sandwich (Chicken aur akhrot ke sandwich)
+- [ ] **dal baati** *(from the phone)* → not found. Closest: Dalma · Dal moong · Mixed dal — _combo the parser kept whole_
+- [ ] **dal chawal** *(from the phone)* → not found. Closest: Rice dal porridge (Chawal dal ki khichdi/khichri) · Rice moong dal cheela (Chawal aur moong dal ka cheela) · Dalma — _combo; must not silently become dal_
+- [ ] **doodh haldi** *(from the phone)* → not found. Closest: Saffron milk (Kesariya doodh) · Fish in coconut milk (Nariyal ke doodh ke saath machli)
+- [ ] **mirchi salan** *(from the phone)* → not found. Closest: Potato capsicum (Shimla mirch aloo) · Stuffed capsicum (Bharwa shimla mirch) · Green chilli raita (Hari mirch ka raita)
+- [ ] **nothing** *(from the phone)* → not found. Closest: nothing
+- [ ] **rajma chawal** *(from the phone)* → not found. Closest: Boiled rice (Uble chawal) · Sweet rice (Meethe chawal) · Rice kheer (Chawal ki kheer) — _combo_
+- [ ] **mutton curry** *(unseen)* → not found. Closest: Lobia curry · Mutton chops · Mutton korma
+- [ ] **lauki sabzi** *(unseen)* → not found. Closest: Ghiya/Lauki Kofta Curry · Pea curry (Matar ki sabzi) · Potato curry (Aloo ki sabzi) — _only lauki kofta curry_
+- [ ] **khandvi** *(unseen)* → not found. Closest: Sweetened yogurt (Shrikhand) — _Shrikhand must not match_
+- [ ] **gobi paratha** *(unseen)* → not found. Closest: Gobi 65 · Dal parantha/paratha · Keema parantha/paratha
+- [ ] **mix veg** *(unseen)* → not found. Closest: Mixed dal · Pulse mix · Cereal mix
+- [ ] **tandoori roti** *(unseen)* → not found. Closest: Soya roti · Chapati/Roti · Makki ki roti
+- [ ] **missi roti** *(unseen)* → not found. Closest: Soya roti · Chapati/Roti · Makki ki roti
+- [ ] **pineapple** *(unseen)* → not found. Closest: Pineapple jam · Pineapple cake · Pineapple tart — _no raw pineapple; desserts must not match_
+- [ ] **boiled chana** *(unseen)* → not found. Closest: Boiled egg (Ubla anda) · Boiled rice (Uble chawal)
+- [ ] **makhana** *(unseen)* → not found. Closest: Dal makhani · Makhana kheer · Paneer makhana korma
+- [ ] **namkeen** *(unseen)* → not found. Closest: Namkeen daliya · Vegetable namkeen jave · Sweet and salty biscuit (Meethay aur namkeen biscuit)
+- [ ] **soan papdi** *(unseen)* → not found. Closest: Papdi — _Papdi (savoury cracker) must not match_
+- [ ] **sooji cheela** *(unseen)* → not found. Closest: Poshtik chilla/cheela · Besan bathua chilla/cheela · Paneer stuffed cheela/chilla
+- [ ] **rajma rice** *(unseen)* → not found. Closest: Rice upma · Mexican rice · Rice murukku — _combo_
+
+## 3. Logged straight away
+
+For each: **is this the same food?** Flag any where the listed dish is not what you would mean.
+
+- [ ] **almonds** → Almonds
+- [ ] **aloo gobhi** → Potato cauliflower (Aloo gobhi)
+- [ ] **aloo matar** → Pea potato curry (Aloo matar)
+- [ ] **aloo paratha** → Potato parantha/paratha (Aloo ka parantha/paratha)
+- [ ] **aloo sabzi** → Potato curry (Aloo ki sabzi) · Dry potato (Sookhe aloo)
+- [ ] **apple** → Apple
+- [ ] **banana** → Banana
+- [ ] **bhel puri** → Bhel puri
+- [ ] **bhindi sabzi** → Okra/Lady's fingers fry (Bhindi sabzi/sabji/subji)
+- [ ] **boiled egg** → Boiled egg (Ubla anda)
+- [ ] **bread** → Bread, white · Bread, whole wheat
+- [ ] **butter** → Butter
+- [ ] **butter naan** → Naan — _naan; the butter is a modifier_
+- [ ] **cashews** → Cashews
+- [ ] **chai** → Hot tea (Garam Chai)
+- [ ] **chicken curry** → Chicken curry
+- [ ] **chole** → Chickpeas curry (Safed channa curry)
+- [ ] **chowmein** → Vegetable chowmein · Chicken chowmein
+- [ ] **coconut chutney** → Coconut chutney (Nariyal ki chutney)
+- [ ] **coconut water** → Coconut water
+- [ ] **coffee** → Instant coffee · Steeped hot coffee
+- [ ] **cold coffee** → Cold coffee (with cream) · Cold coffee with ice cream
+- [ ] **cornflakes** → Cornflakes with milk — _INDB row includes milk; double-count risk if milk is also logged_
+- [ ] **curd** → Curd / dahi (plain, whole milk)
+- [ ] **curd rice** → Curd rice (Dahi bhaat/Dahi chawal/ Perugu annam/Daddojanam/Thayir saadam)
+- [ ] **dal makhani** → Dal makhani
+- [ ] **dhokla** → Dhokla · Khaman (dhokla)
+- [ ] **dosa** → Plain dosa
+- [ ] **filter coffee** → Instant coffee · Steeped hot coffee
+- [ ] **fish curry** → Fish curry (Machli curry)
+- [ ] **fish fry** → Fried fish (Indian style) (Tali hui machli)
+- [ ] **ghee** → Ghee
+- [ ] **grapes** → Grapes
+- [ ] **green chutney** → Green chutney · Mint and coriander chutney (Pudinay aur dhaniye ki chutney) · Coriander chutney (Hare dhaniye ki chutney) — _mint-coriander and coriander chutneys are green chutney_
+- [ ] **grilled chicken** → Roast chicken · Tandoori chicken
+- [ ] **gulab jamun** → Gulab Jamun with khoya · Gulab jamun with milk powder
+- [ ] **honey** → Honey
+- [ ] **idli** → Idli
+- [ ] **jeera rice** → Cumin pulao (Jeera/Zeera pulao) — _Cumin pulao (Jeera pulao)_
+- [ ] **kadhi** → Besan kadhi with pakodies
+- [ ] **khakhra** → Khakhra
+- [ ] **khichdi** → Plain khitchdi (Plain khichri/khichdi) · Rice dal porridge (Chawal dal ki khichdi/khichri) · Vegetable khichdi/khichri
+- [ ] **kulfi** → Kulfi
+- [ ] **mango shake** → Mango milkshake (Aam milkshake) · Mango milkshake with ice cream (Aam milkshake ice cream ke saath)
+- [ ] **masala dosa** → Masala dosa
+- [ ] **matar paneer** → Pea paneer curry (Matar paneer)
+- [ ] **milk** → Milk, whole (3.25% fat) · Milk, 2% fat
+- [ ] **moong dal** → Washed moong dal (Dhuli moong ki dal) · Whole moong (Moong ki dal) · Dal moong
+- [ ] **naan** → Naan
+- [ ] **nimbu pani** → Lemonade — _Lemonade_
+- [ ] **oats** → Oats (dry) · Oatmeal Porridge
+- [ ] **omelette** → Plain omelette/omlet
+- [ ] **orange** → Orange
+- [ ] **palak paneer** → Spinach paneer (Palak paneer)
+- [ ] **paneer butter masala** → Paneer in butter sauce — _Paneer in butter sauce_
+- [ ] **paneer paratha** → Paneer parantha/paratha
+- [ ] **paneer tikka** → Paneer shaslik/tikka
+- [ ] **papaya** → Papaya
+- [ ] **paratha** → Plain parantha/paratha
+- [ ] **parle g** → Sweet plain biscuit — _Sweet plain biscuit; a brand name needs a synonym_
+- [ ] **pav bhaji** → Pav bhaji
+- [ ] **peanuts** → Peanuts, roasted
+- [ ] **pizza** → Pizza
+- [ ] **poha** → Poha
+- [ ] **puri** → Poori — _Poori_
+- [ ] **rajma** → Kidney bean curry (Rajmah curry)
+- [ ] **rasam** → Rasam with tamarind (Puli rasam/ Chintapandu rasam/ Charu/Saaru) · Rasam with lemon (Nimmakaya rasam/Nimmakaya charu/Elumichai rasam/Nimbe hannina saaru) — _never BFP004 Rasam powder_
+- [ ] **rasgulla** → Rasgulla
+- [ ] **rice** → Boiled rice (Uble chawal) — _Boiled rice_
+- [ ] **roti** → Chapati/Roti
+- [ ] **sabudana khichdi** → Sago khitchdi/khichri (Sabudana khitchdi/khichri)
+- [ ] **sambar** → Sambar
+- [ ] **samosa** → Potato samosa (Aloo ka samosa) · Vegetable samosa
+- [ ] **sev** → Sev (Omapodi/Karapusa)
+- [ ] **sprouts chaat** → Sprouted moong dal chat
+- [ ] **sprouts salad** → Sprouted moong salad
+- [ ] **sugar** → Sugar
+- [ ] **thepla** → Methi thepla
+- [ ] **toast** → Bread, white · Bread, whole wheat — _toasted bread_
+- [ ] **tomato soup** → Clear tomato soup (Tamatar ka soup) · Cream of tomato soup
+- [ ] **upma** → Semolina upma (Suji/Rava upma)
+- [ ] **vada** → Plain urad dal vada (Uzunne vada/Minapa garelu/Ulundu vadai/Medu vada) · Masala urad dal vada · Masala vada
+- [ ] **veg biryani** → Vegetable biryani/biriyani
+- [ ] **veg pulao** → Mixed vegetable pulao · Plain pulao
+- [ ] **watermelon** → Watermelon
+- [ ] **boiled eggs** *(from the phone)* → Boiled egg (Ubla anda)
+- [ ] **chapatis** *(from the phone)* → Chapati/Roti
+- [ ] **chiken curry** *(from the phone)* → Chicken curry — _typo_
+- [ ] **gulab jamon** *(from the phone)* → Gulab Jamun with khoya · Gulab jamun with milk powder — _typo_
+- [ ] **omlet** *(from the phone)* → Plain omelette/omlet
+- [ ] **panner butter masala** *(from the phone)* → Paneer in butter sauce — _typo_
+- [ ] **rotis** *(from the phone)* → Chapati/Roti
+- [ ] **samosas** *(from the phone)* → Potato samosa (Aloo ka samosa) · Vegetable samosa
+- [ ] **gajar halwa** *(unseen)* → Carrot halwa (Gajar ka halwa)
+- [ ] **besan ladoo** *(unseen)* → Gram flour ladoo (Besan ladoo)
+- [ ] **kadhi pakora** *(unseen)* → Besan kadhi with pakodies
+- [ ] **chana dal** *(unseen)* → Split bengal gram with bottle gourd (Channa dal with ghiya/lauki) · Split bengal gram dal (Channa dal) — _OSR142 Split bengal gram dal (Channa dal) missed in the first labelling_
+- [ ] **masoor dal** *(unseen)* → Whole masoor (Masoor ki dal)
+- [ ] **dahi vada** *(unseen)* → Dahi vadas/Dahi bhalla
+- [ ] **medu vada** *(unseen)* → Plain urad dal vada (Uzunne vada/Minapa garelu/Ulundu vadai/Medu vada)
+- [ ] **uttapam** *(unseen)* → Uttapam · Onion tomato uttapam
+- [ ] **veg fried rice** *(unseen)* → Chinese fried rice
+- [ ] **egg curry** *(unseen)* → Egg curry (Anda curry)
+- [ ] **butter chicken** *(unseen)* → Butter chicken
+- [ ] **chicken korma** *(unseen)* → Chicken korma
+- [ ] **kaju katli** *(unseen)* → Cashewnut burfi (Kaju burfi/Kaju katli)
+- [ ] **baingan bharta** *(unseen)* → Brinjal bhartha (Baingan ka bhartha) · Peas brinjal bhartha (Matar baingan bhartha)
+- [ ] **jeera aloo** *(unseen)* → Dry potato (Sookhe aloo) — _Dry potato_
+- [ ] **matar pulao** *(unseen)* → Peas pulao (Matar pulao)
+- [ ] **lemon rice** *(unseen)* → Lemon rice (Pulihora, Elumichai sadam, Chitranna)
+- [ ] **sweet lassi** *(unseen)* → Sweet Lassi (Meethi lassi)
+- [ ] **fruit salad** *(unseen)* → Fruit salad (Phalon ka salaad) · Frozen frosty fruit salad (Phalon ka salaad)
+- [ ] **aam** *(unseen)* → Mango
+- [ ] **anaar** *(unseen)* → Pomegranate
+- [ ] **chikoo** *(unseen)* → Chikoo (sapodilla)
+- [ ] **amrood** *(unseen)* → Guava
+- [ ] **onion pakoda** *(unseen)* → Onion pakora/pakoda (Pyaaz ke pakode) · Masala onion pakora/pakoda (Pyaaz ke pakode)
+- [ ] **bread pakoda** *(unseen)* → Bread pakora/pakoda
+- [ ] **kachori** *(unseen)* → Khasta kachori · Peas kachori (Matar kachori)
+- [ ] **appam** *(unseen)* → Appam
+- [ ] **methi paratha** *(unseen)* → Methi parantha/paratha
+- [ ] **suji halwa** *(unseen)* → Semolina halwa (Suji ka halwa) · Shahi suji halwa
+- [ ] **rava upma** *(unseen)* → Semolina upma (Suji/Rava upma)
+- [ ] **plain dosa** *(unseen)* → Plain dosa
+- [ ] **shahi paneer** *(unseen)* → Shahi paneer
+- [ ] **kadai paneer** *(unseen)* → Kadhai Paneer
+- [ ] **chilli paneer** *(unseen)* → Chilli paneer
+- [ ] **makki ki roti** *(unseen)* → Makki ki roti
+- [ ] **sarson ka saag** *(unseen)* → Sarson ka saag
+- [ ] **aloo methi** *(unseen)* → Potato fenugreek (Aloo methi)
+- [ ] **bhindi fry** *(unseen)* → Okra/Lady's fingers fry (Bhindi sabzi/sabji/subji)
+- [ ] **masala chai** *(unseen)* → Hot tea (Garam Chai)
+- [ ] **hot chocolate** *(unseen)* → Hot chocolate · Hot cocoa
+- [ ] **jal jeera** *(unseen)* → Jal jeera
+- [ ] **aam panna** *(unseen)* → Raw mango drink (Aam panna)
+- [ ] **guava** *(unseen)* → Guava
+- [ ] **peanut chikki** *(unseen)* → Peanut brittle (Moongfali ki chikki)
+- [ ] **murukku** *(unseen)* → Rice murukku
+- [ ] **banana chips** *(unseen)* → Banana chips (Kele ke chips)
+- [ ] **phirni** *(unseen)* → Phirni
+- [ ] **rabri** *(unseen)* → Thickened sweetened milk (Rabri)
+- [ ] **rasmalai** *(unseen)* → Rasmalai
+- [ ] **kaju barfi** *(unseen)* → Cashewnut burfi (Kaju burfi/Kaju katli)
+- [ ] **egg bhurji** *(unseen)* → Scrambled egg (Ande ki bhurji)
+- [ ] **mutton biryani** *(unseen)* → Mutton biryani/biriyani
+- [ ] **tandoori chicken** *(unseen)* → Tandoori chicken
+- [ ] **besan chilla** *(unseen)* → Gram flour chilla/cheela (Besan chilla/cheela) · Besan bathua chilla/cheela · Gram flour and semolina chilla/cheela/savory pancake (Besan suji chilla/cheela)
+- [ ] **pesarattu** *(unseen)* → Moong bean dosa (Pesarattu)
+- [ ] **mango pickle** *(alias)* → Mango pickle (Aam ka achaar) — _accepted for chunda; a different food_
+- [ ] **paneer curry** *(alias)* → Paneer curry — _accepted for paneer_
+- [ ] **sooji halwa** *(alias)* → Semolina halwa (Suji ka halwa) · Shahi suji halwa — _accepted for halwa_
+- [ ] **sweet lassi** *(alias)* → Sweet Lassi (Meethi lassi) — _accepted for lassi_

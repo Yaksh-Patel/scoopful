@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light surface; values-night has the dark one. The app's theme choice reaches these through
+         UiModeManager.setApplicationNightMode (Settings), so launch doesn't flash the wrong one. -->
+    <color name="surface">#FAF8F4</color>
+</resources>

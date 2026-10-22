@@ -1,0 +1,392 @@
+package com.yaksh.thali.ui.today
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.yaksh.thali.AppGraph
+import com.yaksh.thali.Settings
+import com.yaksh.thali.food.Candidate
+import com.yaksh.thali.food.FoodDatabase
+import com.yaksh.thali.food.FoodMatcher
+import com.yaksh.thali.food.MatchResult
+import com.yaksh.thali.food.Portions
+import com.yaksh.thali.log.Days
+import com.yaksh.thali.log.Draft
+import com.yaksh.thali.log.DraftItem
+import com.yaksh.thali.log.LogEntry
+import com.yaksh.thali.log.Meal
+import com.yaksh.thali.log.MealLog
+import com.yaksh.thali.log.RecentFood
+import com.yaksh.thali.log.Recents
+import com.yaksh.thali.parse.MealParser
+import com.yaksh.thali.parse.ParseException
+import com.yaksh.thali.parse.ParsedItem
+import com.yaksh.thali.parse.ParserAvailability
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+data class TodayUi(
+    val day: LocalDate = Days.logDay(LocalDateTime.now()),
+    val input: String = "",
+    val parsing: Boolean = false,
+    /** Null until first checked. */
+    val parser: ParserAvailability? = null,
+    val draft: Draft = Draft(),
+    /** A parse problem or a "nothing to log" note, shown above the input bar. */
+    val message: String? = null,
+    val targetKcal: Int = Settings.DEFAULT_TARGET_KCAL,
+    /** The user's katori/bowl/glass/cup, ml. */
+    val sizes: Map<String, Double> = Portions.HOUSEHOLD_ML,
+    val sheet: Sheet? = null,
+)
+
+/** The item sheet (UI-PLAN screen 4), open on a chip or on a saved entry. Edits apply live. */
+sealed interface Sheet {
+    val searching: Boolean
+
+    data class OfDraft(val key: Long, override val searching: Boolean) : Sheet
+
+    /** [item] is null while the entry's food loads, and stays null if the food left the database. */
+    data class OfEntry(val entry: LogEntry, val item: DraftItem?, override val searching: Boolean) : Sheet
+
+    /**
+     * Search the food list to add an item. [recent] is null while the user's usual foods load;
+     * [query] is what was typed or said when the parser couldn't read it.
+     */
+    data class Add(val recent: List<RecentFood>? = null, val query: String = "") : Sheet {
+        override val searching get() = true
+    }
+}
+
+sealed interface TodayEvent {
+    data class Saved(val ids: List<Long>) : TodayEvent
+    data class Deleted(val entry: LogEntry) : TodayEvent
+}
+
+/**
+ * One day's log, editable: type or say a meal → parse ([MealParser]) → match ([FoodDatabase]) →
+ * confirmation chips ([Draft]) → save ([MealLog]). The model only ever produces [ParsedItem]s;
+ * numbers come from the food database via [DraftItem.estimate].
+ *
+ * No [pastDay]: the Today tab, which rolls over at 04:00. Otherwise a past day opened from the
+ * calendar (later ones via [show]); things logged there land on that day.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidViewModel(app) {
+
+    private val followsToday = pastDay == null
+
+    private val graph = AppGraph.get(app)
+    private val parser: MealParser = graph.parser
+    private val foods = graph.foods
+    private val log = graph.log
+    private val memory = graph.memory
+    private val settings = graph.settings
+
+    private val _ui = MutableStateFlow(pastDay?.let { TodayUi(day = it) } ?: TodayUi())
+    val ui: StateFlow<TodayUi> = _ui.asStateFlow()
+
+    private val day = MutableStateFlow(_ui.value.day)
+    val entries: StateFlow<List<LogEntry>> = day.flatMapLatest { log.day(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _events = Channel<TodayEvent>(Channel.BUFFERED)
+    val events: Flow<TodayEvent> = _events.receiveAsFlow()
+
+    private var nextKey = 0L
+
+    /** Entry edits are written in tap order: a later write must never land before an earlier one. */
+    private val writes = Mutex()
+
+    init {
+        viewModelScope.launch { graph.parserAvailability.collect { a -> _ui.update { it.copy(parser = a) } } }
+        // A past day shows the target it had, not today's (Settings.targetHistory).
+        viewModelScope.launch {
+            combine(day, settings.targetHistory) { d, h -> h.on(d) }.collect { t -> _ui.update { it.copy(targetKcal = t) } }
+        }
+        viewModelScope.launch {
+            settings.sizes.collect { sizes -> _ui.update { it.copy(sizes = sizes, draft = it.draft.withSizes(sizes)) } }
+        }
+    }
+
+    /** Called on every resume: the log day rolls over at 04:00 while the app sits in the background. */
+    fun onResume() {
+        if (!followsToday) return
+        val now = Days.logDay(LocalDateTime.now())
+        if (now != day.value) {
+            day.value = now
+            _ui.update { it.copy(day = now) }
+        }
+    }
+
+    /** A past day from the calendar. Opening a different day drops unsaved chips meant for the last one. */
+    fun show(d: LocalDate) {
+        check(!followsToday) { "Today follows the clock" }
+        if (d == day.value) return
+        day.value = d
+        _ui.update { it.copy(day = d, input = "", draft = Draft(), message = null, sheet = null) }
+    }
+
+    fun onInput(text: String) = _ui.update { it.copy(input = text, message = null) }
+
+    fun submit() {
+        val state = _ui.value
+        val text = state.input.trim()
+        if (text.isEmpty() || state.parsing) return
+        // No model (unsupported phone, or still downloading): the sentence becomes a search instead
+        // of an error, so logging always works.
+        if (state.parser != null && state.parser != ParserAvailability.Ready) {
+            _ui.update { it.copy(input = "", message = null) }
+            openAdd(query = text)
+            return
+        }
+        _ui.update { it.copy(parsing = true, message = null) }
+        viewModelScope.launch {
+            try {
+                val items = parser.parse(text).getOrThrow()
+                if (items.isEmpty()) {
+                    _ui.update { it.copy(message = "That didn't read as food eaten, so nothing was added.") }
+                } else {
+                    val drafted = items.map { draftItem(it) }
+                    // New items join any still-unsaved ones: "oh, and a chai" adds to the strip. The
+                    // field is cleared only if it still holds what was sent, not something typed since.
+                    _ui.update {
+                        it.copy(input = if (it.input.trim() == text) "" else it.input, draft = it.draft.append(drafted, text))
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The text stays in the field, so trying again is one tap.
+                _ui.update { it.copy(message = describe(e)) }
+            } finally {
+                _ui.update { it.copy(parsing = false) }
+            }
+        }
+    }
+
+    fun showMessage(text: String) = _ui.update { it.copy(message = text) }
+
+    private suspend fun draftItem(item: ParsedItem): DraftItem {
+        val match = foods.match(item.name, memory)
+        val code = when (match) {
+            is MatchResult.Matched -> match.food.code
+            is MatchResult.Ambiguous -> match.candidates.first().code
+            MatchResult.NotFound -> null
+        }
+        return DraftItem(key = nextKey++, parsed = item, match = match, food = code?.let { foods.food(it) }, sizes = _ui.value.sizes)
+    }
+
+    fun pick(key: Long, candidate: Candidate) {
+        viewModelScope.launch {
+            val food = foods.food(candidate.code) ?: return@launch
+            _ui.update { it.copy(draft = it.draft.update(key) { d -> d.pick(food) }) }
+        }
+    }
+
+    fun setAmount(key: Long, quantity: Double, unit: String) =
+        _ui.update { it.copy(draft = it.draft.update(key) { d -> d.amount(quantity, unit) }) }
+
+    fun remove(key: Long) = _ui.update {
+        val draft = it.draft.remove(key)
+        it.copy(draft = draft, sheet = it.sheet.takeUnless { s -> s is Sheet.OfDraft && draft.items.none { d -> d.key == s.key } })
+    }
+
+    fun discard() = _ui.update { it.copy(draft = Draft(), sheet = it.sheet.takeUnless { s -> s is Sheet.OfDraft }) }
+
+    // ---- Item sheet ----
+
+    fun openDraft(key: Long, search: Boolean = false) = _ui.update { it.copy(sheet = Sheet.OfDraft(key, search)) }
+
+    fun openEntry(entry: LogEntry) {
+        _ui.update { it.copy(sheet = Sheet.OfEntry(entry, null, searching = false)) }
+        viewModelScope.launch {
+            val food = foods.food(entry.foodCode)
+            val item = DraftItem.fromEntry(entry, food, _ui.value.sizes)
+            updateSheet<Sheet.OfEntry>(entry.id) { it.copy(item = item, searching = food == null) }
+        }
+    }
+
+    fun closeSheet() = _ui.update { it.copy(sheet = null) }
+
+    // ---- Adding from the food list (works without the parser) ----
+
+    fun openAdd(query: String = "") {
+        _ui.update { it.copy(sheet = Sheet.Add(query = query)) }
+        viewModelScope.launch {
+            val today = Days.logDay(LocalDateTime.now())
+            val entries = log.range(today.minusDays(Recents.WINDOW_DAYS - 1), today).first()
+            // Foods that have since left the database can't be added again.
+            val recent = Recents.rank(entries).filter { foods.food(it.code) != null }.take(Recents.LIMIT)
+            _ui.update { s -> (s.sheet as? Sheet.Add)?.let { s.copy(sheet = it.copy(recent = recent)) } ?: s }
+        }
+    }
+
+    /** A usual food, in its usual amount: straight onto the strip. */
+    fun addRecent(r: RecentFood) {
+        viewModelScope.launch {
+            val food = foods.food(r.code) ?: return@launch
+            val item = DraftItem.fromList(nextKey++, food, _ui.value.sizes, r)
+            _ui.update { it.copy(draft = it.draft.add(item), sheet = null) }
+        }
+    }
+
+    /** A searched food: onto the strip with the item sheet open on it, to set the amount. */
+    fun addFood(candidate: Candidate) {
+        val last = (_ui.value.sheet as? Sheet.Add)?.recent?.firstOrNull { it.code == candidate.code }
+        viewModelScope.launch {
+            val food = foods.food(candidate.code) ?: return@launch
+            val item = DraftItem.fromList(nextKey++, food, _ui.value.sizes, last)
+            _ui.update { it.copy(draft = it.draft.add(item), sheet = Sheet.OfDraft(item.key, searching = false)) }
+        }
+    }
+
+    fun setSearching(on: Boolean) = _ui.update {
+        it.copy(
+            sheet = when (val s = it.sheet) {
+                is Sheet.OfDraft -> s.copy(searching = on)
+                is Sheet.OfEntry -> s.copy(searching = on)
+                is Sheet.Add, null -> s
+            },
+        )
+    }
+
+    suspend fun search(query: String): List<Candidate> = foods.search(query)
+
+    fun sheetStep(up: Boolean) = editSheet { it.step(up) }
+
+    fun sheetUnit(unit: String) = editSheet { it.switchUnit(unit) }
+
+    /** "Not this dish?" → a food from search. Keeps the amount; a unit the new food can't do asks again. */
+    fun sheetPick(candidate: Candidate) {
+        val sheet = _ui.value.sheet ?: return
+        viewModelScope.launch {
+            val food = foods.food(candidate.code) ?: return@launch
+            if (_ui.value.sheet != sheet) return@launch
+            editSheet { it.pick(food) }
+            setSearching(false)
+            // A saved entry corrected by hand teaches memory now; a chip teaches it when saved.
+            if (sheet is Sheet.OfEntry) {
+                withContext(Dispatchers.IO) { memory.remember(FoodMatcher.memoryKey(sheet.entry.said), food.code) }
+            }
+        }
+    }
+
+    fun sheetMeal(meal: Meal) {
+        val s = _ui.value.sheet as? Sheet.OfEntry ?: return
+        persist(s.entry.copy(loggedAt = Days.timeIn(s.entry.day, meal)))
+    }
+
+    fun sheetDelete() {
+        when (val s = _ui.value.sheet) {
+            is Sheet.OfDraft -> remove(s.key)
+            is Sheet.OfEntry -> {
+                closeSheet()
+                viewModelScope.launch {
+                    writes.withLock { log.delete(listOf(s.entry.id)) }
+                    _events.send(TodayEvent.Deleted(s.entry))
+                }
+            }
+            is Sheet.Add -> closeSheet()
+            null -> Unit
+        }
+    }
+
+    /** Undo for a delete. The entry comes back with a new id; nothing else refers to ids. */
+    fun restore(entry: LogEntry) {
+        viewModelScope.launch { writes.withLock { log.add(listOf(entry.copy(id = 0))) } }
+    }
+
+    fun setSize(unit: String, ml: Double) {
+        val sizes = _ui.value.sizes + (unit to ml)
+        _ui.update { it.copy(sizes = sizes, draft = it.draft.withSizes(sizes)) }
+        // The open entry is recomputed too: the user is looking at it. Other saved entries keep
+        // their snapshot.
+        editSheet { it.copy(sizes = sizes) }
+        viewModelScope.launch { settings.setSize(unit, ml) }
+    }
+
+    private fun editSheet(change: (DraftItem) -> DraftItem) {
+        when (val s = _ui.value.sheet) {
+            is Sheet.OfDraft -> _ui.update { it.copy(draft = it.draft.update(s.key, change)) }
+            is Sheet.OfEntry -> {
+                val item = change(s.item ?: return)
+                _ui.update { it.copy(sheet = s.copy(item = item)) }
+                // Written only once it resolves: a new food whose unit is unknown waits for one.
+                if (item.estimate != null) persist(item.applyTo(s.entry))
+            }
+            is Sheet.Add, null -> Unit
+        }
+    }
+
+    private fun persist(entry: LogEntry) {
+        updateSheet<Sheet.OfEntry>(entry.id) { it.copy(entry = entry) }
+        viewModelScope.launch { writes.withLock { log.update(entry) } }
+    }
+
+    private inline fun <reified S : Sheet> updateSheet(entryId: Long, change: (S) -> Sheet) = _ui.update {
+        val s = it.sheet
+        if (s is S && (s !is Sheet.OfEntry || s.entry.id == entryId)) it.copy(sheet = change(s)) else it
+    }
+
+    fun save() {
+        val draft = _ui.value.draft
+        if (!draft.canSave) return
+        // Cleared first so a second tap can't save the same items twice; restored if the write fails.
+        _ui.update { it.copy(draft = Draft(), sheet = it.sheet.takeUnless { s -> s is Sheet.OfDraft }) }
+        viewModelScope.launch {
+            val at = Days.loggedAt(day.value, LocalDateTime.now())
+            runCatching { log.add(draft.items.map { it.toEntry(at, draft.inputFor(it)) }) }
+                .onSuccess { ids ->
+                    withContext(Dispatchers.IO) {
+                        draft.items.filter { it.teachesMemory }
+                            .forEach { memory.remember(FoodMatcher.memoryKey(it.parsed.name), it.food!!.code) }
+                    }
+                    onResume() // a save just after 04:00 lands on the new day; show it there
+                    _events.send(TodayEvent.Saved(ids))
+                }
+                .onFailure { e ->
+                    _ui.update { it.copy(draft = draft, message = "Couldn't save: ${e.message}") }
+                }
+        }
+    }
+
+    fun undo(ids: List<Long>) {
+        viewModelScope.launch { writes.withLock { log.delete(ids) } }
+    }
+
+    fun setTarget(kcal: Int) {
+        val t = kcal.coerceIn(Settings.TARGET_RANGE)
+        _ui.update { it.copy(targetKcal = t) }
+        viewModelScope.launch { settings.setTargetKcal(t) }
+    }
+
+    private fun describe(e: Throwable): String = when (e) {
+        is ParseException.Busy -> "The on-device model is busy. Try again in a few seconds."
+        is ParseException.QuotaExhausted -> "The on-device model has hit its limit for now. Try again later."
+        is ParseException.NotInForeground -> "Keep Thali open while it reads your meal."
+        is ParseException.Unavailable -> "Gemini Nano isn't available on this phone right now."
+        is ParseException.TooLong -> "That's longer than a meal (${e.length} characters). Try it in parts."
+        is ParseException.TimedOut, is ParseException.BadOutput -> "Couldn't read that. Try again, or say it differently."
+        else -> "Couldn't read that: ${e.message}"
+    }
+}

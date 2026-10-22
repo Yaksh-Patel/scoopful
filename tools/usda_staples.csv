@@ -1,0 +1,53 @@
+# Plain everyday foods INDB lacks, from USDA FoodData Central SR Legacy (public domain, CC0).
+# Picks foods, display names, synonyms and WHICH USDA portion to use. Every gram and nutrient
+# value is read from USDA - nothing here is a number we made up.
+#   portion: exact "<amount> <modifier>" text from USDA food_portion.csv (build fails if absent)
+#   unit:    our short label for that USDA portion. Household measures (katori, glass) are
+#            applied uniformly by the app (food/Portions.kt) - deliberately not invented here.
+#   count:   how many `unit`s the portion holds (blank = 1): "2 tbsp" is 2 tablespoons.
+#   freesugar: "total" copies USDA total sugars into free sugar, for foods whose sugar is all
+#            added (sugar, honey, cola). Blank = NULL: fruit and milk sugars aren't free sugars.
+#   role:    blank = a dish the matcher may offer; "component" = a part for composites only.
+# Deliberately NOT mapped: "full cream milk" (~6% fat in India; USDA whole is 3.25%),
+# "double toned milk" (1.5%, between USDA's 1% and 2%), paneer (SR Legacy has none).
+# Chaas is a composite (composites.csv): cultured buttermilk is a different drink.
+fdc_id,name,portion,unit,synonyms,count,freesugar,role
+171265,"Milk, whole (3.25% fat)",1 cup,cup,milk;doodh;dudh;whole milk;toned milk,,,
+171267,"Milk, 2% fat",1 cup,cup,2% milk,,,
+171284,"Curd / dahi (plain, whole milk)",1 cup (8 fl oz),cup,curd;dahi;plain curd;plain dahi;yogurt;yoghurt;plain yogurt,,,
+173944,Banana,"1 medium (7"" to 7-7/8"" long)",piece,banana;kela,,,
+171688,Apple,"1 medium (3"" dia)",piece,apple;seb,,,
+169910,Mango,1 cup pieces,cup,mango;aam,,,
+169097,Orange,"1 fruit (2-5/8"" dia)",piece,orange;santra;narangi,,,
+169926,Papaya,"1 cup 1"" pieces",cup,papaya;papita,,,
+173044,Guava,"1 fruit, without refuse",piece,guava;amrood;amrud,,,
+174683,Grapes,1 cup,cup,grapes;angoor;angur,,,
+167765,Watermelon,1 wedge (approx 1/16 of melon),slice,watermelon;tarbooz;tarbuj,,,
+169134,Pomegranate,"1 pomegranate (4"" dia)",piece,pomegranate;anar,,,
+167759,Chikoo (sapodilla),1 sapodilla,piece,chikoo;chiku;sapota;sapodilla,,,
+174924,"Bread, white",1 slice,slice,bread;white bread,,,
+172688,"Bread, whole wheat",1 slice,slice,brown bread;whole wheat bread;atta bread,,,
+173410,Butter,1 tbsp,tablespoon,butter;makhan;makkhan,,,
+173412,Ghee,1 tbsp,tablespoon,ghee;desi ghee,,,
+169655,Sugar,1 tsp,teaspoon,sugar;cheeni;chini,,total,
+169640,Honey,1 tbsp,tablespoon,honey;shahad,,total,
+173806,"Peanuts, roasted",1 oz,oz,peanuts;peanut;moongphali;mungfali;groundnuts,,,
+170567,Almonds,1 almond,piece,almonds;almond;badam,,,
+170162,Cashews,1 oz,oz,cashews;cashew;kaju,,,
+170174,Coconut water,1 cup,cup,coconut water;nariyal pani;nariyal paani,,,
+168409,Cucumber,0.5 cup slices,half cup,cucumber;kheera;khira,,,
+170457,Tomato,"1 medium whole (2-3/5"" dia)",piece,tomato;tamatar,,,
+173904,Oats (dry),1 cup,cup,oats;rolled oats,,,
+# Chunk 8b: coverage gap (golden names with no row) and the parts composites need.
+173424,"Egg, hard-boiled",1 large,piece,boiled egg;ubla anda;hard boiled egg;egg boiled,,,
+172475,"Tofu (firm)",0.5 cup,half cup,tofu,,,
+170187,Walnuts,"1 cup, in shell, edible yield (7 nuts)",piece,walnuts;walnut;akhrot,7,,
+172470,Peanut butter,2 tbsp,tablespoon,peanut butter,2,,
+171477,"Chicken breast (roasted, no skin)","0.5 breast, bone and skin removed",piece,chicken breast,0.5,,
+171917,Green tea,1 cup,cup,green tea,,,
+173227,Black tea (no milk),1 cup (8 fl oz),cup,black tea;kali chai;lal chai;sulaimani chai,,,
+171890,Black coffee,1 cup (8 fl oz),cup,black coffee;americano;coffee without milk,,,
+174852,Cola,1 can or bottle (12 fl oz),can,cola;coke;coca cola;pepsi;thums up;thumbs up,,total,
+170698,French fries,1 serving medium,plate,french fries;fries;finger chips,,,
+172810,Pav (bread roll),"1 roll (2-1/2"" dia)",piece,pav;pao;ladi pav,,,
+173647,Water,1 serving 8 fl oz,glass,water,,,component

@@ -1,0 +1,38 @@
+{
+  "run_id": "20261014-112105",
+  "prompt_version": "p0-spike",
+  "model": "nano-v3",
+  "device": "Pixel 9",
+  "rows": 237,
+  "scored": 48,
+  "blocked": {
+    "background": 55,
+    "quota (BUSY)": 134
+  },
+  "model_errors": 0,
+  "exact_rows": 24,
+  "fuzzy_matches": 1,
+  "item_precision": 0.9324324324324325,
+  "item_recall": 1.0,
+  "item_f1": 0.965034965034965,
+  "quantity": [
+    62,
+    67
+  ],
+  "unit": [
+    48,
+    68
+  ],
+  "basis": null,
+  "sugar": null,
+  "false_logs": [
+    2,
+    2
+  ],
+  "latency_p50": 3931.0,
+  "latency_p95": 6980,
+  "latency_max": 8627,
+  "drift_first50": null,
+  "drift_last50": null,
+  "subset": "full"
+}

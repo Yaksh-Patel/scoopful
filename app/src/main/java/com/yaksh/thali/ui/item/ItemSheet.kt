@@ -1,6 +1,20 @@
 package com.yaksh.thali.ui.item
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.ui.text.style.TextAlign
+import com.yaksh.thali.ui.CountUp
+import com.yaksh.thali.ui.RoundButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -142,8 +156,13 @@ private fun Editor(item: DraftItem, meal: Meal?, deleteLabel: String, actions: I
     var sizing by remember { mutableStateOf(false) }
 
     Row(verticalAlignment = Alignment.Top) {
-        Text(Amounts.foodLabel(food.name), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-        if (est != null) Text("${Amounts.kcal(est.nutrients.kcal)} kcal", style = MaterialTheme.typography.titleLarge)
+        Text(Amounts.foodLabel(food.name), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+        if (est != null) {
+            Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 12.dp)) {
+                CountUp(est.nutrients.kcal, MaterialTheme.typography.headlineMedium) { Amounts.kcal(it) }
+                Text("kcal", style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
+            }
+        }
     }
     Text(
         est?.let {
@@ -159,14 +178,24 @@ private fun Editor(item: DraftItem, meal: Meal?, deleteLabel: String, actions: I
     }
 
     Section("Amount")
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        StepButton("−", enabled = est != null) { actions.step(up = false) }
-        Text(
-            Amounts.measure(item.quantity, item.unit),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(horizontal = 20.dp),
-        )
-        StepButton("+", enabled = est != null) { actions.step(up = true) }
+    Row(
+        Modifier.fillMaxWidth().background(Thali.surfaceEdge.copy(alpha = 0.5f), RoundedCornerShape(50)).padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RoundButton(Icons.Rounded.Remove, "Less", { actions.step(up = false) }, size = 52.dp, background = Thali.surfaceRaised, enabled = est != null)
+        AnimatedContent(
+            item.quantity to item.unit,
+            transitionSpec = {
+                val up = targetState.first > initialState.first
+                (slideInVertically { if (up) it else -it } + fadeIn()) togetherWith (slideOutVertically { if (up) -it else it } + fadeOut())
+            },
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.Center,
+            label = "amount",
+        ) { (q, u) ->
+            Text(if (u == "piece" && q != 1.0) "${Amounts.quantity(q)} pieces" else Amounts.measure(q, u), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        }
+        RoundButton(Icons.Rounded.Add, "More", { actions.step(up = true) }, size = 52.dp, background = Thali.accentFill, tint = Thali.onAccentFill, enabled = est != null)
     }
 
     Section("Measure")
@@ -485,18 +514,3 @@ private fun Section(title: String) = Text(
     color = Thali.textSecondary,
     modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
 )
-
-@Composable
-private fun StepButton(text: String, enabled: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        shape = CircleShape,
-        color = Thali.surfaceEdge,
-        modifier = Modifier.size(48.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(text, style = MaterialTheme.typography.headlineSmall, color = if (enabled) Thali.textPrimary else Thali.textSecondary)
-        }
-    }
-}

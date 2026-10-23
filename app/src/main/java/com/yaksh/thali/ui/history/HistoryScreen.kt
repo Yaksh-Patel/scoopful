@@ -1,6 +1,26 @@
 package com.yaksh.thali.ui.history
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.RestaurantMenu
+import androidx.compose.material.icons.rounded.Schedule
+import com.yaksh.thali.ui.CountUp
+import com.yaksh.thali.ui.RoundButton
+import com.yaksh.thali.ui.Segmented
+import com.yaksh.thali.ui.SectionTitle
+import com.yaksh.thali.ui.ThaliCard
+import com.yaksh.thali.ui.Track
+import com.yaksh.thali.ui.glow
+import com.yaksh.thali.ui.today.MacroTiles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -21,10 +41,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,9 +60,6 @@ import com.yaksh.thali.log.Period
 import com.yaksh.thali.log.Span
 import com.yaksh.thali.log.Trend
 import com.yaksh.thali.log.Trends
-import com.yaksh.thali.ui.Choice
-import com.yaksh.thali.ui.MacroStrip
-import com.yaksh.thali.ui.ThaliIcons
 import com.yaksh.thali.ui.theme.Thali
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -69,20 +83,23 @@ fun HistoryScreen(onDay: (LocalDate) -> Unit, vm: HistoryViewModel = viewModel()
 
     // Insets outside the scroll, so content doesn't scroll under the status bar.
     Column(
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+        Modifier.fillMaxSize().glow(Thali.accent, if (Thali.dark) 0.12f else 0.18f).windowInsetsPadding(WindowInsets.statusBars)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title(span, today), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 4.dp))
-            IconButton(onClick = vm::previous) { Icon(ThaliIcons.Previous, contentDescription = "Previous ${span.period.label.lowercase()}") }
-            IconButton(onClick = vm::next, enabled = vm.canGoNext(span)) {
-                Icon(ThaliIcons.Next, contentDescription = "Next ${span.period.label.lowercase()}")
+            Column(Modifier.weight(1f).padding(start = 2.dp)) {
+                Text("History", style = MaterialTheme.typography.headlineMedium)
+                AnimatedContent(title(span, today), transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "range") { t ->
+                    Text(t, style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary)
+                }
             }
+            RoundButton(Icons.Rounded.ChevronLeft, "Previous ${span.period.label.lowercase()}", vm::previous)
+            Spacer(Modifier.width(8.dp))
+            RoundButton(Icons.Rounded.ChevronRight, "Next ${span.period.label.lowercase()}", vm::next, enabled = vm.canGoNext(span))
         }
-        Row(Modifier.padding(start = 4.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Period.entries.forEach { p -> Choice(selected = p == span.period, label = p.label, note = null) { vm.show(p) } }
-        }
+        Segmented(Period.entries, span.period, { it.label }, vm::show, Modifier.padding(top = 18.dp))
         Spacer(Modifier.height(16.dp))
+        ThaliCard { Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 16.dp)) {
         when (span.period) {
             Period.WEEK -> BarChart(
                 trend.bars, today, key = span,
@@ -103,16 +120,18 @@ fun HistoryScreen(onDay: (LocalDate) -> Unit, vm: HistoryViewModel = viewModel()
                 onOpen = vm::openMonth,
             )
         }
-        Spacer(Modifier.height(20.dp))
+        } }
+        SectionTitle("Average day", icon = Icons.Rounded.Insights)
         Summary(trend)
         if (trend.loggedDays > 0) {
-            Spacer(Modifier.height(12.dp))
+            SectionTitle("What you ate", icon = Icons.Rounded.RestaurantMenu)
             Foods(trend)
         }
         if (trend.average != null) {
-            Spacer(Modifier.height(12.dp))
+            SectionTitle("When", icon = Icons.Rounded.Schedule)
             Patterns(trend)
         }
+        Spacer(Modifier.height(12.dp))
     }
 }
 
@@ -148,8 +167,6 @@ private fun inSpan(span: Span) = when (span.period) {
 @Composable
 private fun Summary(t: Trend) = Card {
     val average = t.average
-    Text("Average day", style = MaterialTheme.typography.labelLarge, color = Thali.textSecondary)
-    Spacer(Modifier.height(4.dp))
     if (average == null) {
         Text(
             if (t.loggedDays == 0) "Nothing logged ${inSpan(t.span)}."
@@ -159,12 +176,12 @@ private fun Summary(t: Trend) = Card {
         )
     } else {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(Amounts.kcal(average.kcal), style = MaterialTheme.typography.headlineMedium)
+            CountUp(average.kcal, MaterialTheme.typography.displayMedium) { Amounts.kcal(it) }
             Text(
                 " kcal" + (t.target?.let { " of ${Amounts.kcal(it)}" } ?: ""),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Thali.textSecondary,
-                modifier = Modifier.padding(bottom = 4.dp),
+                modifier = Modifier.padding(bottom = 8.dp),
             )
         }
     }
@@ -187,17 +204,17 @@ private fun Summary(t: Trend) = Card {
     )
     if (stats.isNotEmpty()) {
         Spacer(Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             stats.forEach { (value, label) ->
-                Column {
-                    Text(value, style = MaterialTheme.typography.titleSmall)
+                Column(Modifier.weight(1f).background(Thali.surfaceEdge, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    Text(value, style = MaterialTheme.typography.titleLarge)
                     Text(label, style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
                 }
             }
         }
     }
-    Spacer(Modifier.height(16.dp))
-    MacroStrip(average)
+    Spacer(Modifier.height(20.dp))
+    MacroTiles(average)
 }
 
 /**
@@ -240,10 +257,10 @@ private fun DaysBar(t: Trend) {
 @Composable
 private fun Foods(t: Trend) = Card {
     Text("Most logged", style = MaterialTheme.typography.labelLarge, color = Thali.textSecondary)
-    t.mostLogged.forEach { f -> FoodRow(f.name, "×${f.times}") }
-    Spacer(Modifier.height(14.dp))
+    t.mostLogged.forEachIndexed { i, f -> FoodRow(i + 1, f.name, "×${f.times}") }
+    Spacer(Modifier.height(18.dp))
     Text("Biggest sources of kcal", style = MaterialTheme.typography.labelLarge, color = Thali.textSecondary)
-    t.biggestSources.forEach { f -> FoodRow(f.name, sourceNote(f, t.totalKcal)) }
+    t.biggestSources.forEachIndexed { i, f -> FoodRow(i + 1, f.name, sourceNote(f, t.totalKcal)) }
 }
 
 private fun sourceNote(f: FoodStat, total: Double): String {
@@ -252,8 +269,12 @@ private fun sourceNote(f: FoodStat, total: Double): String {
 }
 
 @Composable
-private fun FoodRow(name: String, note: String) {
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun FoodRow(rank: Int, name: String, note: String) {
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(28.dp).background(if (rank == 1) Thali.accentWash else Thali.surfaceEdge, CircleShape), contentAlignment = Alignment.Center) {
+            Text("$rank", style = MaterialTheme.typography.labelMedium, color = if (rank == 1) Thali.accentText else Thali.textSecondary)
+        }
+        Spacer(Modifier.width(12.dp))
         Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Text(note, style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary, modifier = Modifier.padding(start = 12.dp))
     }
@@ -263,12 +284,12 @@ private fun FoodRow(name: String, note: String) {
 @Composable
 private fun Patterns(t: Trend) = Card {
     Text("By meal", style = MaterialTheme.typography.labelLarge, color = Thali.textSecondary)
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        Meal.entries.forEach { m ->
-            Column(Modifier.weight(1f)) {
-                Text("${t.mealShares?.get(m) ?: 0}%", style = MaterialTheme.typography.titleSmall)
-                Text(m.label, style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
-            }
+    Meal.entries.forEach { m ->
+        val share = t.mealShares?.get(m) ?: 0
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(m.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(92.dp))
+            Track(share / 100f, Thali.accent, Modifier.weight(1f), height = 8.dp)
+            Text("$share%", style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End, modifier = Modifier.width(52.dp))
         }
     }
     if (t.span.period != Period.WEEK) {
@@ -291,13 +312,8 @@ private fun Patterns(t: Trend) = Card {
 }
 
 @Composable
-private fun Card(content: @Composable () -> Unit) = Surface(
-    color = Thali.surfaceRaised,
-    contentColor = Thali.textPrimary,
-    shape = RoundedCornerShape(16.dp),
-    modifier = Modifier.fillMaxWidth(),
-) {
-    Column(Modifier.padding(16.dp)) { content() }
+private fun Card(content: @Composable () -> Unit) = ThaliCard {
+    Column(Modifier.padding(18.dp)) { content() }
 }
 
 private fun plural(n: Int, word: String) = "$n $word" + if (n == 1) "" else "s"

@@ -15,7 +15,13 @@ class FallbackMealParser(
     private val nanoReady: () -> Boolean,
     /** Which parser answered, for logcat. Never the text or the key. */
     private val report: (String) -> Unit = {},
+    /** The cloud model that answered the last call, as the user knows it ("Claude"). */
+    private val cloudName: () -> String? = { null },
 ) : MealParser {
+
+    /** Who read the last successful parse: a cloud model's name, or "Gemini Nano". Shown under the chips. */
+    @Volatile var answeredBy: String? = null
+        private set
 
     override suspend fun parse(input: String): Result<List<ParsedItem>> {
         var cloudError: Throwable? = null
@@ -23,11 +29,15 @@ class FallbackMealParser(
             val r = cloud.parse(input)
             r.exceptionOrNull()?.let { if (it is CancellationException) throw it }
             // Too long is the input's fault, not the cloud's: Nano would refuse it too.
-            if (r.isSuccess || r.exceptionOrNull() is ParseException.TooLong) return r.also { report("cloud") }
+            if (r.isSuccess || r.exceptionOrNull() is ParseException.TooLong) return r.also { report("cloud"); answeredBy = cloudName() }
             cloudError = r.exceptionOrNull()
             report("cloud failed: ${cloudError?.let { it::class.simpleName }}")
         }
-        if (nanoReady()) return nano.parse(input).also { report("nano") }
+        if (nanoReady()) return nano.parse(input).also { report("nano"); answeredBy = NANO }
         return Result.failure(ParseException.Unavailable(cloudError ?: IllegalStateException("no parser ready")))
+    }
+
+    companion object {
+        const val NANO = "Gemini Nano, on this phone"
     }
 }

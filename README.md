@@ -54,7 +54,8 @@ that file. The build stops on any implausible row that has no recorded decision,
 INDB states no licence. This is fine for personal use, but **contact the authors before any public
 release**. USDA SR Legacy is public domain. The IFCT 2017 npm package is AGPL and deliberately not
 used. Open Food Facts (searched from the add sheet, never bundled) is ODbL: credited in Settings →
-Food data. Products the user saves from it are kept on the phone only.
+Food data. Products the user saves from it are kept on the phone only. The bundled fonts
+(Bricolage Grotesque, Plus Jakarta Sans) are SIL OFL 1.1; their licences ship in `assets/licenses/`.
 
 ## Project notes
 

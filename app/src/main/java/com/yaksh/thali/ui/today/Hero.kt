@@ -1,0 +1,166 @@
+package com.yaksh.thali.ui.today
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.yaksh.thali.food.Nutrients
+import com.yaksh.thali.log.Amounts
+import com.yaksh.thali.ui.CountUp
+import com.yaksh.thali.ui.Pill
+import com.yaksh.thali.ui.ThaliCard
+import com.yaksh.thali.ui.Track
+import com.yaksh.thali.ui.theme.Thali
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * The day at a glance: a ring for the share of the target eaten, the total counting up inside it,
+ * how much is left, and the three macros. One hue (saffron, dim → bright as the ring fills), no
+ * red past the target: a full ring and "over" in plain text (UI-PLAN).
+ */
+@Composable
+fun DayHero(total: Nutrients, targetKcal: Int, onTargetTap: (() -> Unit)?, modifier: Modifier = Modifier) {
+    ThaliCard(modifier) {
+        Column(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 20.dp, start = 20.dp, end = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            val description = "${Amounts.kcal(total.kcal)} of ${Amounts.kcal(targetKcal.toDouble())} kcal"
+            CalorieRing(
+                fraction = (total.kcal / targetKcal).toFloat(),
+                size = 232.dp,
+                modifier = Modifier.semantics { contentDescription = description },
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clearAndSetSemantics { }) {
+                    CountUp(total.kcal, MaterialTheme.typography.displayLarge) { Amounts.kcal(it) }
+                    Text(
+                        "of ${Amounts.kcal(targetKcal.toDouble())} kcal",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Thali.textSecondary,
+                        modifier = (if (onTargetTap != null) Modifier.clickable(onClick = onTargetTap) else Modifier).padding(4.dp),
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    val left = targetKcal - total.kcal
+                    if (left >= 0.5) Pill("${Amounts.kcal(left)} left")
+                    else if (left <= -0.5) Pill("${Amounts.kcal(abs(left))} over", color = Thali.surfaceEdge, textColor = Thali.textSecondary)
+                    else Pill("Right on target")
+                }
+            }
+            Spacer(Modifier.height(22.dp))
+            MacroTiles(total)
+        }
+    }
+}
+
+/**
+ * The ring. The arc is drawn as a sweep from the dim to the bright saffron with round ends of its
+ * own (a sweep gradient's round cap would show the far end's colour at the start), and a glowing
+ * dot with a surface ring where it has got to. It fills with a slow spring when the day changes.
+ */
+@Composable
+fun CalorieRing(fraction: Float, size: Dp, modifier: Modifier = Modifier, stroke: Dp = 18.dp, content: @Composable () -> Unit) {
+    val anim = remember { Animatable(0f) }
+    LaunchedEffect(fraction) { anim.animateTo(fraction.coerceIn(0f, 1f), spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessVeryLow)) }
+    val track = Thali.surfaceEdge
+    val low = Thali.accentDim
+    val high = Thali.accent
+    val surface = Thali.surfaceRaised
+    Box(
+        modifier.size(size).drawBehind {
+            val w = stroke.toPx()
+            val r = (this.size.minDimension - w) / 2 - 6.dp.toPx()
+            val c = center
+            val arcTopLeft = Offset(c.x - r, c.y - r)
+            val arcSize = Size(r * 2, r * 2)
+            drawCircle(track, r, c, style = Stroke(w))
+            val f = anim.value
+            if (f <= 0.001f) return@drawBehind
+            rotate(-90f, c) {
+                drawArc(
+                    Brush.sweepGradient(0f to low, f to high, 1f to high, center = c),
+                    0f, 360f * f, false, arcTopLeft, arcSize, style = Stroke(w, cap = StrokeCap.Butt),
+                )
+            }
+            // Round ends, each in its own colour.
+            fun at(angleDeg: Float) = Offset(c.x + r * cos(Math.toRadians(angleDeg - 90.0)).toFloat(), c.y + r * sin(Math.toRadians(angleDeg - 90.0)).toFloat())
+            drawCircle(low, w / 2, at(0f))
+            val end = at(360f * f)
+            drawCircle(Brush.radialGradient(listOf(high.copy(alpha = 0.45f), Color.Transparent), end, w * 1.6f), w * 1.6f, end)
+            drawCircle(high, w / 2, end)
+            drawCircle(surface, w / 2 - 4.dp.toPx(), end)
+            drawCircle(high, w / 2 - 7.dp.toPx(), end)
+        },
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/**
+ * Protein, carbs, fat: grams counting up, each with its share of the day's energy as a track in
+ * its colour. The colour is a mark beside the name, never the text's colour (dataviz).
+ */
+@Composable
+fun MacroTiles(total: Nutrients, modifier: Modifier = Modifier) {
+    val split = total.energySplit()
+    val macros = listOf(
+        Triple("Protein", total.proteinG, Thali.protein),
+        Triple("Carbs", total.carbG, Thali.carbs),
+        Triple("Fat", total.fatG, Thali.fat),
+    )
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        macros.forEachIndexed { i, (label, grams, color) ->
+            val share = split?.get(i)
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {
+                contentDescription = "$label ${Amounts.grams(grams)} grams" + (share?.let { ", $it percent of energy" } ?: "")
+            }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(8.dp).background(color, CircleShape))
+                    Spacer(Modifier.width(6.dp))
+                    Text(label, style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+                }
+                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 2.dp)) {
+                    CountUp(grams, MaterialTheme.typography.titleLarge) { if (it < 0.05) "0" else Amounts.grams(it) }
+                    Text(" g", style = MaterialTheme.typography.bodySmall, color = Thali.textSecondary, modifier = Modifier.padding(bottom = 3.dp))
+                }
+                Spacer(Modifier.height(6.dp))
+                Track((share ?: 0) / 100f, color)
+                Text(
+                    share?.let { "$it% of kcal" } ?: "–",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Thali.textSecondary,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+    }
+}

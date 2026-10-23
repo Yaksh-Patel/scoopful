@@ -10,7 +10,7 @@ Natural-language diet tracker for **Pixel 9 only**. You type or say
 **The LLM is a translator, not a knowledge base.**
 
 ```
-NL input → Gemini (cloud when online, else Nano) parses to items → SQLite lookup → arithmetic → display
+NL input → a cloud LLM (Gemini / Claude / ChatGPT in turn) or Nano parses to items → SQLite lookup → arithmetic → display
 ```
 
 The model **never** supplies a nutrition number. It only converts language to fields and back.
@@ -23,11 +23,14 @@ If you ever find yourself asking the model for a calorie count, the design has g
   Structured output via `@Generable` / `@param:Guide` on Kotlin data classes.
 - Prompt/schema/model-setting combinations are **variants** (`parse/NanoVariants.kt`). Never
   change one in place: add a new id, compare it in Thali Eval (debug only, no icon: `adb shell am start -n com.yaksh.thali/.eval.EvalActivity`), then switch `DEFAULT`.
-- **Cloud parser** (`GeminiCloudMealParser`, Gemini API over plain HTTPS, prompt variants in
-  `CloudVariants`) behind `FallbackMealParser`: cloud when a key is saved and online, else Nano.
-  Both share `MealRules`. The key lives encrypted on the phone (`CloudKey`); on the Mac in
-  `~/.thali/gemini-key`. Free tier: 20 calls/day/model.
-- **No bundled model.** App should stay ~40MB.
+- **Cloud parsers** (`parse/CloudParser.kt`): Gemini, Claude (`claude-opus-5-5`), OpenAI (`gpt-6-luna`), plain
+  HTTPS via `net/Http`, one prompt (`CloudVariants`) and `MealRules` for all. `CloudRotation` gives each
+  meal to the next provider with a key; one that's limited/out of credit/refusing its key rests
+  (Yaksh, 2026-10-23: "rotate so it never hits the limit"). `FallbackMealParser`: rotation when online,
+  else Nano. Keys encrypted per provider (`CloudKey`); on the Mac `~/.thali/<provider>-key`.
+  Gemini free tier: 20 calls/day/model. Claude and OpenAI are paid per call.
+- **No bundled model.** APK size is not a constraint for UI (Yaksh, 2026-10-23): fonts, the full
+  icon set and animation are fine.
 - **SQLite** for the food database (INDB) and the user's log.
 - arm64-only builds. Release key in `~/.thali/` (never in this folder); see README.
 
@@ -75,6 +78,10 @@ If you ever find yourself asking the model for a calorie count, the design has g
 - Colours: `ui/theme/Theme.kt`, one token set per theme (`Thali.*` reads the current one, so not
   inside draw lambdas). In light, saffron is only a fill: text uses `accentText`, marks `accent`.
   Check new colour pairs with the dataviz validator, not by eye.
+- Look and motion (chunk 17 redesign): fonts Bricolage Grotesque (display) + Plus Jakarta Sans
+  (text), both with tabular figures, OFL licences in `assets/licenses/`. Shared pieces in `ui/Kit.kt`
+  (`Motion` springs, `CountUp`, `pressScale`/`springClick`, `ThaliCard`, `IconBubble`, `Segmented`,
+  `Track`, `glow`): screens use these, not their own styling. Icons: material-icons-extended (Rounded).
 - `API-NOTES.md` — verified ML Kit GenAI signatures. Read in parser chunks (6, 7) instead of
   re-deriving them; the published docs are incomplete.
 - Background research: `../brainstorming/on-device-llm-apps/` — **don't load these unless a

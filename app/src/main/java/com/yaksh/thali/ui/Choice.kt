@@ -1,6 +1,10 @@
 package com.yaksh.thali.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,15 +23,20 @@ import com.yaksh.thali.ui.theme.Thali
 /** One option in a row of them (measure, size, meal, theme), with an optional note under it. */
 @Composable
 fun Choice(selected: Boolean, label: String, note: String?, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val fill by animateColorAsState(if (selected) Thali.accentWash else Thali.surfaceEdge, label = "choice fill")
+    val edge by animateColorAsState(if (selected) Thali.accent else Thali.surfaceEdge, label = "choice edge")
+    val ink by animateColorAsState(if (selected) Thali.accentText else Thali.textPrimary, label = "choice ink")
     Surface(
         onClick = onClick,
-        modifier = Modifier.semantics { this.selected = selected; role = Role.RadioButton },
-        shape = RoundedCornerShape(12.dp),
-        color = if (selected) Thali.accentWash else Thali.surfaceEdge,
-        border = if (selected) BorderStroke(1.5.dp, Thali.accent) else null,
+        interactionSource = source,
+        modifier = Modifier.pressScale(source).semantics { this.selected = selected; role = Role.RadioButton },
+        shape = RoundedCornerShape(14.dp),
+        color = fill,
+        border = BorderStroke(1.5.dp, edge),
     ) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = if (selected) Thali.accentText else Thali.textPrimary)
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 9.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = ink)
             note?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary) }
         }
     }

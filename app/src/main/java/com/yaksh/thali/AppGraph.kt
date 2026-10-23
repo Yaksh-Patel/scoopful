@@ -59,13 +59,14 @@ class AppGraph private constructor(context: Context) {
         .stateIn(scope, SharingStarted.Eagerly, false)
 
     /** Cloud when a key is saved and online, Nano otherwise; see [FallbackMealParser]. */
-    val parser: MealParser = FallbackMealParser(
+    val parser = FallbackMealParser(
         cloud = rotation,
         cloudReady = rotation::ready,
         online = ::online,
         nano = nano,
         nanoReady = { nanoAvailability.value == ParserAvailability.Ready },
         report = { Log.d("Thali", "parser: $it") },
+        cloudName = { rotation.lastUsed.value?.label },
     )
     val log = MealLog(context)
     /** The user's own foods live in the log DB; the food database merges them in. */

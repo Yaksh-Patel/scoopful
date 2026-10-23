@@ -14,7 +14,14 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.yaksh.thali.R
 import com.yaksh.thali.ThemeChoice
 
 /**
@@ -122,6 +129,10 @@ object Thali {
     val protein: Color @Composable @ReadOnlyComposable get() = LocalThali.current.protein
     val carbs: Color @Composable @ReadOnlyComposable get() = LocalThali.current.carbs
     val fat: Color @Composable @ReadOnlyComposable get() = LocalThali.current.fat
+    val accentFill: Color @Composable @ReadOnlyComposable get() = LocalThali.current.accentFill
+    val onAccentFill: Color @Composable @ReadOnlyComposable get() = LocalThali.current.onAccentFill
+    /** For decoration that differs by theme (glow strength, shadows). */
+    val dark: Boolean @Composable @ReadOnlyComposable get() = LocalThali.current === DarkThali
 
     /** A filled button: saffron with dark text, in both themes. */
     @Composable
@@ -167,19 +178,61 @@ private val darkScheme = DarkThali.scheme(dark = true)
 private val lightScheme = LightThali.scheme(dark = false)
 
 /**
- * Tabular lining figures everywhere, so a running total doesn't jitter as it changes (UI-PLAN).
- * The system sans for now; a bundled geometric face is chunk 12 polish if it earns its weight.
+ * Two bundled variable faces (OFL, licences in assets/licenses): **Bricolage Grotesque** for
+ * numbers and titles, at a large optical size where it has the most character, and **Plus
+ * Jakarta Sans** for everything read. Both have tabular figures, switched on everywhere so a
+ * running total doesn't jitter as it counts (UI-PLAN). Fraunces was tried first: no `tnum`.
  */
-private val typography = Typography().run {
-    fun TextStyle.tnum() = copy(fontFeatureSettings = "tnum, lnum")
-    Typography(
-        displayLarge = displayLarge.tnum(), displayMedium = displayMedium.tnum(), displaySmall = displaySmall.tnum(),
-        headlineLarge = headlineLarge.tnum(), headlineMedium = headlineMedium.tnum(), headlineSmall = headlineSmall.tnum(),
-        titleLarge = titleLarge.tnum(), titleMedium = titleMedium.tnum(), titleSmall = titleSmall.tnum(),
-        bodyLarge = bodyLarge.tnum(), bodyMedium = bodyMedium.tnum(), bodySmall = bodySmall.tnum(),
-        labelLarge = labelLarge.tnum(), labelMedium = labelMedium.tnum(), labelSmall = labelSmall.tnum(),
-    )
-}
+@OptIn(ExperimentalTextApi::class)
+private fun bricolage(weight: Int, opsz: Float) = FontFamily(
+    Font(
+        R.font.bricolage_grotesque,
+        FontWeight(weight),
+        variationSettings = FontVariation.Settings(FontVariation.weight(weight), FontVariation.Setting("opsz", opsz)),
+    ),
+)
+
+@OptIn(ExperimentalTextApi::class)
+private fun jakarta(weight: Int) = Font(
+    R.font.plus_jakarta_sans,
+    FontWeight(weight),
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
+)
+
+/** The hero number and big stats. */
+val DisplayFont = bricolage(720, 96f)
+/** Screen and sheet titles, meal names, card numbers. */
+val TitleFont = bricolage(640, 36f)
+val TextFont = FontFamily(jakarta(400), jakarta(500), jakarta(600), jakarta(700))
+
+private const val FIGURES = "tnum, lnum"
+
+private fun style(family: FontFamily, size: Int, line: Int, weight: Int, tracking: Double = 0.0) = TextStyle(
+    fontFamily = family,
+    fontWeight = FontWeight(weight),
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    letterSpacing = tracking.sp,
+    fontFeatureSettings = FIGURES,
+)
+
+private val typography = Typography(
+    displayLarge = style(DisplayFont, 64, 68, 720, -1.5),
+    displayMedium = style(DisplayFont, 46, 50, 720, -1.0),
+    displaySmall = style(DisplayFont, 34, 38, 720, -0.5),
+    headlineLarge = style(TitleFont, 32, 38, 640, -0.5),
+    headlineMedium = style(TitleFont, 27, 33, 640, -0.3),
+    headlineSmall = style(TitleFont, 23, 29, 640, -0.2),
+    titleLarge = style(TitleFont, 21, 27, 640, -0.1),
+    titleMedium = style(TitleFont, 17, 23, 640),
+    titleSmall = style(TextFont, 14, 20, 700),
+    bodyLarge = style(TextFont, 16, 23, 500),
+    bodyMedium = style(TextFont, 14, 20, 500),
+    bodySmall = style(TextFont, 12, 17, 500),
+    labelLarge = style(TextFont, 14, 20, 650),
+    labelMedium = style(TextFont, 12, 16, 600, 0.1),
+    labelSmall = style(TextFont, 11, 15, 600, 0.2),
+)
 
 /** Whether [choice] means dark right now. */
 @Composable

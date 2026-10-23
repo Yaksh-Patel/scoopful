@@ -1,6 +1,10 @@
 package com.yaksh.thali.ui.history
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,13 +82,16 @@ fun BarChart(
     }
     val current = bars.firstOrNull { it.key == selected }
     val top = (bars.mapNotNull { it.kcal } + bars.map { it.target }).maxOrNull()?.times(1.1)?.coerceAtLeast(1.0) ?: 1.0
+    // Bars grow from the baseline, left to right, each time another week or year opens.
+    val grow = remember(key) { Animatable(0f) }
+    LaunchedEffect(key) { grow.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
 
     // Read the theme here: drawBehind isn't composable.
     val fill = Thali.accent
     val partialFill = Thali.accentDim
     val targetLine = Thali.textSecondary
     val baseline = Thali.surfaceEdge
-    val selectedSlot = Thali.surfaceRaised
+    val selectedSlot = Thali.surfaceEdge
 
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -94,8 +101,8 @@ fun BarChart(
         )
         if (current != null) TextButton(onClick = { onOpen(current.key) }) { Text(openLabel) }
     }
-    Row(Modifier.fillMaxWidth().height(160.dp)) {
-        bars.forEach { b ->
+    Row(Modifier.fillMaxWidth().height(170.dp)) {
+        bars.forEachIndexed { i, b ->
             val isSelected = b.key == selected
             Box(
                 Modifier.weight(1f).fillMaxHeight()
@@ -109,8 +116,11 @@ fun BarChart(
                     .drawBehind {
                         val h = size.height
                         b.kcal?.let { kcal ->
+                            val stagger = 0.5f
+                            val p = (grow.value * (1 + stagger) - stagger * i / bars.size).coerceIn(0f, 1f)
                             val barW = minOf(24.dp.toPx(), size.width * 0.6f)
-                            val barH = (kcal / top).toFloat() * h
+                            val barH = (kcal / top).toFloat() * h * p
+                            if (barH <= 0f) return@let
                             val left = (size.width - barW) / 2
                             val r = minOf(4.dp.toPx(), barH)
                             val path = Path().apply {
@@ -167,6 +177,8 @@ fun MonthGrid(span: Span, bars: List<Bar>, today: LocalDate, onDay: (LocalDate) 
     val firstDay = remember(locale) { WeekFields.of(locale).firstDayOfWeek }
     val cells = remember(span, firstDay) { Days.monthGrid(YearMonth.from(span.start), firstDay) }
     val byDay = remember(bars) { bars.associateBy { it.key } }
+    val grow = remember(span) { Animatable(0f) }
+    LaunchedEffect(span) { grow.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
 
     Column {
         Row(Modifier.fillMaxWidth()) {
@@ -185,7 +197,7 @@ fun MonthGrid(span: Span, bars: List<Bar>, today: LocalDate, onDay: (LocalDate) 
             Row(Modifier.fillMaxWidth()) {
                 week.forEach { date ->
                     Box(Modifier.weight(1f).aspectRatio(1f)) {
-                        if (date != null) DayCell(date, byDay[date], today, onDay)
+                        if (date != null) DayCell(date, byDay[date], today, onDay) { grow.value }
                     }
                 }
             }
@@ -194,7 +206,7 @@ fun MonthGrid(span: Span, bars: List<Bar>, today: LocalDate, onDay: (LocalDate) 
 }
 
 @Composable
-private fun DayCell(date: LocalDate, bar: Bar?, today: LocalDate, onTap: (LocalDate) -> Unit) {
+private fun DayCell(date: LocalDate, bar: Bar?, today: LocalDate, onTap: (LocalDate) -> Unit, grow: () -> Float) {
     val future = date > today
     val kcal = bar?.kcal
     val target = bar?.target ?: 1.0
@@ -210,7 +222,7 @@ private fun DayCell(date: LocalDate, bar: Bar?, today: LocalDate, onTap: (LocalD
     val ringHigh = Thali.accent
     Box(
         Modifier.fillMaxSize().padding(2.dp).clip(CircleShape)
-            .then(if (date == today) Modifier.background(Thali.surfaceRaised) else Modifier)
+            .then(if (date == today) Modifier.background(Thali.accentWash) else Modifier)
             .clickable(enabled = !future) { onTap(date) }
             .semantics(mergeDescendants = true) { contentDescription = label }
             .drawBehind {
@@ -220,11 +232,12 @@ private fun DayCell(date: LocalDate, bar: Bar?, today: LocalDate, onTap: (LocalD
                 val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
                 val topLeft = Offset(inset, inset)
                 drawArc(track, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
-                if (fraction != null && fraction > 0f) {
+                val f = fraction?.times(grow())
+                if (f != null && f > 0f) {
                     // One hue: more of the target is a longer and stronger ring (sequential; in light
                     // mode stronger is darker, so the pair is per theme).
                     drawArc(
-                        lerp(ringLow, ringHigh, fraction), -90f, 360f * fraction, false, topLeft, arcSize,
+                        lerp(ringLow, ringHigh, fraction!!), -90f, 360f * f, false, topLeft, arcSize,
                         style = Stroke(stroke, cap = StrokeCap.Round),
                     )
                 }

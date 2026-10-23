@@ -52,6 +52,8 @@ data class TodayUi(
     val day: LocalDate = Days.logDay(LocalDateTime.now()),
     val input: String = "",
     val parsing: Boolean = false,
+    /** Who read the latest sentence ("Claude", "Gemini Nano, on this phone"); null before any. */
+    val readBy: String? = null,
     /** Null until first checked. */
     val parser: ParserAvailability? = null,
     val draft: Draft = Draft(),
@@ -174,7 +176,11 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
                     // New items join any still-unsaved ones: "oh, and a chai" adds to the strip. The
                     // field is cleared only if it still holds what was sent, not something typed since.
                     _ui.update {
-                        it.copy(input = if (it.input.trim() == text) "" else it.input, draft = it.draft.append(drafted, text))
+                        it.copy(
+                            input = if (it.input.trim() == text) "" else it.input,
+                            draft = it.draft.append(drafted, text),
+                            readBy = graph.parser.answeredBy,
+                        )
                     }
                 }
             } catch (e: CancellationException) {

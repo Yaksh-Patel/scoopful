@@ -53,7 +53,21 @@ import com.yaksh.thali.food.Portions
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.parse.ParserAvailability
 import com.yaksh.thali.ui.Choice
-import com.yaksh.thali.ui.ThaliIcons
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Bookmarks
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.SoupKitchen
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.yaksh.thali.ui.RoundButton
+import com.yaksh.thali.ui.SectionTitle
+import com.yaksh.thali.ui.Segmented
+import com.yaksh.thali.ui.ThaliCard
+import com.yaksh.thali.ui.glow
 import com.yaksh.thali.ui.myfoods.MyFoodForm
 import com.yaksh.thali.ui.theme.Thali
 import com.yaksh.thali.ui.today.TargetDialog
@@ -74,22 +88,19 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
 
     Column(
         // Insets outside the scroll, or the content scrolls up under the status bar.
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).imePadding().verticalScroll(rememberScrollState())
-            .padding(start = 8.dp, end = 20.dp, top = 4.dp, bottom = 16.dp),
+        Modifier.fillMaxSize().glow(Thali.accent, if (Thali.dark) 0.10f else 0.16f).windowInsetsPadding(WindowInsets.statusBars)
+            .imePadding().verticalScroll(rememberScrollState())
+            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(ThaliIcons.Back, contentDescription = "Back to today") }
-            Text("Settings", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp))
+            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back to today", onBack)
+            Text("Settings", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 14.dp))
         }
-        Column(Modifier.padding(start = 12.dp)) {
-            Section("Theme")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ThemeChoice.entries.forEach { c ->
-                    Choice(selected = c == theme, label = c.label, note = null) { vm.setTheme(c) }
-                }
-            }
+        Column {
+            Section("Theme", Icons.Rounded.Palette)
+            Segmented(ThemeChoice.entries, theme, { it.label }, vm::setTheme)
 
-            Section("Daily target")
+            Section("Daily target", Icons.Rounded.Flag)
             Card {
                 Row(
                     Modifier.fillMaxWidth().clickable { editingTarget = true }.padding(16.dp),
@@ -100,7 +111,7 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
                 }
             }
 
-            Section("Your containers")
+            Section("Your containers", Icons.Rounded.SoupKitchen)
             Text(
                 "What “1 katori” or “a glass” means when you log it. Entries already saved keep their numbers.",
                 style = MaterialTheme.typography.bodySmall,
@@ -116,7 +127,7 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
                 }
             }
 
-            Section("My foods")
+            Section("My foods", Icons.Rounded.Bookmarks)
             Text(
                 "Foods you've added from a label or Open Food Facts. Changes apply to what you log next; entries already saved keep their numbers.",
                 style = MaterialTheme.typography.bodySmall,
@@ -141,10 +152,10 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
                 }
             }
 
-            Section("Cloud parsing")
+            Section("Cloud parsing", Icons.Rounded.Cloud)
             CloudSection(vm)
 
-            Section("On-device model")
+            Section("On-device model", Icons.Rounded.PhoneAndroid)
             Card {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text("Gemini Nano", style = MaterialTheme.typography.bodyLarge)
@@ -152,7 +163,7 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
                 }
             }
 
-            Section("Food data")
+            Section("Food data", Icons.AutoMirrored.Rounded.MenuBook)
             Card {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Credit("Indian dishes", "Indian Nutrient Databank (INDB), Anuvaad Solutions")
@@ -313,21 +324,10 @@ private fun SizeRow(unit: String, ml: Double, onPick: (Double) -> Unit) {
 }
 
 @Composable
-private fun Section(title: String) = Text(
-    title,
-    style = MaterialTheme.typography.labelLarge,
-    color = Thali.textSecondary,
-    modifier = Modifier.padding(top = 24.dp, bottom = 8.dp),
-)
+private fun Section(title: String, icon: ImageVector) = SectionTitle(title, icon = icon)
 
 @Composable
-private fun Card(content: @Composable () -> Unit) = Surface(
-    color = Thali.surfaceRaised,
-    contentColor = Thali.textPrimary,
-    shape = RoundedCornerShape(16.dp),
-    modifier = Modifier.fillMaxWidth(),
-    content = content,
-)
+private fun Card(content: @Composable () -> Unit) = ThaliCard { content() }
 
 private fun parserStatus(p: ParserAvailability?, cloud: Boolean): String {
     val instead = if (cloud) "the cloud reads meals when you're online; offline, typing searches the food list"

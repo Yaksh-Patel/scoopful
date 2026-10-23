@@ -1,12 +1,13 @@
 # Status
 
-**Current chunk:** 16 — **DONE** (barcode scan). Chunks 15–16 finish PLAN.md; chunk 14's cloud gate
-still in progress. **Next: nothing planned.** Ask Yaksh what he wants after using 16 on the phone.
+**Current chunk:** 17 — **DONE** (Claude + ChatGPT rotation, full UI redesign). **Next: nothing planned.**
+**Waiting on keys:** Claude and OpenAI parsers are JVM-tested only (no keys here). Live check once Yaksh
+pastes them; then their accuracy gate on request: `CLOUD_PROVIDER=claude ./eval cloud next` (paid per call).
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` = next 20 golden rows (free tier: 20
 calls/day/model, resets ~midnight Pacific), added to `evals/runs/cloud-gemini-3.6-flash-c1-conventions/`.
 Progress 2026-10-22: **18/277** (dev 18/39, fresh 0/40), 17/18 exact. Fresh first, then dev, holdout.
 Gate: fresh ≥ Nano's 82.5%. Never run it unasked or on a schedule.
-**Waiting on Yaksh:** phone test of `thali-chunk16-debug.apk` (supersedes 13–15; a real packet scan is phone-only);
+**Waiting on Yaksh:** phone test of `thali-chunk17-debug.apk` (supersedes 13–16; a real packet scan is phone-only);
 `evals/data-review.md` (plate definitions, small INDB pieces, caps, missing foods), not blocking.
 **Push pending:** `gh` is logged in to the *work* account, so no repo was created; he makes a
 **private** personal repo (INDB licence), then
@@ -66,6 +67,32 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
   Capture them opportunistically when next on the phone.
 
 ## Log
+
+### 2026-10-24 — chunk 17 DONE: three cloud models taking turns, UI redesign
+- **Providers:** `ClaudeMealParser` (Messages API, `output_config.format` schema without numeric bounds,
+  effort low, `fallbacks: "default"` dropped for the process if ever refused) and `OpenAiMealParser`
+  (Responses API, strict schema, effort `none`, `store: false`) on a shared `JsonCloudParser`; Gemini
+  unchanged behind the same `CloudParser` interface. Models: Claude per the claude-api skill's default
+  (`claude-opus-5-5`, ~40× Haiku 5.5's cost per meal — Yaksh's call to switch), OpenAI `gpt-6-luna`
+  (their high-volume pick, $0.10/$0.50). `Http` now returns headers (`retry-after`).
+- **Rotation** (`CloudRotation`): round-robin over providers with a key; failure passes the meal on;
+  rests: busy → retry-after (≥5 s, ≤10 min, default 1 min), limit/credits 1 h, key refused 6 h, slow
+  1 min, error 5 min; offline stops at once; 14 s budget, then Nano. Settings: one row per provider
+  ("taking turns" / "sitting out until 3:40 pm (busy)"), wrong-provider key caught by prefix. The
+  strip says who read the meal ("Read by Gemini"). Gemini's saved key kept (same pref name).
+- **Redesign:** Bricolage Grotesque + Plus Jakarta Sans (Fraunces rejected: no tabular figures),
+  calorie ring (dim→bright saffron sweep, glowing end, count-up total, "N left"/"N over" pill, no red),
+  macro tiles with share tracks, meal groups with icon bubbles and amount badges (each row a lazy item:
+  inserts/deletes animate), drawn thali empty state with steam + tappable sentences, floating input with
+  saffron focus edge, mic→send morph and a shimmer while reading, strip with staggered chips + state
+  icons + placeholders, floating pill nav, screen cross-fade, sliding Week/Month/Year control, bars and
+  rings that grow in, rank badges, Settings section icons + segmented theme, item-sheet stepper with
+  sliding amount. Haptic on save. Today no longer scrolls under the status bar. Release 3.7 MB.
+- **AVD** (fresh install: the emulator came up from an older snapshot; reseeded, Gemini key re-entered):
+  light + dark, Today empty/filled, a live Gemini parse ("2 roti dal tadka aur ek glass lassi" →
+  3 chips, read by Gemini; the first try got Busy → search, as designed), History week/month,
+  item sheet, Settings. Claude/OpenAI never called live.
+- JVM 158 (+14: CloudProvidersTest 7 on documented response shapes, CloudRotationTest 7).
 
 ### 2026-10-22 — chunk 16 DONE: barcode scan
 - **Scanner:** `play-services-code-scanner:16.1.0` (Google's own scan screen, unbundled). Needs **no camera

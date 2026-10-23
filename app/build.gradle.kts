@@ -97,6 +97,9 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
+    // The full rounded icon set for the redesigned screens (Yaksh, 2026-10-23: size isn't a constraint
+    // for a better UI). R8 strips the unused icons from release builds.
+    implementation("androidx.compose.material:material-icons-extended")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     implementation("androidx.activity:activity-compose:1.13.0")

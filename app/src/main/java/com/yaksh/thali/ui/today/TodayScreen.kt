@@ -7,7 +7,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,28 +15,34 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -52,31 +58,38 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yaksh.thali.Settings
 import com.yaksh.thali.food.Candidate
 import com.yaksh.thali.food.LabelForm
-import com.yaksh.thali.food.Nutrients
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.log.Days
 import com.yaksh.thali.log.LogEntry
 import com.yaksh.thali.log.Meal
 import com.yaksh.thali.parse.ParserAvailability
-import com.yaksh.thali.ui.MacroStrip
-import com.yaksh.thali.ui.ThaliIcons
+import com.yaksh.thali.ui.CountUp
+import com.yaksh.thali.ui.IconBubble
+import com.yaksh.thali.ui.RoundButton
+import com.yaksh.thali.ui.glow
 import com.yaksh.thali.ui.item.AddFoodSheet
 import com.yaksh.thali.ui.item.ItemActions
 import com.yaksh.thali.ui.item.ItemSheet
+import com.yaksh.thali.ui.springClick
 import com.yaksh.thali.ui.theme.Thali
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /**
- * A day's log with the input bar. [onBack]: a past day opened from the calendar. [onSettings]: the
+ * A day's log with the input bar. [onBack]: a past day opened from History. [onSettings]: the
  * gear in the header, on today only.
  */
 @Composable
@@ -85,6 +98,7 @@ fun TodayScreen(vm: TodayViewModel, onBack: (() -> Unit)? = null, onSettings: ((
     val entries by vm.entries.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var editingTarget by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
 
     LifecycleResumeEffect(vm) {
         vm.onResume()
@@ -94,6 +108,7 @@ fun TodayScreen(vm: TodayViewModel, onBack: (() -> Unit)? = null, onSettings: ((
         vm.events.collect { e ->
             when (e) {
                 is TodayEvent.Saved -> {
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                     val n = e.ids.size
                     val r = snackbar.showSnackbar(
                         "Logged $n ${if (n == 1) "item" else "items"}", actionLabel = "Undo", duration = SnackbarDuration.Short,
@@ -120,26 +135,29 @@ fun TodayScreen(vm: TodayViewModel, onBack: (() -> Unit)? = null, onSettings: ((
 
     Scaffold(
         containerColor = Thali.surface,
-        snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            if (onBack != null) {
-                Row(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(start = 8.dp, top = 4.dp)) {
-                    IconButton(onClick = onBack) { Icon(ThaliIcons.Back, contentDescription = "Back to calendar") }
-                }
+        snackbarHost = {
+            SnackbarHost(snackbar) { data ->
+                Snackbar(
+                    data,
+                    shape = RoundedCornerShape(16.dp),
+                    containerColor = Thali.textPrimary,
+                    contentColor = Thali.surface,
+                    actionColor = Thali.accentFill,
+                )
             }
         },
         bottomBar = {
             Column(Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) {
                 AnimatedVisibility(
-                    visible = !ui.draft.isEmpty,
+                    visible = !ui.draft.isEmpty || ui.parsing,
                     enter = expandVertically(spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow)) + fadeIn(),
                     exit = shrinkVertically(spring(stiffness = Spring.StiffnessMedium)) + fadeOut(),
                 ) {
-                    ConfirmationStrip(ui.draft, actions)
+                    ConfirmationStrip(ui.draft, ui.parsing, ui.readBy, actions)
                 }
-                ui.message?.let {
+                AnimatedVisibility(visible = ui.message != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                     Text(
-                        it,
+                        ui.message.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Thali.textSecondary,
                         modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 10.dp),
@@ -166,7 +184,9 @@ fun TodayScreen(vm: TodayViewModel, onBack: (() -> Unit)? = null, onSettings: ((
             onEntryTap = vm::openEntry,
             contentPadding = padding,
             onSettings = onSettings,
+            onBack = onBack,
             parserReady = ui.parser == null || ui.parser == ParserAvailability.Ready,
+            onSuggestion = vm::onInput,
         )
     }
 
@@ -177,7 +197,10 @@ fun TodayScreen(vm: TodayViewModel, onBack: (() -> Unit)? = null, onSettings: ((
     }
 }
 
-/** One day's log: total against target, macros, entries by meal. Today and past days alike. */
+/**
+ * One day's log: a greeting, the day at a glance, then each meal as a grouped list. Every row is
+ * its own lazy item, so adding, moving or deleting one animates in place. Today and past days alike.
+ */
 @Composable
 fun DayLog(
     day: LocalDate,
@@ -188,97 +211,154 @@ fun DayLog(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     onSettings: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
     /** False: typing searches the food list, so the empty day says that instead. */
     parserReady: Boolean = true,
+    onSuggestion: (String) -> Unit = {},
 ) {
     val total = remember(entries) { Days.total(entries) }
     val meals = remember(entries) { Days.byMeal(entries) }
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = 20.dp, end = 20.dp,
-            top = contentPadding.calculateTopPadding() + 16.dp,
-            bottom = contentPadding.calculateBottomPadding() + 16.dp,
-        ),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item(key = "header") { DayHeader(day, total, targetKcal, onTargetTap, onSettings) }
-        if (entries.isEmpty()) {
-            item(key = "empty") { EmptyDay(parserReady) }
-        }
-        meals.forEach { (meal, items) ->
-            item(key = meal) { MealCard(meal, items, onEntryTap) }
-        }
-    }
-}
-
-@Composable
-private fun DayHeader(day: LocalDate, total: Nutrients, targetKcal: Int, onTargetTap: (() -> Unit)?, onSettings: (() -> Unit)?) {
-    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(dayLabel(day), style = MaterialTheme.typography.labelLarge, color = Thali.textSecondary, modifier = Modifier.weight(1f))
-            // Laid out icon-high so the label doesn't move; Material still gives it a 48 dp touch
-            // target. Offset so the glyph lines up with the content edge.
-            if (onSettings != null) {
-                IconButton(onClick = onSettings, modifier = Modifier.offset(x = 8.dp).height(24.dp)) {
-                    Icon(ThaliIcons.Settings, contentDescription = "Settings", tint = Thali.textSecondary)
+    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Box(modifier.fillMaxSize().glow(Thali.accent, if (Thali.dark) 0.16f else 0.22f)) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 20.dp, end = 20.dp,
+                top = statusBar + 12.dp,
+                bottom = contentPadding.calculateBottomPadding() + 20.dp,
+            ),
+        ) {
+            item(key = "header") { Greeting(day, onSettings, onBack) }
+            item(key = "hero") { DayHero(total, targetKcal, onTargetTap, Modifier.padding(top = 18.dp).animateItem()) }
+            if (entries.isEmpty()) {
+                item(key = "empty") { EmptyPlate(parserReady, onSuggestion, Modifier.padding(top = 24.dp).animateItem()) }
+            }
+            meals.forEach { (meal, items) ->
+                item(key = "meal-$meal") { MealHeader(meal, items, Modifier.padding(top = 22.dp).animateItem()) }
+                itemsIndexed(items, key = { _, e -> "entry-${e.id}" }) { i, e ->
+                    EntryRow(e, first = i == 0, last = i == items.lastIndex, onTap = onEntryTap, modifier = Modifier.animateItem())
                 }
             }
         }
-        Spacer(Modifier.height(4.dp))
-        // The only large type on the screen (UI-PLAN).
-        Text(Amounts.kcal(total.kcal), style = MaterialTheme.typography.displayLarge)
-        Text(
-            "of ${Amounts.kcal(targetKcal.toDouble())} kcal",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Thali.textSecondary,
-            modifier = (if (onTargetTap != null) Modifier.clickable(onClick = onTargetTap) else Modifier).padding(vertical = 4.dp),
+        // A scrim under the status bar, so the list doesn't scroll into the clock.
+        Box(
+            Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars)
+                .background(Brush.verticalGradient(listOf(Thali.surface, Thali.surface.copy(alpha = 0.85f)))),
         )
-        Spacer(Modifier.height(10.dp))
-        // Accent only, no red past the target: a quiet day is dimmer, not a failure (UI-PLAN).
-        LinearProgressIndicator(
-            progress = { (total.kcal / targetKcal).toFloat().coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth().height(4.dp),
-            color = Thali.accent,
-            trackColor = Thali.surfaceEdge,
-            drawStopIndicator = {},
-        )
-        Spacer(Modifier.height(14.dp))
-        MacroStrip(total)
     }
 }
 
 @Composable
-private fun MealCard(meal: Meal, entries: List<LogEntry>, onTap: (LogEntry) -> Unit) {
-    Column {
-        Row(Modifier.padding(start = 4.dp, bottom = 6.dp)) {
-            Text(meal.label, style = MaterialTheme.typography.labelLarge, color = Thali.textSecondary, modifier = Modifier.weight(1f))
+private fun Greeting(day: LocalDate, onSettings: (() -> Unit)?, onBack: (() -> Unit)?) {
+    val today = Days.logDay(LocalDateTime.now())
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) {
+            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back to History", onBack)
+            Spacer(Modifier.width(12.dp))
+        }
+        Column(Modifier.weight(1f)) {
             Text(
-                "${Amounts.kcal(Days.total(entries).kcal)} kcal",
-                style = MaterialTheme.typography.labelLarge,
+                if (day == today) greeting(LocalDateTime.now().hour) else relativeDay(day, today),
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            Text(
+                day.format(DateTimeFormatter.ofPattern(if (day == today) "EEEE, d MMMM" else "EEEE, yyyy")),
+                style = MaterialTheme.typography.bodyMedium,
                 color = Thali.textSecondary,
-                modifier = Modifier.padding(end = 4.dp),
             )
         }
-        Surface(color = Thali.surfaceRaised, contentColor = Thali.textPrimary, shape = RoundedCornerShape(16.dp)) {
-            Column {
-                entries.forEachIndexed { i, e ->
-                    if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Thali.surfaceEdge)
-                    EntryRow(e, onTap)
+        if (onSettings != null) RoundButton(Icons.Rounded.Settings, "Settings", onSettings, tint = Thali.textSecondary)
+    }
+}
+
+private fun greeting(hour: Int) = when (hour) {
+    in 4..11 -> "Good morning"
+    in 12..16 -> "Good afternoon"
+    else -> "Good evening"
+}
+
+private fun relativeDay(day: LocalDate, today: LocalDate) = when (day) {
+    today.minusDays(1) -> "Yesterday"
+    else -> day.format(DateTimeFormatter.ofPattern("d MMMM"))
+}
+
+private val Meal.icon: ImageVector
+    get() = when (this) {
+        Meal.MORNING -> Icons.Rounded.WbTwilight
+        Meal.AFTERNOON -> Icons.Rounded.WbSunny
+        Meal.EVENING -> Icons.Rounded.NightsStay
+    }
+
+@Composable
+private fun MealHeader(meal: Meal, entries: List<LogEntry>, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconBubble(meal.icon, size = 36.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(meal.label, style = MaterialTheme.typography.titleLarge)
+            Text(
+                "${entries.size} ${if (entries.size == 1) "item" else "items"}",
+                style = MaterialTheme.typography.labelMedium,
+                color = Thali.textSecondary,
+            )
+        }
+        CountUp(Days.total(entries).kcal, MaterialTheme.typography.titleLarge) { Amounts.kcal(it) }
+        Text(" kcal", style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+    }
+}
+
+/**
+ * One logged food, as a row of its meal's grouped list: the amount in a badge, the name, the
+ * grams, the kcal. Rounded only at the group's top and bottom.
+ */
+@Composable
+private fun EntryRow(e: LogEntry, first: Boolean, last: Boolean, onTap: (LogEntry) -> Unit, modifier: Modifier = Modifier) {
+    val big = 22.dp
+    val small = 6.dp
+    val shape = RoundedCornerShape(
+        topStart = if (first) big else small, topEnd = if (first) big else small,
+        bottomStart = if (last) big else small, bottomEnd = if (last) big else small,
+    )
+    Column(modifier.padding(bottom = if (last) 0.dp else 2.dp)) {
+        Surface(shape = shape, color = Thali.surfaceRaised, contentColor = Thali.textPrimary, modifier = Modifier.fillMaxWidth().springClick(role = null) { onTap(e) }) {
+            Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                AmountBadge(e.quantity, e.unit)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(Amounts.foodLabel(e.foodName), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("${Amounts.grams(e.grams)} g", style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+                }
+                Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 12.dp)) {
+                    Text(Amounts.kcal(e.nutrients.kcal), style = MaterialTheme.typography.titleMedium)
+                    Text("kcal", style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
                 }
             }
         }
     }
 }
 
+/** "2×" for counted things; "½" over "katori" for measures; "150" over "g" for weights. */
 @Composable
-private fun EntryRow(e: LogEntry, onTap: (LogEntry) -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable { onTap(e) }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(Amounts.label(e.quantity, e.unit, e.foodName), style = MaterialTheme.typography.bodyLarge)
-            Text("${Amounts.grams(e.grams)} g", style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+private fun AmountBadge(quantity: Double, unit: String) {
+    Box(
+        Modifier.size(46.dp).background(Thali.accentWash, RoundedCornerShape(14.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            val q = Amounts.quantity(quantity)
+            if (unit == "piece") {
+                Text("$q×", style = MaterialTheme.typography.titleMedium, color = Thali.accentText)
+            } else {
+                Text(q, style = MaterialTheme.typography.titleSmall, color = Thali.accentText, maxLines = 1)
+                Text(
+                    when (unit) { "gram" -> "g"; "millilitre" -> "ml"; else -> unit },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Thali.accentText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
-        Text(Amounts.kcal(e.nutrients.kcal), style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -316,19 +396,6 @@ private fun SheetFor(sheet: Sheet, ui: TodayUi, vm: TodayViewModel) {
 }
 
 @Composable
-private fun EmptyDay(parserReady: Boolean) {
-    Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) {
-        Text(
-            if (parserReady) "Nothing logged yet.\nTry “2 roti, dal tadka, chai without sugar”."
-            else "Nothing logged yet.\nType a food to find it in the food list.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Thali.textSecondary,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
 internal fun TargetDialog(current: Int, onDone: (Int?) -> Unit) {
     var text by remember { mutableStateOf(current.toString()) }
     val value = text.toIntOrNull()?.takeIf { it in Settings.TARGET_RANGE }
@@ -352,14 +419,4 @@ internal fun TargetDialog(current: Int, onDone: (Int?) -> Unit) {
         confirmButton = { TextButton(onClick = { onDone(value) }, enabled = value != null) { Text("Set") } },
         dismissButton = { TextButton(onClick = { onDone(null) }) { Text("Cancel", color = Thali.textSecondary) } },
     )
-}
-
-private fun dayLabel(day: LocalDate): String {
-    val today = Days.logDay(java.time.LocalDateTime.now())
-    val date = day.format(DateTimeFormatter.ofPattern("EEE d MMM"))
-    return when (day) {
-        today -> "Today · $date"
-        today.minusDays(1) -> "Yesterday · $date"
-        else -> date
-    }
 }

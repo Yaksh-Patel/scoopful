@@ -1,6 +1,35 @@
 package com.yaksh.thali.ui.today
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import com.yaksh.thali.ui.CountUp
+import com.yaksh.thali.ui.IconBubble
+import com.yaksh.thali.ui.Motion
+import com.yaksh.thali.ui.pressScale
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,63 +79,135 @@ interface DraftActions {
 
 /**
  * Parsed items as chips above the input bar, before anything is logged (UI-PLAN screen 2).
- * Plain chip: stated and matched. Saffron wash: something was assumed. Saffron outline: needs an
- * answer before Save.
+ * Plain chip with a tick: stated and matched. Saffron wash with a sparkle: something was assumed.
+ * Saffron outline with a question mark: needs an answer before Save. The icon says it as well as
+ * the colour. Chips arrive one after another; while a sentence is being read, shimmering
+ * placeholders hold its place.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ConfirmationStrip(draft: Draft, actions: DraftActions, modifier: Modifier = Modifier) {
+fun ConfirmationStrip(draft: Draft, parsing: Boolean, readBy: String?, actions: DraftActions, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(28.dp)
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 10.dp).shadow(16.dp, shape, ambientColor = Color(0x40000000), spotColor = Color(0x405A3A00)),
         color = Thali.surfaceRaised,
         contentColor = Thali.textPrimary,
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        shape = shape,
+        border = if (Thali.dark) BorderStroke(1.dp, Thali.surfaceEdge) else null,
     ) {
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                draft.items.forEach { DraftChip(it, actions) }
-            }
+        Column(Modifier.padding(18.dp).animateContentSize(Motion.soft()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("${Amounts.kcal(draft.total.kcal)} kcal", style = MaterialTheme.typography.titleMedium)
-                    if (!draft.canSave) {
-                        Text("Tap the outlined item first", style = MaterialTheme.typography.labelMedium, color = Thali.accentText)
+                IconBubble(Icons.Rounded.AutoAwesome, size = 34.dp)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(
+                        when {
+                            draft.isEmpty -> "Reading your meal…"
+                            draft.items.size == 1 -> "Got it: 1 item"
+                            else -> "Got it: ${draft.items.size} items"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    val note = if (parsing && !draft.isEmpty) "Reading the rest…" else readBy?.let { "Read by $it" }
+                    note?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary) }
+                }
+                if (!draft.isEmpty) {
+                    CountUp(draft.total.kcal, MaterialTheme.typography.headlineSmall) { Amounts.kcal(it) }
+                    Text(" kcal", style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                draft.items.forEachIndexed { i, item -> key(item.key) { Arriving(i) { DraftChip(item, actions) } } }
+                if (parsing) repeat(if (draft.isEmpty) 3 else 1) { Placeholder(widths[it]) }
+            }
+            if (!draft.isEmpty) {
+                if (!draft.canSave) {
+                    Text("Tap the outlined item first", style = MaterialTheme.typography.labelMedium, color = Thali.accentText)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = actions::discard) { Text("Discard", color = Thali.textSecondary) }
+                    Spacer(Modifier.weight(1f))
+                    Button(
+                        onClick = actions::save,
+                        enabled = draft.canSave,
+                        colors = Thali.buttonColors(),
+                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
+                    ) {
+                        Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text("  Save to log", style = MaterialTheme.typography.labelLarge)
                     }
                 }
-                TextButton(onClick = actions::discard) { Text("Discard", color = Thali.textSecondary) }
-                Button(onClick = actions::save, enabled = draft.canSave, colors = Thali.buttonColors()) { Text("Save") }
             }
         }
     }
+}
+
+private val widths = listOf(110.dp, 150.dp, 90.dp)
+
+/** Fades and springs up into place, [index] steps after the strip appears. */
+@Composable
+private fun Arriving(index: Int, content: @Composable () -> Unit) {
+    val state = remember { MutableTransitionState(false) }
+    LaunchedEffect(Unit) {
+        delay(index * 60L)
+        state.targetState = true
+    }
+    AnimatedVisibility(state, enter = fadeIn() + scaleIn(Motion.bouncy(), initialScale = 0.8f) + slideInVertically { it / 2 }) { content() }
+}
+
+@Composable
+private fun Placeholder(width: Dp) {
+    Box(
+        Modifier.width(width).height(46.dp).clip(RoundedCornerShape(14.dp)).background(Thali.surfaceEdge).shimmer(Thali.accent),
+    )
 }
 
 @Composable
 private fun DraftChip(item: DraftItem, actions: DraftActions) {
     var open by remember { mutableStateOf(false) }
     val state = item.state
+    val source = remember { MutableInteractionSource() }
     Box {
         Surface(
             onClick = { open = true },
-            shape = RoundedCornerShape(12.dp),
+            interactionSource = source,
+            modifier = Modifier.pressScale(source),
+            shape = RoundedCornerShape(14.dp),
             color = if (state == DraftState.OK) Thali.surfaceEdge else Thali.accentWash,
             border = if (state == DraftState.NEEDS_INPUT) BorderStroke(1.5.dp, Thali.accent) else null,
         ) {
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).widthIn(max = 280.dp)) {
-                Text(
-                    item.food?.let { Amounts.label(item.quantity, item.unit, it.name) }
-                        ?: "${Amounts.amount(item.quantity, item.unit)} ${item.parsed.name}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+            Row(Modifier.padding(start = 10.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    when {
+                        state == DraftState.NEEDS_INPUT -> Icons.AutoMirrored.Rounded.HelpOutline
+                        state == DraftState.OK -> Icons.Rounded.Check
+                        else -> Icons.Rounded.AutoAwesome
+                    },
+                    contentDescription = null,
+                    tint = if (state == DraftState.OK) Thali.textSecondary else Thali.accentText,
+                    modifier = Modifier.size(16.dp),
                 )
-                Text(
-                    chipNote(item),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (state == DraftState.OK) Thali.textSecondary else Thali.accentText,
-                )
+                Column(Modifier.padding(start = 8.dp).widthIn(max = 260.dp)) {
+                    Text(
+                        item.food?.let { Amounts.label(item.quantity, item.unit, it.name) }
+                            ?: "${Amounts.amount(item.quantity, item.unit)} ${item.parsed.name}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        chipNote(item),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (state == DraftState.OK) Thali.textSecondary else Thali.accentText,
+                    )
+                }
             }
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Thali.surfaceRaised) {
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            containerColor = Thali.surfaceRaised,
+            shape = RoundedCornerShape(20.dp),
+        ) {
             ChipMenu(item, actions, close = { open = false })
         }
     }

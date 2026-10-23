@@ -25,8 +25,8 @@ import java.net.SocketTimeoutException
 class GeminiCloudMealParser(
     /** Read on every call, so removing the key in Settings takes effect at once. */
     private val key: () -> String?,
-    val variant: CloudVariant = CloudVariants.DEFAULT,
-    val model: String = DEFAULT_MODEL,
+    override val variant: CloudVariant = CloudVariants.DEFAULT,
+    override val model: String = DEFAULT_MODEL,
     /** Read timeout: the app gives up early (Nano's time comes on top); the eval waits. */
     private val readTimeoutMs: Int = READ_TIMEOUT_MS,
     private val http: Http = UrlConnectionHttp(CONNECT_TIMEOUT_MS, readTimeoutMs),
@@ -34,7 +34,9 @@ class GeminiCloudMealParser(
     /** The app takes 0 and falls back to Nano; the eval waits out the rate limit instead. */
     private val busyRetries: Int = 0,
     private val now: () -> Long = System::currentTimeMillis,
-) : MealParser {
+) : CloudParser {
+
+    override val provider = CloudProvider.GEMINI
 
     override suspend fun parse(input: String): Result<List<ParsedItem>> = withContext(io) {
         val raw = input.trim()
@@ -49,17 +51,7 @@ class GeminiCloudMealParser(
         }
     }
 
-    sealed interface KeyCheck {
-        data object Ok : KeyCheck
-        data object Invalid : KeyCheck
-        data object Offline : KeyCheck
-        /** The key works but [model] is gone: the app needs an update, not a new key. */
-        data object ModelMissing : KeyCheck
-        data class Failed(val code: Int) : KeyCheck
-    }
-
-    /** Checks a key without sending any meal text or spending generation quota. */
-    suspend fun check(candidate: String): KeyCheck = withContext(io) {
+    override suspend fun check(candidate: String): KeyCheck = withContext(io) {
         val r = try {
             http.send("GET", "$BASE/models/$model", headers(candidate.trim()), null)
         } catch (e: IOException) {
@@ -150,16 +142,7 @@ class GeminiCloudMealParser(
             }
         }
         if (text.isBlank()) throw ParseException.BadOutput("empty answer (finishReason=${candidate.optString("finishReason")})")
-        val meal = JSONObject(text)
-        val list = meal.optJSONArray("items") ?: JSONArray()
-        val items = (0 until list.length()).mapNotNull { i ->
-            val o = list.optJSONObject(i) ?: return@mapNotNull null
-            val name = o.optString("name").trim()
-            if (name.isEmpty()) null
-            else RawItem(name, o.optDouble("quantity", 1.0), o.optString("unit").ifBlank { "piece" })
-        }
-        // A missing flag with items present reads as a food log; with none, it doesn't matter.
-        (if (meal.has("isFoodLog")) meal.optBoolean("isFoodLog", true) else true) to items
+        MealAnswer.read(text)
     } catch (e: JSONException) {
         throw ParseException.BadOutput("not JSON: ${e.message}", e)
     }

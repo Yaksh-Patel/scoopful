@@ -8,13 +8,15 @@ import com.yaksh.thali.Settings
 import com.yaksh.thali.ThemeChoice
 import com.yaksh.thali.food.LabelForm
 import com.yaksh.thali.food.MyFood
-import com.yaksh.thali.parse.GeminiCloudMealParser
-import com.yaksh.thali.parse.GeminiCloudMealParser.KeyCheck
+import com.yaksh.thali.parse.CloudProvider
+import com.yaksh.thali.parse.CloudRotation
+import com.yaksh.thali.parse.KeyCheck
 import com.yaksh.thali.parse.ParserAvailability
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -28,46 +30,84 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val sizes: StateFlow<Map<String, Double>> = settings.sizes
     val parser: StateFlow<ParserAvailability?> = graph.nanoAvailability
 
-    val cloudSaved: StateFlow<Boolean> = graph.cloudKey.saved
-    val cloudModel: String = graph.cloud.model
+    /** One row per provider, in the order Settings lists them. */
+    data class CloudRow(
+        val provider: CloudProvider,
+        val model: String,
+        val saved: Boolean,
+        /** Sitting out after a limit or error, until [CloudRotation.Rest.untilMs]. */
+        val rest: CloudRotation.Rest?,
+        val checking: Boolean,
+        /** The last key check's outcome, as a sentence; null before any. */
+        val note: String?,
+        val lastUsed: Boolean,
+    )
 
-    /** The last key check's outcome, as a sentence; null before any. */
-    private val _cloudNote = MutableStateFlow<String?>(null)
-    val cloudNote: StateFlow<String?> = _cloudNote.asStateFlow()
-    private val _checking = MutableStateFlow(false)
-    val checking: StateFlow<Boolean> = _checking.asStateFlow()
+    private val notes = MutableStateFlow<Map<CloudProvider, String>>(emptyMap())
+    private val checking = MutableStateFlow<Set<CloudProvider>>(emptySet())
 
-    /** Saves [key] only if Google accepts it. Sends no meal text. */
-    fun saveKey(key: String) = checkKey(key, save = true)
+    val cloudRows: StateFlow<List<CloudRow>> = combine(
+        combine(graph.cloudKeys.values.map { k -> k.saved }) { it.toList() },
+        graph.rotation.rests,
+        checking,
+        notes,
+        graph.rotation.lastUsed,
+    ) { saved, rests, busy, said, last ->
+        CloudProvider.entries.mapIndexed { i, p ->
+            CloudRow(
+                provider = p,
+                model = graph.clouds.getValue(p).model,
+                saved = saved[i],
+                rest = rests[p]?.takeIf { it.untilMs > System.currentTimeMillis() },
+                checking = p in busy,
+                note = said[p],
+                lastUsed = p == last,
+            )
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    fun testKey() = graph.cloudKey.get()?.let { checkKey(it, save = false) }
-
-    fun removeKey() {
-        _cloudNote.value = null
-        viewModelScope.launch { graph.cloudKey.remove() }
+    /** Saves [key] only if the provider accepts it. Sends no meal text. */
+    fun saveKey(p: CloudProvider, key: String) {
+        val k = key.trim()
+        if (p.looksLikeOther(k)) {
+            notes.update { it + (p to "That looks like a key for another provider. Paste it in that row instead.") }
+            return
+        }
+        checkKey(p, k, save = true)
     }
 
-    private fun checkKey(key: String, save: Boolean) {
-        if (_checking.value || key.isBlank()) return
-        _checking.value = true
-        _cloudNote.value = null
+    fun testKey(p: CloudProvider) = graph.cloudKeys.getValue(p).get()?.let { checkKey(p, it, save = false) }
+
+    fun removeKey(p: CloudProvider) {
+        notes.update { it - p }
+        graph.rotation.reset(p)
+        viewModelScope.launch { graph.cloudKeys.getValue(p).remove() }
+    }
+
+    private fun checkKey(p: CloudProvider, key: String, save: Boolean) {
+        if (p in checking.value || key.isBlank()) return
+        checking.update { it + p }
+        notes.update { it - p }
         viewModelScope.launch {
             try {
-                val result = graph.cloud.check(key)
-                if (save && result == KeyCheck.Ok) graph.cloudKey.save(key)
-                _cloudNote.value = describe(result, save)
+                val result = graph.clouds.getValue(p).check(key)
+                if (result == KeyCheck.Ok) {
+                    if (save) graph.cloudKeys.getValue(p).save(key)
+                    graph.rotation.reset(p)
+                }
+                notes.update { it + (p to describe(p, result, save)) }
             } finally {
-                _checking.value = false
+                checking.update { it - p }
             }
         }
     }
 
-    private fun describe(r: KeyCheck, save: Boolean): String = when (r) {
-        KeyCheck.Ok -> if (save) "Saved. Google accepted the key." else "The key works."
-        KeyCheck.Invalid -> "Google didn't accept that key. Check it was copied whole."
-        KeyCheck.Offline -> "No connection to Google. Try again when you're online."
-        KeyCheck.ModelMissing -> "The key works, but ${graph.cloud.model} is no longer offered. Thali needs an update."
-        is KeyCheck.Failed -> "Google answered with an error (HTTP ${r.code}). Try again later."
+    private fun describe(p: CloudProvider, r: KeyCheck, save: Boolean): String = when (r) {
+        KeyCheck.Ok -> if (save) "Saved. ${p.company} accepted the key." else "The key works."
+        KeyCheck.Invalid -> "${p.company} didn't accept that key. Check it was copied whole."
+        KeyCheck.Offline -> "No connection to ${p.company}. Try again when you're online."
+        KeyCheck.ModelMissing -> "The key works, but ${graph.clouds.getValue(p).model} is no longer offered. Thali needs an update."
+        is KeyCheck.Failed -> "${p.company} answered with an error (HTTP ${r.code}). Try again later."
     }
 
     /** Null while loading. */

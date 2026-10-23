@@ -114,11 +114,11 @@ class CloudParserTest {
     fun `key check sends no meal text`() {
         val http = FakeHttp({ HttpResponse(200, "{}") }, error(400, "INVALID_ARGUMENT"), { throw IOException() })
         val p = parser(http)
-        assertEquals(GeminiCloudMealParser.KeyCheck.Ok, runBlocking { p.check(" new-key ") })
+        assertEquals(KeyCheck.Ok, runBlocking { p.check(" new-key ") })
         assertEquals("new-key", http.calls[0].second["x-goog-api-key"])
         assertEquals(null, http.calls[0].third)
-        assertEquals(GeminiCloudMealParser.KeyCheck.Invalid, runBlocking { p.check("x") })
-        assertEquals(GeminiCloudMealParser.KeyCheck.Offline, runBlocking { p.check("x") })
+        assertEquals(KeyCheck.Invalid, runBlocking { p.check("x") })
+        assertEquals(KeyCheck.Offline, runBlocking { p.check("x") })
     }
 
     // ---- fallback ----

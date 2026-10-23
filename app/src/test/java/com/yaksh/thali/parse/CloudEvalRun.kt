@@ -28,17 +28,24 @@ class CloudEvalRun {
     @Test
     fun run() {
         assumeTrue("cloud eval not requested", System.getProperty("thali.cloudEval") != null)
-        val keyFile = File(System.getenv("THALI_GEMINI_KEY_FILE") ?: "${System.getProperty("user.home")}/.thali/gemini-key")
+        val provider = System.getProperty("thali.cloudProvider")?.let { p -> CloudProvider.entries.first { it.name.equals(p, ignoreCase = true) } }
+            ?: CloudProvider.GEMINI
+        val name = provider.name.lowercase()
+        val keyFile = File(System.getenv("THALI_${provider.name}_KEY_FILE") ?: "${System.getProperty("user.home")}/.thali/$name-key")
         check(keyFile.exists()) { "No key at $keyFile" }
         val key = keyFile.readText().trim()
         val subset = System.getProperty("thali.cloudSubset") ?: "dev"
-        val model = System.getProperty("thali.cloudModel") ?: GeminiCloudMealParser.DEFAULT_MODEL
+        val model = System.getProperty("thali.cloudModel")
         val variant = System.getProperty("thali.cloudVariant")?.let { CloudVariants.byId(it) ?: error("no variant $it") }
             ?: CloudVariants.DEFAULT
         // Per-minute limits aren't published per model; stay under ~12/min and wait out short 429s.
         val paceMs = System.getProperty("thali.cloudPaceMs")?.toLong() ?: 5_000L
         // Long timeout: score accuracy cleanly; the report counts calls over the app's limit.
-        val parser = GeminiCloudMealParser({ key }, variant, model, readTimeoutMs = 90_000, busyRetries = 2)
+        val parser: CloudParser = when (provider) {
+            CloudProvider.GEMINI -> GeminiCloudMealParser({ key }, variant, model ?: GeminiCloudMealParser.DEFAULT_MODEL, readTimeoutMs = 90_000, busyRetries = 2)
+            CloudProvider.CLAUDE -> ClaudeMealParser({ key }, variant, model ?: ClaudeMealParser.DEFAULT_MODEL, readTimeoutMs = 90_000, busyRetries = 2)
+            CloudProvider.OPENAI -> OpenAiMealParser({ key }, variant, model ?: OpenAiMealParser.DEFAULT_MODEL, readTimeoutMs = 90_000, busyRetries = 2)
+        }
         val golden = File(root, "evals/golden.jsonl").readLines().filter { it.isNotBlank() }.map(::JSONObject)
 
         if (subset == "next") {
@@ -63,7 +70,7 @@ class CloudEvalRun {
     }
 
     /** Adds up to [batch] unanswered rows to the model's cumulative run. */
-    private fun next(parser: GeminiCloudMealParser, golden: List<JSONObject>, batch: Int, paceMs: Long) {
+    private fun next(parser: CloudParser, golden: List<JSONObject>, batch: Int, paceMs: Long) {
         val runId = "cloud-${parser.model}-${parser.variant.id}"
         val file = File(root, "evals/runs/$runId/predictions.jsonl").apply { parentFile.mkdirs() }
         val old = if (file.exists()) file.readLines().filter { it.isNotBlank() }.map(::JSONObject) else emptyList()
@@ -98,7 +105,7 @@ class CloudEvalRun {
         println("wrote ${file.relativeTo(root)}")
     }
 
-    private fun call(parser: GeminiCloudMealParser, g: JSONObject, t0: Long): JSONObject {
+    private fun call(parser: CloudParser, g: JSONObject, t0: Long): JSONObject {
         val start = System.currentTimeMillis()
         val result = runBlocking { parser.parse(g.getString("input")) }
         val ms = System.currentTimeMillis() - start
@@ -112,7 +119,7 @@ class CloudEvalRun {
         return row
     }
 
-    private fun meta(runId: String, subset: String, parser: GeminiCloudMealParser, paceMs: Long, rows: Int) = JSONObject()
+    private fun meta(runId: String, subset: String, parser: CloudParser, paceMs: Long, rows: Int) = JSONObject()
         .put("type", "meta").put("mode", subset).put("subset", subset).put("run_id", runId)
         .put("model", parser.model).put("device", "cloud (JVM on Mac)").put("runner", "jvm-cloud-v1")
         .put("pause_ms", paceMs).put("prompt_version", parser.variant.id).put("variant_summary", parser.variant.summary)

@@ -9,7 +9,12 @@ fun interface Http {
     fun send(method: String, url: String, headers: Map<String, String>, body: String?): HttpResponse
 }
 
-data class HttpResponse(val code: Int, val body: String)
+data class HttpResponse(
+    val code: Int,
+    val body: String,
+    /** Lower-case names; the first value of each. Only what callers read (e.g. `retry-after`). */
+    val headers: Map<String, String> = emptyMap(),
+)
 
 /** [Http] over [HttpURLConnection]: no extra dependency, and it runs on the JVM for the evals. */
 class UrlConnectionHttp(private val connectTimeoutMs: Int, private val readTimeoutMs: Int) : Http {
@@ -26,7 +31,9 @@ class UrlConnectionHttp(private val connectTimeoutMs: Int, private val readTimeo
             }
             val code = c.responseCode
             val stream = if (code < 400) c.inputStream else c.errorStream
-            return HttpResponse(code, stream?.bufferedReader()?.use { it.readText() }.orEmpty())
+            val answered = c.headerFields.orEmpty().entries
+                .mapNotNull { (k, v) -> k?.lowercase()?.let { it to v.firstOrNull().orEmpty() } }.toMap()
+            return HttpResponse(code, stream?.bufferedReader()?.use { it.readText() }.orEmpty(), answered)
         } finally {
             c.disconnect()
         }

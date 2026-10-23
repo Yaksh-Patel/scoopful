@@ -67,7 +67,7 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
     val sizes by vm.sizes.collectAsStateWithLifecycle()
     val parser by vm.parser.collectAsStateWithLifecycle()
     val myFoods by vm.myFoods.collectAsStateWithLifecycle()
-    val cloudSaved by vm.cloudSaved.collectAsStateWithLifecycle()
+    val cloudRows by vm.cloudRows.collectAsStateWithLifecycle()
     var editingTarget by remember { mutableStateOf(false) }
     /** The food form: null closed, [FoodForm.food] null for a new food. */
     var foodForm by remember { mutableStateOf<FoodForm?>(null) }
@@ -142,13 +142,13 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
             }
 
             Section("Cloud parsing")
-            CloudCard(vm)
+            CloudSection(vm)
 
             Section("On-device model")
             Card {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text("Gemini Nano", style = MaterialTheme.typography.bodyLarge)
-                    Text(parserStatus(parser, cloudSaved), style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary)
+                    Text(parserStatus(parser, cloudRows.any { it.saved }), style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary)
                 }
             }
 
@@ -192,44 +192,48 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
 }
 
 /**
- * A free Google AI Studio key, pasted once. With it, meals are read by Gemini in the cloud
- * whenever the phone is online, and by Gemini Nano otherwise.
+ * One row per provider: paste a key, test it, remove it. Meals are shared out between every
+ * provider with a key ([com.yaksh.thali.parse.CloudRotation]); one that hits a limit rests.
  */
 @Composable
-private fun CloudCard(vm: SettingsViewModel) {
-    val saved by vm.cloudSaved.collectAsStateWithLifecycle()
-    val note by vm.cloudNote.collectAsStateWithLifecycle()
-    val checking by vm.checking.collectAsStateWithLifecycle()
-    var pasted by remember { mutableStateOf("") }
-    var confirmRemove by remember { mutableStateOf(false) }
-    val focus = LocalFocusManager.current
-    // The keyboard goes, so the result line under the field is in view.
-    val submit = { if (pasted.isNotBlank()) { focus.clearFocus(); vm.saveKey(pasted); pasted = "" } }
-
+private fun CloudSection(vm: SettingsViewModel) {
+    val rows by vm.cloudRows.collectAsStateWithLifecycle()
     Text(
-        "With a free Gemini API key, meals are read in the cloud whenever you're online, and on this phone " +
-            "otherwise. Only what you type or say about a meal is sent, nothing else from your log. On the free " +
-            "tier Google may use it to improve its products, and people at Google may read it.",
+        "Paste keys for any of these. Meals take turns between the ones with a key, so no single limit runs out; " +
+            "one that's busy or out of credit sits out for a while. Without any, or offline, meals are read on this phone. " +
+            "Only what you type or say about a meal is sent, nothing else from your log.",
         style = MaterialTheme.typography.bodySmall,
         color = Thali.textSecondary,
         modifier = Modifier.padding(bottom = 10.dp),
     )
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        rows.forEach { row -> CloudRowCard(row, vm) }
+    }
+}
+
+@Composable
+private fun CloudRowCard(row: SettingsViewModel.CloudRow, vm: SettingsViewModel) {
+    var pasted by remember { mutableStateOf("") }
+    var confirmRemove by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    val p = row.provider
+    // The keyboard goes, so the result line under the field is in view.
+    val submit = { if (pasted.isNotBlank()) { focus.clearFocus(); vm.saveKey(p, pasted); pasted = "" } }
     Card {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            if (saved) {
-                Text("Key saved", style = MaterialTheme.typography.bodyLarge)
-                Text(vm.cloudModel, style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary)
-            } else {
-                Text("No key", style = MaterialTheme.typography.bodyLarge)
+            Text(p.label, style = MaterialTheme.typography.bodyLarge)
+            Text(cloudStatus(row), style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary)
+            if (!row.saved) {
                 Text(
-                    "Get one at aistudio.google.com/apikey, then paste it here.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    "${p.terms} Get a key at ${p.keyWhere}.",
+                    style = MaterialTheme.typography.bodySmall,
                     color = Thali.textSecondary,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
                 OutlinedTextField(
                     value = pasted,
                     onValueChange = { pasted = it.trim() },
-                    label = { Text("API key") },
+                    label = { Text("${p.label} API key") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
@@ -238,21 +242,17 @@ private fun CloudCard(vm: SettingsViewModel) {
                 )
             }
             when {
-                checking -> Note("Checking with Google…")
-                note != null -> Note(note!!)
+                row.checking -> Note("Checking with ${p.company}…")
+                row.note != null -> Note(row.note)
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (saved) {
+                if (row.saved) {
                     TextButton(onClick = { confirmRemove = true }) { Text("Remove", color = Thali.textSecondary) }
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = vm::testKey, enabled = !checking) { Text("Test") }
+                    TextButton(onClick = { vm.testKey(p) }, enabled = !row.checking) { Text("Test") }
                 } else {
                     Spacer(Modifier.weight(1f))
-                    Button(
-                        onClick = submit,
-                        enabled = pasted.isNotBlank() && !checking,
-                        colors = Thali.buttonColors(),
-                    ) { Text("Check and save") }
+                    Button(onClick = submit, enabled = pasted.isNotBlank() && !row.checking, colors = Thali.buttonColors()) { Text("Check and save") }
                 }
             }
         }
@@ -260,12 +260,20 @@ private fun CloudCard(vm: SettingsViewModel) {
     if (confirmRemove) {
         AlertDialog(
             onDismissRequest = { confirmRemove = false },
-            title = { Text("Remove the key?") },
-            text = { Text("Meals will be read on this phone only. You can paste a key again any time.") },
-            confirmButton = { TextButton(onClick = { confirmRemove = false; vm.removeKey() }) { Text("Remove") } },
+            title = { Text("Remove the ${p.label} key?") },
+            text = { Text("Meals will take turns between the other keys, or be read on this phone. You can paste it again any time.") },
+            confirmButton = { TextButton(onClick = { confirmRemove = false; vm.removeKey(p) }) { Text("Remove") } },
             dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancel") } },
         )
     }
+}
+
+/** "No key", "gpt-6-luna · in turn", "gemini-3.6-flash · resting until 3:40 pm (limit reached)". */
+private fun cloudStatus(row: SettingsViewModel.CloudRow): String {
+    if (!row.saved) return "No key · ${row.model}"
+    val rest = row.rest ?: return "${row.model} · taking turns" + if (row.lastUsed) " · read your last meal" else ""
+    val at = java.time.Instant.ofEpochMilli(rest.untilMs).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
+    return "${row.model} · sitting out until ${at.format(java.time.format.DateTimeFormatter.ofPattern("h:mm a"))} (${rest.why})"
 }
 
 @Composable

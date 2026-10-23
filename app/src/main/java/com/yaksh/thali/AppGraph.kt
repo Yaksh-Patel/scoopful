@@ -10,7 +10,12 @@ import com.yaksh.thali.log.MealLog
 import com.yaksh.thali.online.OnlineFoods
 import com.yaksh.thali.online.OpenFoodFacts
 import com.yaksh.thali.parse.FallbackMealParser
+import com.yaksh.thali.parse.ClaudeMealParser
+import com.yaksh.thali.parse.CloudParser
+import com.yaksh.thali.parse.CloudProvider
+import com.yaksh.thali.parse.CloudRotation
 import com.yaksh.thali.parse.GeminiCloudMealParser
+import com.yaksh.thali.parse.OpenAiMealParser
 import com.yaksh.thali.parse.GeminiNanoMealParser
 import com.yaksh.thali.parse.MealParser
 import com.yaksh.thali.parse.ParserAvailability
@@ -33,14 +38,30 @@ class AppGraph private constructor(context: Context) {
     private val nano = GeminiNanoMealParser()
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
 
-    /** The user's Gemini API key (Settings → Cloud parsing), encrypted. */
-    val cloudKey = CloudKey(context).also { k -> scope.launch { k.load() } }
-    val cloud = GeminiCloudMealParser(key = cloudKey::get)
+    /** The user's API keys (Settings → Cloud parsing), one per provider, encrypted. */
+    val cloudKeys: Map<CloudProvider, CloudKey> =
+        CloudProvider.entries.associateWith { p -> CloudKey(context, p.prefKey).also { k -> scope.launch { k.load() } } }
+    val clouds: Map<CloudProvider, CloudParser> = listOf(
+        GeminiCloudMealParser(key = { cloudKeys.getValue(CloudProvider.GEMINI).get() }),
+        ClaudeMealParser(key = { cloudKeys.getValue(CloudProvider.CLAUDE).get() }),
+        OpenAiMealParser(key = { cloudKeys.getValue(CloudProvider.OPENAI).get() }),
+    ).associateBy { it.provider }
+
+    /** Meals shared out between every provider with a key; see [CloudRotation]. */
+    val rotation = CloudRotation(
+        parsers = clouds.values.toList(),
+        hasKey = { cloudKeys.getValue(it).get() != null },
+        report = { Log.d("Thali", "cloud: $it") },
+    )
+
+    /** Whether any provider has a key saved. */
+    val anyCloudKey: StateFlow<Boolean> = combine(cloudKeys.values.map { it.saved }) { saved -> saved.any { it } }
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     /** Cloud when a key is saved and online, Nano otherwise; see [FallbackMealParser]. */
     val parser: MealParser = FallbackMealParser(
-        cloud = cloud,
-        cloudReady = { cloudKey.get() != null },
+        cloud = rotation,
+        cloudReady = rotation::ready,
         online = ::online,
         nano = nano,
         nanoReady = { nanoAvailability.value == ParserAvailability.Ready },
@@ -71,7 +92,7 @@ class AppGraph private constructor(context: Context) {
      * Whether typing should try to parse at all: a saved key counts as ready, since the cloud
      * may answer. If neither can when it comes to it, the Today screen searches instead.
      */
-    val parserAvailability: StateFlow<ParserAvailability?> = combine(nanoAvailability, cloudKey.saved) { n, key ->
+    val parserAvailability: StateFlow<ParserAvailability?> = combine(nanoAvailability, anyCloudKey) { n, key ->
         if (key) ParserAvailability.Ready else n
     }.stateIn(scope, SharingStarted.Eagerly, null)
 

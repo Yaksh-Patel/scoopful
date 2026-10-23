@@ -16,12 +16,12 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * The user's Gemini API key, encrypted with an AES-GCM key that lives in the Android Keystore
+ * One provider's API key ([com.yaksh.thali.parse.CloudProvider.prefKey]), encrypted with an AES-GCM key that lives in the Android Keystore
  * (never leaves it). The prefs file is excluded from backups (res/xml); a restored copy couldn't
  * be decrypted anyway, since Keystore keys aren't backed up, and is then treated as no key.
  * Never logged.
  */
-class CloudKey(context: Context) {
+class CloudKey(context: Context, private val prefName: String) {
     private val prefs by lazy { context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
 
     private val _saved = MutableStateFlow(false)
@@ -32,30 +32,30 @@ class CloudKey(context: Context) {
 
     suspend fun load() = withContext(Dispatchers.IO) {
         plain = runCatching { decrypt() }.getOrNull()
-        if (plain == null && prefs.contains(BLOB)) prefs.edit().remove(BLOB).apply()  // undecryptable
+        if (plain == null && prefs.contains(prefName)) prefs.edit().remove(prefName).apply()  // undecryptable
         _saved.value = plain != null
     }
 
-    /** The key, for [com.yaksh.thali.parse.GeminiCloudMealParser]. Null until loaded or saved. */
+    /** The key, for that provider's parser. Null until loaded or saved. */
     fun get(): String? = plain
 
     suspend fun save(key: String) = withContext(Dispatchers.IO) {
         val k = key.trim()
         val cipher = Cipher.getInstance(TRANSFORM).apply { init(Cipher.ENCRYPT_MODE, secret()) }
         val blob = cipher.iv + cipher.doFinal(k.toByteArray())
-        prefs.edit().putString(BLOB, Base64.encodeToString(blob, Base64.NO_WRAP)).apply()
+        prefs.edit().putString(prefName, Base64.encodeToString(blob, Base64.NO_WRAP)).apply()
         plain = k
         _saved.value = true
     }
 
     suspend fun remove() = withContext(Dispatchers.IO) {
-        prefs.edit().remove(BLOB).apply()
+        prefs.edit().remove(prefName).apply()
         plain = null
         _saved.value = false
     }
 
     private fun decrypt(): String? {
-        val blob = prefs.getString(BLOB, null)?.let { Base64.decode(it, Base64.NO_WRAP) } ?: return null
+        val blob = prefs.getString(prefName, null)?.let { Base64.decode(it, Base64.NO_WRAP) } ?: return null
         val cipher = Cipher.getInstance(TRANSFORM)
         cipher.init(Cipher.DECRYPT_MODE, secret(create = false) ?: return null, GCMParameterSpec(128, blob, 0, IV_BYTES))
         return String(cipher.doFinal(blob, IV_BYTES, blob.size - IV_BYTES))
@@ -78,8 +78,8 @@ class CloudKey(context: Context) {
 
     companion object {
         /** Named in res/xml/backup_rules.xml and data_extraction_rules.xml: keep in step. */
+        /** One file for every provider's key. */
         const val PREFS = "cloud"
-        private const val BLOB = "gemini_key"
         private const val ALIAS = "thali_cloud_key"
         private const val TRANSFORM = "AES/GCM/NoPadding"
         private const val IV_BYTES = 12

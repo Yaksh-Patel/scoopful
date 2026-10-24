@@ -10,7 +10,7 @@ Natural-language diet tracker for **Pixel 9 only**. You type or say
 **The LLM is a translator, not a knowledge base.**
 
 ```
-NL input → a cloud LLM (Gemini / Claude / ChatGPT in turn) or Nano parses to items → SQLite lookup → arithmetic → display
+NL input → a cloud LLM (Gemini / Groq, Claude / ChatGPT if on, in turn) or Nano parses to items → SQLite lookup → arithmetic → display
 ```
 
 The model **never** supplies a nutrition number. It only converts language to fields and back.
@@ -23,12 +23,13 @@ If you ever find yourself asking the model for a calorie count, the design has g
   Structured output via `@Generable` / `@param:Guide` on Kotlin data classes.
 - Prompt/schema/model-setting combinations are **variants** (`parse/NanoVariants.kt`). Never
   change one in place: add a new id, compare it in Thali Eval (debug only, no icon: `adb shell am start -n com.yaksh.thali/.eval.EvalActivity`), then switch `DEFAULT`.
-- **Cloud parsers** (`parse/CloudParser.kt`): Gemini, Claude (`claude-opus-5-5`), OpenAI (`gpt-6-luna`), plain
-  HTTPS via `net/Http`, one prompt (`CloudVariants`) and `MealRules` for all. `CloudRotation` gives each
-  meal to the next provider with a key; one that's limited/out of credit/refusing its key rests
-  (Yaksh, 2026-10-23: "rotate so it never hits the limit"). `FallbackMealParser`: rotation when online,
-  else Nano. Keys encrypted per provider (`CloudKey`); on the Mac `~/.thali/<provider>-key`.
-  Gemini free tier: 20 calls/day/model. Claude and OpenAI are paid per call.
+- **Cloud parsers** (`parse/CloudParser.kt`): Gemini, Groq (`openai/gpt-oss-120b`), Claude (`claude-opus-5-5`),
+  OpenAI (`gpt-6-luna`), plain HTTPS via `net/Http`, one prompt (`CloudVariants`) and `MealRules` for all.
+  A key is per `CloudProvider`; a rotation seat is a `CloudModel` (3 Gemini models on one key, each its own
+  20/day). `CloudRotation` gives each meal to the next usable seat; one that's limited/out of credit/refusing
+  its key rests (Yaksh, 2026-10-23: "rotate so it never hits the limit"). Free seats start on, paid (Claude,
+  ChatGPT) start **off** (Yaksh, 2026-10-24). `FallbackMealParser`: rotation when online, else Nano. Keys
+  encrypted per provider (`CloudKey`); on the Mac `~/.thali/<provider>-key`. Groq free: 1,000 req/day but 200k tokens/day ≈ 150 meals, 8k tokens/min.
 - **No bundled model.** APK size is not a constraint for UI (Yaksh, 2026-10-23): fonts, the full
   icon set and animation are fine.
 - **SQLite** for the food database (INDB) and the user's log.
@@ -96,6 +97,7 @@ If you ever find yourself asking the model for a calorie count, the design has g
   `build_db.py`; it fails on any undecided implausible row) and bump `FoodDatabase.VERSION`.
 - `./eval selftest` — the scorer's own tests. `./eval` scores a device run. `./eval cloud next`
   adds 20 rows to the cloud run (spends the day's free quota): **only when Yaksh asks.**
+  Groq: ~150 meals/day (200k tokens/day), so `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=79 ./eval cloud next`.
 - UI look: AVD `Pixel_9` on this Mac (no Gemini Nano there). Seed it with `tools/seed_emulator.py`
   (usage in its header). Yaksh checks on the phone rarely: verify on the AVD, don't ask for installs.
 

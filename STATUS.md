@@ -1,11 +1,11 @@
 # Status — Plan 2
 
-**Current chunk:** 20 — Free providers (PLAN.md). Chunks 18–19 done.
-**Needs from Yaksh (for chunk 20):** a free Groq key (console.groq.com), optionally Mistral. Save them
-as `~/.thali/groq-key` / `~/.thali/mistral-key` (never in this folder) for the evals.
+**Current chunk:** 21 — Today, faster to use (PLAN.md). Chunks 18–20 done.
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` (Gemini free tier: 20 calls/day/model).
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
-**Waiting on Yaksh:** phone test of `thali-chunk17-debug.apk`; `evals/data-review.md` (not blocking).
+Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
+(~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.
+**Waiting on Yaksh:** phone test of `thali-chunk20-debug.apk` (supersedes chunk 17's); `evals/data-review.md` (not blocking).
 **Push pending:** `gh` is logged in to the *work* account; he makes a **private** personal repo
 (INDB licence), then `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
 **Phone-only, still unseen:** Nano parsing, real latency, IME on a real keyboard, a real barcode scan.
@@ -64,6 +64,27 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 
 ## Log
+
+### 2026-10-24 — chunk 20 DONE: Groq + three Gemini models; paid off by default
+- Yaksh's changes: **no Mistral** (its API needs a paid plan now), Groq + 3 Gemini models, Claude and
+  ChatGPT kept but **off unless switched on**.
+- `CloudModel` = a rotation seat (provider + model id + label); `CloudProvider` = who holds the key.
+  Gemini 3.6 Flash, 3.5 Flash-Lite, 3.1 Flash-Lite share one key, each its own 20/day; Groq
+  `openai/gpt-oss-120b`. Rests, switches, counts and "answered by" are per seat; a refused key rests
+  every seat on it. The turn now counts usable seats only (equal shares when some are off).
+- `Settings`: `model_choices` (flipped switches); unflipped = on if free, **off if paid**. Chunk 19's
+  `models_off` is read once and carried over.
+- `GroqMealParser` (Chat Completions, strict json_schema with bounds, reasoning low). Groq limits
+  (headers + rate-limit page): 1,000 req/day but **200k tokens/day ≈ 150 meals**, 8k tokens/min.
+  Groq's firewall blocks Python's User-Agent (1010), not Java's/Android's.
+- Latency on 2026-10-24 (app's request): Groq ~0.9 s (p95 1.8 s); gemini-3.6-flash **7–9 s** (was ~2 s
+  on 10-22); 3.5/3.1-flash-lite ~5 s. Not added: 3.5-flash 8–12 s, 3.7-flash (no minimal thinking,
+  timed out at low), 2.5-* (closed to new keys). None under the plan's 4 s; Yaksh asked for three.
+- Eval: Groq fresh 87.5% (35/40), dev 94.9%, 0 bad outputs, 0 false logs; first 56 rows of a full run 94.6%.
+- AVD (dark + light): Models page = card per provider, a switch row per model; Groq key saved through the
+  app; 4 meals → 3.6 Flash, 3.5 Flash-Lite, 3.1 Flash-Lite timed out → Groq answered, 3.6 Flash.
+  Home row "Gemini ×3 · Groq · free first". Claude/ChatGPT switches off.
+- JVM 173 (+11: Groq on recorded responses, seats, key-refused rest, paid-off defaults, migration).
 
 ### 2026-10-24 — chunk 19 DONE: Settings as pages + per-model switches
 - **Settings home** = three cards of rows (icon, title, a summary of the current state, chevron):

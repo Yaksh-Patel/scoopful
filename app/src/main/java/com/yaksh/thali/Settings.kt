@@ -6,7 +6,7 @@ import android.os.Build
 import com.yaksh.thali.food.Portions
 import com.yaksh.thali.log.Days
 import com.yaksh.thali.log.TargetHistory
-import com.yaksh.thali.parse.CloudProvider
+import com.yaksh.thali.parse.CloudModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,16 +45,21 @@ class Settings(context: Context) {
     private val _theme = MutableStateFlow(ThemeChoice.SYSTEM)
     val theme: StateFlow<ThemeChoice> = _theme.asStateFlow()
 
-    /** Cloud models switched out of the rotation; their keys stay saved. */
-    private val _modelsOff = MutableStateFlow<Set<CloudProvider>>(emptySet())
-    val modelsOff: StateFlow<Set<CloudProvider>> = _modelsOff.asStateFlow()
+    /**
+     * The "Use in rotation" switches the user has flipped. A model never flipped is on if it's free
+     * and **off if it's paid** (Yaksh, 2026-10-24): a paid model is never spent on without a tap.
+     */
+    @Volatile private var modelChoices = emptyMap<CloudModel, Boolean>()
+    private val _modelsOn = MutableStateFlow(modelsOn(emptyMap()))
+    /** Cloud models in the rotation (when their provider has a key); the rest keep their keys. */
+    val modelsOn: StateFlow<Set<CloudModel>> = _modelsOn.asStateFlow()
 
     private val _rotation = MutableStateFlow(RotationMode.FREE_FIRST)
     val rotation: StateFlow<RotationMode> = _rotation.asStateFlow()
 
     /** Meals each model read on the current log day (04:00 to 04:00). */
-    private val _usesToday = MutableStateFlow<Map<CloudProvider, Int>>(emptyMap())
-    val usesToday: StateFlow<Map<CloudProvider, Int>> = _usesToday.asStateFlow()
+    private val _usesToday = MutableStateFlow<Map<CloudModel, Int>>(emptyMap())
+    val usesToday: StateFlow<Map<CloudModel, Int>> = _usesToday.asStateFlow()
     @Volatile private var usesDay: LocalDate? = null
 
     suspend fun load() = withContext(Dispatchers.IO) {
@@ -69,8 +74,10 @@ class Settings(context: Context) {
         _sizes.value = Portions.HOUSEHOLD_ML + Portions.HOUSEHOLD_CONTAINERS.mapNotNull { u ->
             prefs.getFloat(SIZE + u, 0f).takeIf { it > 0 }?.let { u to it.toDouble() }
         }
-        _modelsOff.value = prefs.getStringSet(MODELS_OFF, emptySet()).orEmpty()
-            .mapNotNull { n -> CloudProvider.entries.firstOrNull { it.name == n } }.toSet()
+        modelChoices = prefs.getString(MODEL_CHOICES, null)?.let(::decodeChoices)
+            // Before 2026-10-24 only "off" was stored, and an unflipped paid model counted as on.
+            ?: decodeChoices(prefs.getStringSet(MODELS_OFF, emptySet()).orEmpty().joinToString(",") { "$it=0" })
+        _modelsOn.value = modelsOn(modelChoices)
         _rotation.value = prefs.getString(ROTATION, null)?.let { n -> RotationMode.entries.firstOrNull { it.name == n } }
             ?: RotationMode.FREE_FIRST
         val day = prefs.getString(USES_DAY, null)?.let(LocalDate::parse)
@@ -80,9 +87,10 @@ class Settings(context: Context) {
         }
     }
 
-    suspend fun setModelOn(p: CloudProvider, on: Boolean) {
-        _modelsOff.update { if (on) it - p else it + p }
-        withContext(Dispatchers.IO) { prefs.edit().putStringSet(MODELS_OFF, _modelsOff.value.map { it.name }.toSet()).apply() }
+    suspend fun setModelOn(m: CloudModel, on: Boolean) {
+        val choices = synchronized(this) { (modelChoices + (m to on)).also { modelChoices = it } }
+        _modelsOn.value = modelsOn(choices)
+        withContext(Dispatchers.IO) { prefs.edit().putString(MODEL_CHOICES, encodeChoices(choices)).apply() }
     }
 
     suspend fun setRotation(mode: RotationMode) {
@@ -91,7 +99,7 @@ class Settings(context: Context) {
     }
 
     /** One more meal read by [p] today. Any thread; the write is asynchronous. */
-    fun countUse(p: CloudProvider) {
+    fun countUse(p: CloudModel) {
         val today = Days.logDay(LocalDateTime.now())
         synchronized(this) {
             if (usesDay != today) { usesDay = today; _usesToday.value = emptyMap() }
@@ -154,17 +162,27 @@ class Settings(context: Context) {
         private const val TARGET_HISTORY = "target_history"
         private val SINCE_ALWAYS: LocalDate = LocalDate.of(1970, 1, 1)
         private const val THEME = "theme"
+        /** Read once to carry chunk 19's switches over; [MODEL_CHOICES] replaces it. */
         private const val MODELS_OFF = "models_off"
+        private const val MODEL_CHOICES = "model_choices"
         private const val ROTATION = "rotation"
         private const val USES_DAY = "uses_day"
         private const val USES = "uses"
 
-        /** "GEMINI=3,CLAUDE=1" ↔ counts; unknown names (a provider removed later) are dropped. */
-        internal fun encodeUses(m: Map<CloudProvider, Int>) = m.entries.joinToString(",") { "${it.key.name}=${it.value}" }
-        internal fun decodeUses(s: String?): Map<CloudProvider, Int> = s.orEmpty().split(',').mapNotNull { part ->
+        /** "GEMINI=3,CLAUDE=1" ↔ counts; unknown names (a model removed later) are dropped. */
+        internal fun encodeUses(m: Map<CloudModel, Int>) = m.entries.joinToString(",") { "${it.key.name}=${it.value}" }
+        internal fun decodeUses(s: String?): Map<CloudModel, Int> = s.orEmpty().split(',').mapNotNull { part ->
             val (name, n) = part.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
-            val p = CloudProvider.entries.firstOrNull { it.name == name } ?: return@mapNotNull null
-            n.toIntOrNull()?.let { p to it }
+            val m = CloudModel.entries.firstOrNull { it.name == name } ?: return@mapNotNull null
+            n.toIntOrNull()?.let { m to it }
         }.toMap()
+
+        /** "GEMINI=0,CLAUDE=1": the switches flipped, same encoding as the counts. */
+        internal fun encodeChoices(m: Map<CloudModel, Boolean>) = encodeUses(m.mapValues { if (it.value) 1 else 0 })
+        internal fun decodeChoices(s: String): Map<CloudModel, Boolean> = decodeUses(s).mapValues { it.value != 0 }
+
+        /** Flipped switches win; an unflipped model is on only if it's free. */
+        internal fun modelsOn(choices: Map<CloudModel, Boolean>): Set<CloudModel> =
+            CloudModel.entries.filter { choices[it] ?: it.free }.toSet()
     }
 }

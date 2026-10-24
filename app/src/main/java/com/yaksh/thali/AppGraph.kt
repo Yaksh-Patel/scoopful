@@ -12,7 +12,9 @@ import com.yaksh.thali.online.OpenFoodFacts
 import com.yaksh.thali.parse.FallbackMealParser
 import com.yaksh.thali.parse.ClaudeMealParser
 import com.yaksh.thali.parse.CloudParser
+import com.yaksh.thali.parse.CloudModel
 import com.yaksh.thali.parse.CloudProvider
+import com.yaksh.thali.parse.GroqMealParser
 import com.yaksh.thali.parse.CloudRotation
 import com.yaksh.thali.parse.GeminiCloudMealParser
 import com.yaksh.thali.parse.OpenAiMealParser
@@ -38,14 +40,19 @@ class AppGraph private constructor(context: Context) {
     private val nano = GeminiNanoMealParser()
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
 
-    /** The user's API keys (Settings → Cloud parsing), one per provider, encrypted. */
+    /** The user's API keys (Settings → Models), one per provider, encrypted. */
     val cloudKeys: Map<CloudProvider, CloudKey> =
         CloudProvider.entries.associateWith { p -> CloudKey(context, p.prefKey).also { k -> scope.launch { k.load() } } }
-    val clouds: Map<CloudProvider, CloudParser> = listOf(
-        GeminiCloudMealParser(key = { cloudKeys.getValue(CloudProvider.GEMINI).get() }),
-        ClaudeMealParser(key = { cloudKeys.getValue(CloudProvider.CLAUDE).get() }),
-        OpenAiMealParser(key = { cloudKeys.getValue(CloudProvider.OPENAI).get() }),
-    ).associateBy { it.provider }
+    /** One parser per seat in the rotation; the Gemini ones share a key. */
+    val clouds: Map<CloudModel, CloudParser> = CloudModel.entries.associateWith { m ->
+        val key = { cloudKeys.getValue(m.provider).get() }
+        when (m.provider) {
+            CloudProvider.GEMINI -> GeminiCloudMealParser(key = key, model = m.id, slot = m)
+            CloudProvider.GROQ -> GroqMealParser(key = key, model = m.id)
+            CloudProvider.CLAUDE -> ClaudeMealParser(key = key, model = m.id)
+            CloudProvider.OPENAI -> OpenAiMealParser(key = key, model = m.id)
+        }
+    }
 
     /** Meals shared out between every provider with a key; see [CloudRotation]. */
     val settings = Settings(context).also { s -> scope.launch { s.load() } }
@@ -53,7 +60,7 @@ class AppGraph private constructor(context: Context) {
     val rotation = CloudRotation(
         parsers = clouds.values.toList(),
         hasKey = { cloudKeys.getValue(it).get() != null },
-        enabled = { it !in settings.modelsOff.value },
+        enabled = { it in settings.modelsOn.value },
         freeFirst = { settings.rotation.value == RotationMode.FREE_FIRST },
         onAnswered = settings::countUse,
         report = { Log.d("Thali", "cloud: $it") },

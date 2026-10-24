@@ -1,0 +1,43 @@
+{
+  "run_id": "20261024-202234",
+  "prompt_version": "c1-conventions",
+  "model": "openai/gpt-oss-120b",
+  "device": "cloud (JVM on Mac)",
+  "rows": 277,
+  "scored": 56,
+  "blocked": {
+    "not run": 221
+  },
+  "model_errors": 0,
+  "exact_rows": 53,
+  "fuzzy_matches": 0,
+  "item_precision": 0.9893617021276596,
+  "item_recall": 0.9893617021276596,
+  "item_f1": 0.9893617021276596,
+  "quantity": [
+    90,
+    90
+  ],
+  "unit": [
+    88,
+    90
+  ],
+  "basis": [
+    93,
+    93
+  ],
+  "sugar": [
+    0,
+    0
+  ],
+  "false_logs": [
+    0,
+    0
+  ],
+  "latency_p50": 927.5,
+  "latency_p95": 1450,
+  "latency_max": 2455,
+  "drift_first50": null,
+  "drift_last50": null,
+  "subset": "full"
+}

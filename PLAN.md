@@ -50,18 +50,19 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
   page opened and backed out of; a switched-off model is never called.
 
 ### Chunk 20 — Free providers · `sonnet`, prompt checks on `opus`
-- `OpenAiCompatibleParser` (Chat Completions + `response_format: json_schema`, strict where the
-  host supports it) for **Groq** (`openai/gpt-oss-120b`, strict) and **Mistral** (free plan;
-  its terms allow training on free-plan requests: say so before a key is pasted).
+> Changed 2026-10-24 (Yaksh): **no Mistral** (its API now needs a paid plan). Groq plus **three
+> Gemini models**; Claude and ChatGPT kept but **off by default**.
+- `GroqMealParser` (Chat Completions + `response_format: json_schema`, strict) for **Groq**
+  (`openai/gpt-oss-120b`).
 - **Gemini on more models with the one key** (each has its own 20/day): re-measure latency of the
   current Flash/Flash-Lite models first (on 2026-10-22 the cheap ones took 6–95 s); add only those
   under ~4 s. Rotation counts each Gemini model as its own slot, one key.
 - Claude stays `claude-opus-5-5` (claude-api skill default) unless Yaksh picks Haiku 5.5; Claude
   and ChatGPT default **off**. Verify every model id, limit and term at build time, not from memory.
-- Free means the gate can run in full: score Groq and Mistral on the whole golden set
+- Free means the gate can run in full: score Groq on the whole golden set
   (`CLOUD_PROVIDER=groq ./eval cloud full`) against Nano's 82.5% fresh.
-- **Needs from Yaksh:** a free Groq key (console.groq.com) and, if wanted, a Mistral key.
-- **Done when:** both parsers JVM-tested on recorded responses, live on the AVD, eval rows recorded.
+- **Needs from Yaksh:** a free Groq key (console.groq.com). ✅ `~/.thali/groq-key`, 2026-10-24.
+- **Done when:** the parser JVM-tested on recorded responses, live on the AVD, eval rows recorded.
 
 ### Chunk 21 — Today, faster to use · `sonnet`
 - Swipe a logged row: left = delete (with Undo), right = open the item sheet.

@@ -14,7 +14,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.SocketTimeoutException
 
-/** The cloud LLMs a meal can be read by. Each needs the user's own key (Settings → Cloud parsing). */
+/** The companies whose models can read a meal. Each needs the user's own key (Settings → Models). */
 enum class CloudProvider(
     /** What the user calls it. */
     val label: String,
@@ -34,6 +34,11 @@ enum class CloudProvider(
         "Free: 20 meals a day. On the free tier Google may use what's sent to improve its products, and people at Google may read it.",
         free = true,
     ),
+    GROQ(
+        "Groq", "Groq", "groq_key", "gsk_", "console.groq.com/keys",
+        "Free: about 150 meals a day. Groq runs open models and doesn't train on what's sent.",
+        free = true,
+    ),
     CLAUDE(
         "Claude", "Anthropic", "claude_key", "sk-ant-", "the Claude Console → API keys",
         "Paid per use from the credits on your Anthropic account.",
@@ -48,15 +53,41 @@ enum class CloudProvider(
 
     /** True when [key] clearly belongs to another provider. OpenAI's and Anthropic's both start "sk-". */
     fun looksLikeOther(key: String): Boolean = when (this) {
-        GEMINI -> key.startsWith("sk-")
-        CLAUDE -> key.startsWith(GEMINI.keyPrefix) || (key.startsWith("sk-") && !key.startsWith(CLAUDE.keyPrefix))
-        OPENAI -> key.startsWith(GEMINI.keyPrefix) || key.startsWith(CLAUDE.keyPrefix)
+        GEMINI -> key.startsWith("sk-") || key.startsWith(GROQ.keyPrefix)
+        GROQ -> !key.startsWith(GROQ.keyPrefix) && (key.startsWith("sk-") || key.startsWith(GEMINI.keyPrefix))
+        CLAUDE -> key.startsWith(GEMINI.keyPrefix) || key.startsWith(GROQ.keyPrefix) || (key.startsWith("sk-") && !key.startsWith(CLAUDE.keyPrefix))
+        OPENAI -> key.startsWith(GEMINI.keyPrefix) || key.startsWith(GROQ.keyPrefix) || key.startsWith(CLAUDE.keyPrefix)
     }
+
+    val models: List<CloudModel> get() = CloudModel.entries.filter { it.provider == this }
+}
+
+/**
+ * One seat in the rotation: a provider's model. Gemini's free limits are per model (20 calls a day
+ * each), so one Gemini key fills three seats; each has its own switch, rest and daily count.
+ *
+ * The names are stored in prefs (switches, counts): never rename one. Measured 2026-10-24 on the
+ * free tiers with the app's request: Groq ~1 s; gemini-3.6-flash 7–9 s (it was ~2 s on 10-22);
+ * 3.5-flash-lite ~5 s; 3.1-flash-lite ~5 s. Not added: 3.5-flash (8–12 s), 3.7-flash (no minimal
+ * thinking; timed out at low), 2.5-* (closed to new keys).
+ */
+enum class CloudModel(val provider: CloudProvider, val id: String, val label: String) {
+    GEMINI(CloudProvider.GEMINI, GeminiCloudMealParser.DEFAULT_MODEL, "Gemini 3.6 Flash"),
+    GEMINI_35_LITE(CloudProvider.GEMINI, "gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite"),
+    GEMINI_31_LITE(CloudProvider.GEMINI, "gemini-3.1-flash-lite", "Gemini 3.1 Flash-Lite"),
+    GROQ(CloudProvider.GROQ, GroqMealParser.DEFAULT_MODEL, "GPT-OSS 120B on Groq"),
+    CLAUDE(CloudProvider.CLAUDE, ClaudeMealParser.DEFAULT_MODEL, "Claude Opus 5.5"),
+    OPENAI(CloudProvider.OPENAI, OpenAiMealParser.DEFAULT_MODEL, "GPT-6 Luna"),
+    ;
+
+    val free: Boolean get() = provider.free
 }
 
 /** A [MealParser] in the cloud: same prompt, same [MealRules], one provider's API. */
 interface CloudParser : MealParser {
-    val provider: CloudProvider
+    /** Its seat in the rotation. */
+    val slot: CloudModel
+    val provider: CloudProvider get() = slot.provider
     val model: String
     /** The prompt: shared by every provider, so an eval of one variant compares like with like. */
     val variant: CloudVariant
@@ -113,7 +144,7 @@ internal object MealAnswer {
 }
 
 /**
- * The plumbing Claude's and OpenAI's parsers share: one POST, a retry on bad output, the same
+ * The plumbing Claude's, OpenAI's and Groq's parsers share: one POST, a retry on bad output, the same
  * failures. Each subclass only says how to ask and how to read. **Main-safe:** hops to [io].
  * The key goes in a header, never a URL, and is never logged or put in an exception message.
  */

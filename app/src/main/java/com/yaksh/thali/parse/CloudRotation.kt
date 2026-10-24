@@ -6,10 +6,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Shares meals out between every cloud provider with a key (Yaksh, 2026-10-23: "rotate so it
- * never hits the limit"). Each meal goes to the next provider in turn; one that fails moves the
- * meal on to the next, and one that's rate-limited, out of credit or refusing its key **rests**
- * for a while so later meals don't wait on it. Only when every provider fails or rests does
+ * Shares meals out between every cloud model whose provider has a key (Yaksh, 2026-10-23: "rotate
+ * so it never hits the limit"). The turn is a model's ([CloudModel]), not a provider's: one Gemini
+ * key fills several seats, each with its own daily limit. Each meal goes to the next usable model;
+ * one that fails moves the meal on, and one that's rate-limited, out of credit or refusing its key
+ * **rests** for a while so later meals don't wait on it. Only when every model fails or rests does
  * [FallbackMealParser] fall back to Nano.
  *
  * All providers share one prompt and [MealRules], so which one answered changes nothing on screen.
@@ -18,11 +19,11 @@ class CloudRotation(
     private val parsers: List<CloudParser>,
     private val hasKey: (CloudProvider) -> Boolean,
     /** The user's "Use in rotation" switch (Settings → Models). Off: never asked, key kept. */
-    private val enabled: (CloudProvider) -> Boolean = { true },
+    private val enabled: (CloudModel) -> Boolean = { true },
     /** "Free first": paid providers only when every free one is resting or off. */
     private val freeFirst: () -> Boolean = { false },
     /** Called after each answer, for "meals read today". */
-    private val onAnswered: (CloudProvider) -> Unit = {},
+    private val onAnswered: (CloudModel) -> Unit = {},
     private val now: () -> Long = System::currentTimeMillis,
     /** Stop trying more providers after this long: Nano's time comes on top. */
     private val budgetMs: Long = BUDGET_MS,
@@ -34,26 +35,32 @@ class CloudRotation(
 
     private val lock = Any()
     private var turn = 0
-    private val _rests = MutableStateFlow<Map<CloudProvider, Rest>>(emptyMap())
-    /** Providers sitting out, and until when. Settings shows it. */
-    val rests: StateFlow<Map<CloudProvider, Rest>> = _rests.asStateFlow()
-    private val _lastUsed = MutableStateFlow<CloudProvider?>(null)
-    val lastUsed: StateFlow<CloudProvider?> = _lastUsed.asStateFlow()
+    private val _rests = MutableStateFlow<Map<CloudModel, Rest>>(emptyMap())
+    /** Models sitting out, and until when. Settings shows it. */
+    val rests: StateFlow<Map<CloudModel, Rest>> = _rests.asStateFlow()
+    private val _lastUsed = MutableStateFlow<CloudModel?>(null)
+    val lastUsed: StateFlow<CloudModel?> = _lastUsed.asStateFlow()
 
-    /** Whether any provider would be asked right now. */
-    fun ready(): Boolean = parsers.any { usable(it.provider) }
+    /** Whether any model would be asked right now. */
+    fun ready(): Boolean = parsers.any { usable(it.slot) }
 
-    /** Clears a provider's rest: its key was just saved, tested or removed. */
-    fun reset(p: CloudProvider) = synchronized(lock) { _rests.value = _rests.value - p }
+    /** Clears a model's rest: it was just switched on or off. */
+    fun reset(m: CloudModel) = synchronized(lock) { _rests.value = _rests.value - m }
+
+    /** Clears the rests of every model of [p]: its key was just saved, tested or removed. */
+    fun reset(p: CloudProvider) = synchronized(lock) { _rests.value = _rests.value - p.models.toSet() }
 
     /**
-     * Usable providers, starting with the one whose turn it is. Advances the turn. With
-     * [freeFirst], the free ones come first; the sort is stable, so each group keeps its turns.
+     * Usable models, starting with the one whose turn it is. Advances the turn. The turn counts
+     * usable models only, so each gets an equal share however many are off. With [freeFirst],
+     * the free ones come first; the sort is stable, so each group keeps its turns.
      */
     internal fun order(): List<CloudParser> = synchronized(lock) {
-        val start = turn++ % parsers.size
-        val turned = (parsers.drop(start) + parsers.take(start)).filter { usable(it.provider) }
-        if (freeFirst()) turned.sortedBy { !it.provider.free } else turned
+        val usable = parsers.filter { usable(it.slot) }
+        if (usable.isEmpty()) return emptyList()
+        val start = turn++ % usable.size
+        val turned = usable.drop(start) + usable.take(start)
+        if (freeFirst()) turned.sortedBy { !it.slot.free } else turned
     }
 
     override suspend fun parse(input: String): Result<List<ParsedItem>> {
@@ -61,28 +68,31 @@ class CloudRotation(
         var last: Throwable? = null
         for (p in order()) {
             if (last != null && now() - start > budgetMs) break
+            if (!usable(p.slot)) continue  // its key was refused a moment ago, on another of its models
             val r = p.parse(input)
             val e = r.exceptionOrNull()
             if (e == null) {
-                _lastUsed.value = p.provider
-                onAnswered(p.provider)
-                report("${p.provider} answered")
+                _lastUsed.value = p.slot
+                onAnswered(p.slot)
+                report("${p.slot} answered")
                 return r
             }
             if (e is CancellationException) throw e
             // Too long is the input's fault: every provider would refuse it.
             if (e is ParseException.TooLong) return r
-            report("${p.provider} failed: ${e::class.simpleName}")
-            restFor(e)?.let { (ms, why) -> synchronized(lock) { _rests.value = _rests.value + (p.provider to Rest(now() + ms, why)) } }
+            report("${p.slot} failed: ${e::class.simpleName}")
+            // A refused key is the provider's: every model on it would refuse too.
+            val resting = if (e is ParseException.BadKey) p.provider.models else listOf(p.slot)
+            restFor(e)?.let { (ms, why) -> synchronized(lock) { _rests.value = _rests.value + resting.map { it to Rest(now() + ms, why) } } }
             last = e
             if (e is ParseException.Offline) break  // the phone's network, not the provider's
         }
         return Result.failure(last ?: ParseException.Unavailable(IllegalStateException("no cloud provider ready")))
     }
 
-    private fun usable(p: CloudProvider): Boolean {
-        if (!hasKey(p) || !enabled(p)) return false
-        val rest = _rests.value[p] ?: return true
+    private fun usable(m: CloudModel): Boolean {
+        if (!hasKey(m.provider) || !enabled(m)) return false
+        val rest = _rests.value[m] ?: return true
         return now() >= rest.untilMs
     }
 

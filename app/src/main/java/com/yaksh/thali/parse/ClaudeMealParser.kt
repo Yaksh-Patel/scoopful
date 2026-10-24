@@ -25,7 +25,7 @@ class ClaudeMealParser(
     busyRetries: Int = 0,
 ) : JsonCloudParser(key, variant, readTimeoutMs, http, io, busyRetries) {
 
-    override val provider = CloudProvider.CLAUDE
+    override val slot = CloudModel.CLAUDE
     override val endpoint = "$BASE/messages"
     override val modelUrl get() = "$BASE/models/$model"
 

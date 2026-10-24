@@ -6,7 +6,9 @@
 #   ./eval selftest     prove the scorer itself is correct
 #   ./eval cloud [next|dev|full] [model] [variant]
 #                       run a cloud parser on the JVM against its API, then score it.
-#                       CLOUD_PROVIDER=gemini (default) | claude | openai; key at ~/.thali/<provider>-key.
+#                       CLOUD_PROVIDER=gemini (default) | groq | claude | openai; key at ~/.thali/<provider>-key.
+#                       Groq (free): 8k tokens/min and 200k/day = ~150 meals a day, so build its run up
+#                       with next: CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=79 ./eval cloud next
 #                       Claude and OpenAI are paid per call: only when Yaksh asks.
 #                       next (default): the next 20 unanswered rows, added to one run built up over
 #                       days (free tier: 20 calls/day/model). Only when Yaksh asks.
@@ -26,6 +28,7 @@ case "${1:-}" in
     [ -n "${4:-}" ] && args+=(-PcloudVariant="$4")
     [ -n "${CLOUD_PACE_MS:-}" ] && args+=(-PcloudPaceMs="$CLOUD_PACE_MS")
     [ -n "${CLOUD_PROVIDER:-}" ] && args+=(-PcloudProvider="$CLOUD_PROVIDER")
+    [ -n "${CLOUD_BATCH:-}" ] && args+=(-PcloudBatch="$CLOUD_BATCH")
     log=$(mktemp)
     ./gradlew :app:testDebugUnitTest --tests 'com.yaksh.thali.parse.CloudEvalRun' -i "${args[@]}" >"$log" 2>&1 || true
     # Gradle indents test output.

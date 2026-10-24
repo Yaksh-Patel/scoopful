@@ -34,9 +34,9 @@ class GeminiCloudMealParser(
     /** The app takes 0 and falls back to Nano; the eval waits out the rate limit instead. */
     private val busyRetries: Int = 0,
     private val now: () -> Long = System::currentTimeMillis,
+    /** Each Gemini model is its own seat: one key, separate daily limits. */
+    override val slot: CloudModel = CloudModel.GEMINI,
 ) : CloudParser {
-
-    override val provider = CloudProvider.GEMINI
 
     override suspend fun parse(input: String): Result<List<ParsedItem>> = withContext(io) {
         val raw = input.trim()
@@ -181,7 +181,7 @@ class GeminiCloudMealParser(
 
     companion object {
         /**
-         * Chosen 2026-10-22 by measurement on the free tier: ~2 s a call and 17/18 exact on dev
+         * The first Gemini seat ([CloudModel] has the others). Chosen 2026-10-22 by measurement on the free tier: ~2 s a call and 17/18 exact on dev
          * rows. gemini-3.1-flash-lite took 4–95 s and 503'd ("high demand"); 3.5-flash-lite 6–11 s;
          * 3.8-flash timed out. Free tier caps it at 20 calls a day (then Nano). Re-measure before changing.
          */

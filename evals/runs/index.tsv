@@ -8,3 +8,5 @@ run_id	subset	prompt	model	coverage	exact	item_f1	quantity	unit	basis	sugar	fals
 20261015-103618	dev	p5-short	nano-v3	100.0%	92.3%	0.949	100.0%	100.0%	100.0%	100.0%	0.0%	5347	8672
 20261015-111409	full	p6-final	nano-v3	100.0%	90.6%	0.966	98.9%	97.9%	98.5%	100.0%	5.9%	7350	9707
 cloud-gemini-3.6-flash-c1-conventions	full	c1-conventions	gemini-3.6-flash	6.5%	94.4%	1.000	100.0%	96.4%	100.0%	100.0%	-	1804.5	74256
+20261024-202234	full	c1-conventions	openai/gpt-oss-120b	20.2%	94.6%	0.989	100.0%	97.8%	100.0%	-	-	927.5	1450
+cloud-openai_gpt-oss-120b-c1-conventions	full	c1-conventions	openai/gpt-oss-120b	28.5%	91.1%	0.980	97.8%	97.8%	97.9%	100.0%	0.0%	860	1840

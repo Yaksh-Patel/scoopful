@@ -10,7 +10,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /**
- * Not a test: the cloud parser's eval, on the JVM against the real Gemini API. Skipped unless
+ * Not a test: the cloud parser's eval, on the JVM against the real API (Gemini, Groq, Claude, OpenAI). Skipped unless
  * asked for; run through `./eval cloud …`, which then scores the file. The key is read from
  * `~/.thali/gemini-key` (or THALI_GEMINI_KEY_FILE): outside every repo.
  *
@@ -43,6 +43,7 @@ class CloudEvalRun {
         // Long timeout: score accuracy cleanly; the report counts calls over the app's limit.
         val parser: CloudParser = when (provider) {
             CloudProvider.GEMINI -> GeminiCloudMealParser({ key }, variant, model ?: GeminiCloudMealParser.DEFAULT_MODEL, readTimeoutMs = 90_000, busyRetries = 2)
+            CloudProvider.GROQ -> GroqMealParser({ key }, variant, model ?: GroqMealParser.DEFAULT_MODEL, readTimeoutMs = 90_000, busyRetries = 2)
             CloudProvider.CLAUDE -> ClaudeMealParser({ key }, variant, model ?: ClaudeMealParser.DEFAULT_MODEL, readTimeoutMs = 90_000, busyRetries = 2)
             CloudProvider.OPENAI -> OpenAiMealParser({ key }, variant, model ?: OpenAiMealParser.DEFAULT_MODEL, readTimeoutMs = 90_000, busyRetries = 2)
         }
@@ -71,7 +72,7 @@ class CloudEvalRun {
 
     /** Adds up to [batch] unanswered rows to the model's cumulative run. */
     private fun next(parser: CloudParser, golden: List<JSONObject>, batch: Int, paceMs: Long) {
-        val runId = "cloud-${parser.model}-${parser.variant.id}"
+        val runId = "cloud-${parser.model.replace('/', '_')}-${parser.variant.id}"
         val file = File(root, "evals/runs/$runId/predictions.jsonl").apply { parentFile.mkdirs() }
         val old = if (file.exists()) file.readLines().filter { it.isNotBlank() }.map(::JSONObject) else emptyList()
         // Errored rows are dropped and asked again; answered rows are never re-run.

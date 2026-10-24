@@ -9,8 +9,8 @@ import java.io.IOException
 
 class CloudRotationTest {
 
-    private class Fake(override val provider: CloudProvider, var answer: () -> Result<List<ParsedItem>>) : CloudParser {
-        override val model = provider.name.lowercase()
+    private class Fake(override val slot: CloudModel, var answer: () -> Result<List<ParsedItem>>) : CloudParser {
+        override val model = slot.id
         override val variant = CloudVariants.DEFAULT
         var calls = 0
         override suspend fun parse(input: String): Result<List<ParsedItem>> { calls++; return answer() }
@@ -21,13 +21,13 @@ class CloudRotationTest {
     private fun fail(e: Throwable) = { Result.failure<List<ParsedItem>>(e) }
 
     private var clock = 0L
-    private val gemini = Fake(CloudProvider.GEMINI, ok)
-    private val claude = Fake(CloudProvider.CLAUDE, ok)
-    private val openAi = Fake(CloudProvider.OPENAI, ok)
+    private val gemini = Fake(CloudModel.GEMINI, ok)
+    private val claude = Fake(CloudModel.CLAUDE, ok)
+    private val openAi = Fake(CloudModel.OPENAI, ok)
     private var keys = CloudProvider.entries.toSet()
-    private var off = emptySet<CloudProvider>()
+    private var off = emptySet<CloudModel>()
     private var freeFirst = false
-    private val answered = mutableListOf<CloudProvider>()
+    private val answered = mutableListOf<CloudModel>()
     private val rotation = CloudRotation(
         listOf(gemini, claude, openAi), hasKey = { it in keys }, now = { clock },
         enabled = { it !in off }, freeFirst = { freeFirst }, onAnswered = { answered += it },
@@ -38,7 +38,7 @@ class CloudRotationTest {
     @Test fun takesTurns() {
         val used = (1..6).map { parse(); rotation.lastUsed.value }
         assertEquals(
-            listOf(CloudProvider.GEMINI, CloudProvider.CLAUDE, CloudProvider.OPENAI, CloudProvider.GEMINI, CloudProvider.CLAUDE, CloudProvider.OPENAI),
+            listOf(CloudModel.GEMINI, CloudModel.CLAUDE, CloudModel.OPENAI, CloudModel.GEMINI, CloudModel.CLAUDE, CloudModel.OPENAI),
             used,
         )
     }
@@ -56,8 +56,8 @@ class CloudRotationTest {
     @Test fun aLimitedProviderPassesTheMealOnAndRests() {
         gemini.answer = fail(ParseException.Busy(30_000, IOException()))
         assertTrue(parse().isSuccess)  // Gemini's turn, Claude answers it
-        assertEquals(CloudProvider.CLAUDE, rotation.lastUsed.value)
-        assertEquals("busy", rotation.rests.value.getValue(CloudProvider.GEMINI).why)
+        assertEquals(CloudModel.CLAUDE, rotation.lastUsed.value)
+        assertEquals("busy", rotation.rests.value.getValue(CloudModel.GEMINI).why)
         // While it rests, Gemini isn't asked even on its turn.
         repeat(4) { parse() }
         assertEquals(1, gemini.calls)
@@ -93,7 +93,7 @@ class CloudRotationTest {
     @Test fun badOutputMovesOnWithoutResting() {
         gemini.answer = fail(ParseException.BadOutput("x"))
         assertTrue(parse().isSuccess)
-        assertTrue(CloudProvider.GEMINI !in rotation.rests.value)
+        assertTrue(CloudModel.GEMINI !in rotation.rests.value)
     }
 
     @Test fun stopsTryingAfterTheBudget() {
@@ -103,14 +103,14 @@ class CloudRotationTest {
     }
 
     @Test fun aSwitchedOffModelIsNeverAskedAndKeepsItsKey() {
-        off = setOf(CloudProvider.CLAUDE)
+        off = setOf(CloudModel.CLAUDE)
         repeat(6) { parse() }
         assertEquals(0, claude.calls)
         assertEquals(6, gemini.calls + openAi.calls)
         off = emptySet()
         repeat(3) { parse() }
         assertEquals(1, claude.calls)
-        off = CloudProvider.entries.toSet()
+        off = CloudModel.entries.toSet()
         assertFalse(rotation.ready())
     }
 
@@ -121,12 +121,48 @@ class CloudRotationTest {
         assertEquals(0, claude.calls + openAi.calls)
         gemini.answer = fail(ParseException.QuotaExhausted(IOException()))
         repeat(2) { parse() }
-        assertEquals(listOf(CloudProvider.CLAUDE, CloudProvider.OPENAI), answered.takeLast(2))  // paid ones take turns
+        assertEquals(listOf(CloudModel.CLAUDE, CloudModel.OPENAI), answered.takeLast(2))  // paid ones take turns
         assertEquals(5, gemini.calls)  // asked once, then rested
     }
 
     @Test fun answersAreCounted() {
         repeat(3) { parse() }
-        assertEquals(listOf(CloudProvider.GEMINI, CloudProvider.CLAUDE, CloudProvider.OPENAI), answered)
+        assertEquals(listOf(CloudModel.GEMINI, CloudModel.CLAUDE, CloudModel.OPENAI), answered)
+    }
+
+    /** Three Gemini seats on one key, plus Groq: the setup the app ships. */
+    private val seats = listOf(CloudModel.GEMINI, CloudModel.GROQ, CloudModel.GEMINI_35_LITE, CloudModel.GEMINI_31_LITE).associateWith { Fake(it, ok) }
+    private var seatsOff = emptySet<CloudModel>()
+    private val seatRotation = CloudRotation(seats.values.toList(), hasKey = { it in keys }, enabled = { it !in seatsOff }, now = { clock })
+
+    @Test fun eachGeminiModelIsItsOwnSeatOnOneKey() {
+        repeat(8) { runBlocking { seatRotation.parse("2 roti") } }
+        assertEquals(List(4) { 2 }, seats.values.map { it.calls })  // equal turns
+        // One switched off: the others share its turns evenly, none gets a double share.
+        seatsOff = setOf(CloudModel.GEMINI_35_LITE)
+        repeat(6) { runBlocking { seatRotation.parse("2 roti") } }
+        assertEquals(listOf(4, 4, 2, 4), seats.values.map { it.calls })
+        // No Gemini key: only Groq.
+        keys = setOf(CloudProvider.GROQ)
+        repeat(2) { runBlocking { seatRotation.parse("2 roti") } }
+        assertEquals(6, seats.getValue(CloudModel.GROQ).calls)
+    }
+
+    @Test fun oneGeminiModelAtItsLimitLeavesTheOthersOn() {
+        seats.getValue(CloudModel.GEMINI).answer = fail(ParseException.QuotaExhausted(IOException()))
+        runBlocking { seatRotation.parse("2 roti") }
+        assertEquals(setOf(CloudModel.GEMINI), seatRotation.rests.value.keys)
+        assertEquals(CloudModel.GROQ, seatRotation.lastUsed.value)
+    }
+
+    @Test fun aRefusedKeyRestsEveryModelOnIt() {
+        seats.getValue(CloudModel.GEMINI).answer = fail(ParseException.BadKey("refused"))
+        seatsOff = setOf(CloudModel.GROQ)  // so the next seats in line are Gemini's
+        assertTrue(runBlocking { seatRotation.parse("2 roti") }.exceptionOrNull() is ParseException.BadKey)
+        assertEquals(CloudProvider.GEMINI.models.toSet(), seatRotation.rests.value.keys)
+        // The other Gemini seats weren't tried with the same refused key.
+        assertEquals(0, seats.getValue(CloudModel.GEMINI_35_LITE).calls + seats.getValue(CloudModel.GEMINI_31_LITE).calls)
+        seatRotation.reset(CloudProvider.GEMINI)  // a new key saved
+        assertTrue(seatRotation.rests.value.isEmpty())
     }
 }

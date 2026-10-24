@@ -22,7 +22,7 @@ class OpenAiMealParser(
     busyRetries: Int = 0,
 ) : JsonCloudParser(key, variant, readTimeoutMs, http, io, busyRetries) {
 
-    override val provider = CloudProvider.OPENAI
+    override val slot = CloudModel.OPENAI
     override val endpoint = "$BASE/responses"
     override val modelUrl get() = "$BASE/models/$model"
 

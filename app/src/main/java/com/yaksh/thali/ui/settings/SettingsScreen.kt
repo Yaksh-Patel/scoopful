@@ -197,11 +197,13 @@ private fun Home(vm: SettingsViewModel, open: (Page) -> Unit) {
     }
     Spacer(Modifier.padding(top = 14.dp))
     Group {
-        val on = rows.filter { it.saved && it.enabled }
+        // "Gemini ×3 · Groq · free first"
+        val on = rows.filter { it.saved }.mapNotNull { r -> r.models.count { it.enabled }.takeIf { it > 0 }?.let { r.provider to it } }
         Entry(
             Page.MODELS,
             if (on.isEmpty()) "None on · meals are read on this phone"
-            else on.joinToString(" · ") { it.provider.label } + if (on.size > 1) " · ${rotation.label.lowercase()}" else "",
+            else on.joinToString(" · ") { (p, n) -> p.label + if (n > 1) " ×$n" else "" } +
+                if (on.sumOf { it.second } > 1) " · ${rotation.label.lowercase()}" else "",
             open,
             last = true,
         )
@@ -289,8 +291,9 @@ private fun MyFoods(vm: SettingsViewModel, edit: (FoodForm) -> Unit) {
 }
 
 /**
- * Everything about who reads the meals: how they're shared out, then a card per cloud model
- * (free or paid, its key, its switch, how it's doing today), then the on-device model.
+ * Everything about who reads the meals: how they're shared out, then a card per provider (free or
+ * paid, its key, and a row per model with its switch and how it's doing today), then the
+ * on-device model.
  */
 @Composable
 private fun Models(vm: SettingsViewModel) {
@@ -306,7 +309,7 @@ private fun Models(vm: SettingsViewModel) {
     Segmented(RotationMode.entries, rotation, { it.label }, vm::setRotation)
     Hint(
         when (rotation) {
-            RotationMode.FREE_FIRST -> "Free models take turns; a paid one is asked only when every free one is busy, out of its daily limit, or off."
+            RotationMode.FREE_FIRST -> "Free models take turns; a paid one is asked only when every free one is busy, out of its daily limit, or off. Each Gemini model has its own daily limit, so one key gives three."
             RotationMode.TAKE_TURNS -> "Every model that's on takes its turn, paid ones included."
         },
     )
@@ -320,7 +323,7 @@ private fun Models(vm: SettingsViewModel) {
             IconBubble(Icons.Rounded.PhoneAndroid, size = 40.dp)
             Column(Modifier.padding(start = 14.dp)) {
                 Text("Gemini Nano", style = MaterialTheme.typography.bodyLarge)
-                Text(parserStatus(parser, rows.any { it.saved && it.enabled }), style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary)
+                Text(parserStatus(parser, rows.any { r -> r.saved && r.models.any { it.enabled } }), style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary)
             }
         }
     }
@@ -344,26 +347,23 @@ private fun ModelCard(row: SettingsViewModel.CloudRow, vm: SettingsViewModel) {
                         Spacer(Modifier.width(8.dp))
                         if (p.free) Pill("Free") else Pill("Paid", color = Thali.surfaceEdge, textColor = Thali.textSecondary)
                     }
-                    Text(row.model, style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+                    Text(
+                        if (row.saved) "Key saved · ${modelCount(row.models.size)}" else "No key yet · ${modelCount(row.models.size)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Thali.textSecondary,
+                    )
                 }
-                Switch(
-                    checked = row.saved && row.enabled,
-                    onCheckedChange = { vm.setModelOn(p, it) },
-                    enabled = row.saved,
-                    colors = SwitchDefaults.colors(
-                        checkedTrackColor = Thali.accentFill,
-                        checkedThumbColor = Thali.onAccentFill,
-                        checkedBorderColor = Thali.accentFill,
-                    ),
-                )
             }
-            Text(cloudStatus(row), style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary, modifier = Modifier.padding(top = 10.dp))
+            row.models.forEach { m ->
+                HorizontalDivider(Modifier.padding(top = 12.dp), color = Thali.surfaceEdge)
+                ModelSwitch(m, saved = row.saved) { vm.setModelOn(m.model, it) }
+            }
             if (!row.saved) {
                 Text(
                     "${p.terms} Get a key at ${p.keyWhere}.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Thali.textSecondary,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = 12.dp),
                 )
                 OutlinedTextField(
                     value = pasted,
@@ -396,12 +396,41 @@ private fun ModelCard(row: SettingsViewModel.CloudRow, vm: SettingsViewModel) {
         AlertDialog(
             onDismissRequest = { confirmRemove = false },
             title = { Text("Remove the ${p.label} key?") },
-            text = { Text("To stop using it but keep the key, switch it off instead. You can paste a key again any time.") },
+            text = {
+                Text(
+                    (if (row.models.size > 1) "All ${row.models.size} ${p.label} models stop. " else "") +
+                        "To stop using one but keep the key, switch it off instead. You can paste a key again any time.",
+                )
+            },
             confirmButton = { TextButton(onClick = { confirmRemove = false; vm.removeKey(p) }) { Text("Remove") } },
             dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancel") } },
         )
     }
 }
+
+/** One seat in the rotation: its name and id, how it's doing, and its "Use in rotation" switch. */
+@Composable
+private fun ModelSwitch(m: SettingsViewModel.ModelRow, saved: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(m.model.label, style = MaterialTheme.typography.bodyLarge)
+            Text(m.model.id, style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+            if (saved) Text(modelStatus(m), style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary, modifier = Modifier.padding(top = 2.dp))
+        }
+        Switch(
+            checked = saved && m.enabled,
+            onCheckedChange = onChange,
+            enabled = saved,
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = Thali.accentFill,
+                checkedThumbColor = Thali.onAccentFill,
+                checkedBorderColor = Thali.accentFill,
+            ),
+        )
+    }
+}
+
+private fun modelCount(n: Int) = if (n == 1) "1 model" else "$n models"
 
 @Composable
 private fun FoodData() {
@@ -484,9 +513,8 @@ private fun myFoodNote(f: MyFood): String {
     return "${Amounts.kcal(f.per100g.kcal)} kcal per 100 g$serving$from"
 }
 
-/** "No key", "Taking turns · read 3 meals today", "Sitting out until 3:40 pm (busy)", "Off · key kept". */
-private fun cloudStatus(row: SettingsViewModel.CloudRow): String {
-    if (!row.saved) return "No key yet."
+/** "Taking turns · read 3 meals today", "Sitting out until 3:40 pm (busy)", "Off · key kept". */
+private fun modelStatus(row: SettingsViewModel.ModelRow): String {
     val today = if (row.usesToday > 0) " · read ${row.usesToday} ${if (row.usesToday == 1) "meal" else "meals"} today" else ""
     if (!row.enabled) return "Off · key kept$today"
     val rest = row.rest ?: return "Taking turns$today"

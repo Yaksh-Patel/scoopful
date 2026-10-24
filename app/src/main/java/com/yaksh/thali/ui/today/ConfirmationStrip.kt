@@ -86,7 +86,14 @@ interface DraftActions {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ConfirmationStrip(draft: Draft, parsing: Boolean, readBy: String?, actions: DraftActions, modifier: Modifier = Modifier) {
+fun ConfirmationStrip(
+    draft: Draft,
+    parsing: Boolean,
+    readBy: String?,
+    actions: DraftActions,
+    modifier: Modifier = Modifier,
+    saveLabel: String = "Save to log",
+) {
     val shape = RoundedCornerShape(28.dp)
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 10.dp).shadow(16.dp, shape, ambientColor = Color(0x40000000), spotColor = Color(0x405A3A00)),
@@ -133,7 +140,7 @@ fun ConfirmationStrip(draft: Draft, parsing: Boolean, readBy: String?, actions: 
                         contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
                     ) {
                         Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text("  Save to log", style = MaterialTheme.typography.labelLarge)
+                        Text("  $saveLabel", style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }

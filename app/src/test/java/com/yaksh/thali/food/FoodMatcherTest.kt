@@ -45,6 +45,25 @@ class FoodMatcherTest {
     }
 
     @Test
+    fun `a tadka is a tempering, not the one dal named for it`() {
+        // Before: "dal tadka" asked with only sabut moong, preselected (chunk 14, seen on the AVD).
+        val dals = FoodMatcher(
+            listOf(
+                FoodNames("MOONG", "Washed moong dal (Dhuli moong ki dal)", listOf("Washed moong dal", "Dhuli moong ki dal")),
+                FoodNames("MIXD", "Mixed dal", emptyList()),
+                FoodNames("SABUT", "Green gram whole with baghar (Sabut moong dal with tadka)",
+                    listOf("Green gram whole with baghar", "Sabut moong dal with tadka")),
+            )
+        )
+        val asked = asks(dals.match("dal tadka"))
+        assertEquals(listOf("MIXD", "SABUT", "MOONG"), asked)
+        assertEquals(asked, asks(dals.match("tadka dal")))
+        assertEquals(asked, asks(dals.match("daal tarka")))
+        // A name that says which dal still matches it.
+        assertEquals("SABUT", code(dals.match("sabut moong dal with tadka")))
+    }
+
+    @Test
     fun `a typo is suggested, never confident`() {
         assertEquals("CHK", asks(matcher.match("chiken curry")).first())
         // "kheer" is one edit from "kheera" (cucumber): must not become a confident cucumber.

@@ -88,6 +88,13 @@ class FoodMatcherGoldenTest {
         assertTrue("ok on golden+model: $ok/${tuned.size} $see", ok >= MIN_OK)
     }
 
+    @Test
+    fun `dal tadka asks like dal, mixed dal preselected, sabut moong offered next`() {
+        val asked = (matcher.match("dal tadka") as MatchResult.Ambiguous).candidates.map { it.code }
+        // Mixed dal is also the dal in the dal chawal composite (tools/composites.csv).
+        assertTrue(asked.toString(), asked.take(2) == listOf("ASC155", "BFP178") && asked.size > 2)
+    }
+
     private fun describe(r: MatchResult) = when (r) {
         is MatchResult.Matched -> "matched ${r.food.code} ${r.food.name} (${r.via})"
         is MatchResult.Ambiguous -> "ask: " + r.candidates.take(5).joinToString(" | ") { "${it.code} ${it.name}" }

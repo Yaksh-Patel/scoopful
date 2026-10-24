@@ -17,29 +17,31 @@ import com.yaksh.thali.log.Draft
 import com.yaksh.thali.log.DraftItem
 import com.yaksh.thali.log.LogEntry
 import com.yaksh.thali.log.Meal
-import com.yaksh.thali.log.MealLog
+import com.yaksh.thali.log.MealCopy
 import com.yaksh.thali.log.RecentFood
 import com.yaksh.thali.log.Recents
+import com.yaksh.thali.log.Repeats
 import com.yaksh.thali.online.BarcodeLookup
 import com.yaksh.thali.online.OnlineSearch
 import com.yaksh.thali.parse.MealParser
 import com.yaksh.thali.parse.ParseException
 import com.yaksh.thali.parse.ParsedItem
 import com.yaksh.thali.parse.ParserAvailability
+import com.yaksh.thali.parse.TextRules
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -47,9 +49,14 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.temporal.WeekFields
+import java.util.Locale
 
 data class TodayUi(
+    /** The day on screen: today, or one swiped or picked to. */
     val day: LocalDate = Days.logDay(LocalDateTime.now()),
+    /** The log day now; rolls over at 04:00 ([TodayViewModel.onResume]). */
+    val today: LocalDate = Days.logDay(LocalDateTime.now()),
     val input: String = "",
     val parsing: Boolean = false,
     /** Who read the latest sentence ("Claude", "Gemini Nano, on this phone"); null before any. */
@@ -63,7 +70,16 @@ data class TodayUi(
     /** The user's katori/bowl/glass/cup, ml. */
     val sizes: Map<String, Double> = Portions.HOUSEHOLD_ML,
     val sheet: Sheet? = null,
-)
+    /** One-tap chips: the user's usual foods for the meal it is now ([Recents.usuals]). */
+    val usuals: List<RecentFood> = emptyList(),
+    /** "Same as yesterday's lunch", when there's one to offer ([Repeats.mealCopy]). */
+    val mealCopy: MealCopy? = null,
+    /** The week strip: [day]'s week, and which of its days have anything logged. */
+    val week: List<LocalDate> = emptyList(),
+    val loggedInWeek: Set<LocalDate> = emptySet(),
+) {
+    val isToday get() = day == today
+}
 
 /** The item sheet (UI-PLAN screen 4), open on a chip or on a saved entry. Edits apply live. */
 sealed interface Sheet {
@@ -90,16 +106,15 @@ sealed interface TodayEvent {
 
 /**
  * One day's log, editable: type or say a meal → parse ([MealParser]) → match ([FoodDatabase]) →
- * confirmation chips ([Draft]) → save ([MealLog]). The model only ever produces [ParsedItem]s;
- * numbers come from the food database via [DraftItem.estimate].
+ * confirmation chips ([Draft]) → save ([com.yaksh.thali.log.MealLog]). The model only ever produces
+ * [ParsedItem]s; numbers come from the food database via [DraftItem.estimate].
  *
- * No [pastDay]: the Today tab, which rolls over at 04:00. Otherwise a past day opened from the
- * calendar (later ones via [show]); things logged there land on that day.
+ * No [pastDay]: the Today tab, on today. Otherwise a past day opened from the calendar ([open]).
+ * Either swipes to other days ([swipeTo]); things logged on a past day land on that day. Today
+ * rolls over at 04:00, and a screen on today moves with it.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidViewModel(app) {
-
-    private val followsToday = pastDay == null
 
     private val graph = AppGraph.get(app)
     private val parser: MealParser = graph.parser
@@ -112,8 +127,17 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
     val ui: StateFlow<TodayUi> = _ui.asStateFlow()
 
     private val day = MutableStateFlow(_ui.value.day)
-    val entries: StateFlow<List<LogEntry>> = day.flatMapLatest { log.day(it) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    private val today = MutableStateFlow(_ui.value.today)
+    private val firstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
+
+    /** The meal it is now, for the chips: read on every resume, so morning's chai gives way to lunch. */
+    private val mealNow = MutableStateFlow(Days.meal(LocalDateTime.now().toLocalTime()))
+
+    /** Any day's log, for the page swiped onto; [day]'s for the one on screen. */
+    fun entriesOn(d: LocalDate): Flow<List<LogEntry>> = log.day(d)
+
+    /** The target [d] had (Settings.targetHistory), so a past page shows its own. */
+    fun targetOn(d: LocalDate): Flow<Int> = settings.targetHistory.map { it.on(d) }
 
     private val _events = Channel<TodayEvent>(Channel.BUFFERED)
     val events: Flow<TodayEvent> = _events.receiveAsFlow()
@@ -132,24 +156,65 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
         viewModelScope.launch {
             settings.sizes.collect { sizes -> _ui.update { it.copy(sizes = sizes, draft = it.draft.withSizes(sizes)) } }
         }
-    }
-
-    /** Called on every resume: the log day rolls over at 04:00 while the app sits in the background. */
-    fun onResume() {
-        if (!followsToday) return
-        val now = Days.logDay(LocalDateTime.now())
-        if (now != day.value) {
-            day.value = now
-            _ui.update { it.copy(day = now) }
+        // Usual foods over the last month, this meal's first. Recomputed on every log write.
+        viewModelScope.launch {
+            combine(today, mealNow) { t, m -> t to m }.flatMapLatest { (t, m) ->
+                log.range(t.minusDays(Recents.WINDOW_DAYS - 1), t).map { es -> Recents.usuals(es, m) }
+            }.mapLatest { us -> us.filter { foods.food(it.code) != null } }
+                .collect { u -> _ui.update { it.copy(usuals = u) } }
+        }
+        viewModelScope.launch {
+            combine(day, mealNow) { d, _ -> d }.flatMapLatest { d ->
+                combine(log.day(d.minusDays(1)), log.day(d)) { prev, cur -> Repeats.mealCopy(d, LocalDateTime.now(), prev, cur) }
+            }.collect { c -> _ui.update { it.copy(mealCopy = c) } }
+        }
+        viewModelScope.launch {
+            day.flatMapLatest { d ->
+                val start = d.minusDays(((d.dayOfWeek.value - firstDayOfWeek.value + 7) % 7).toLong())
+                val week = (0L..6L).map(start::plusDays)
+                log.range(week.first(), week.last()).map { es -> week to es.map { it.day }.toSet() }
+            }.collect { (w, logged) -> _ui.update { it.copy(week = w, loggedInWeek = logged) } }
         }
     }
 
+    /**
+     * Called on every resume: the log day rolls over at 04:00 while the app sits in the background.
+     * A screen on today moves to the new today; one on another day stays there.
+     */
+    fun onResume() {
+        mealNow.value = Days.meal(LocalDateTime.now().toLocalTime())
+        val now = Days.logDay(LocalDateTime.now())
+        if (now == today.value) return
+        val follow = day.value == today.value
+        today.value = now
+        if (follow) day.value = now
+        _ui.update { it.copy(today = now, day = day.value) }
+    }
+
+    /**
+     * Another day, swiped or tapped to on the week strip. Unsaved chips stay on the strip and save
+     * to the day on screen; a saved entry's sheet belonged to the last day, so it closes.
+     */
+    fun swipeTo(d: LocalDate) {
+        val to = minOf(d, today.value)
+        if (to == day.value) return
+        day.value = to
+        _ui.update {
+            it.copy(day = to, message = null, mealCopy = null, sheet = it.sheet.takeUnless { s -> s is Sheet.OfEntry })
+        }
+    }
+
+    /** Back to today: the Today tab tapped again. */
+    fun showToday() {
+        onResume()
+        swipeTo(today.value)
+    }
+
     /** A past day from the calendar. Opening a different day drops unsaved chips meant for the last one. */
-    fun show(d: LocalDate) {
-        check(!followsToday) { "Today follows the clock" }
+    fun open(d: LocalDate) {
         if (d == day.value) return
-        day.value = d
-        _ui.update { it.copy(day = d, input = "", draft = Draft(), message = null, sheet = null) }
+        swipeTo(d)
+        _ui.update { it.copy(input = "", draft = Draft(), sheet = null) }
     }
 
     fun onInput(text: String) = _ui.update { it.copy(input = text, message = null) }
@@ -162,7 +227,7 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
         // of an error, so logging always works.
         if (state.parser != null && state.parser != ParserAvailability.Ready) {
             _ui.update { it.copy(input = "", message = null) }
-            openAdd(query = text)
+            openAdd(query = TextRules.searchQuery(text))
             return
         }
         _ui.update { it.copy(parsing = true, message = null) }
@@ -189,7 +254,7 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
                 // Neither the cloud (offline, or it failed) nor Nano could read it: search, as
                 // when there's no model at all. No error to show; the sentence isn't lost.
                 _ui.update { it.copy(input = if (it.input.trim() == text) "" else it.input) }
-                openAdd(query = text)
+                openAdd(query = TextRules.searchQuery(text))
             } catch (e: Exception) {
                 // The text stays in the field, so trying again is one tap.
                 _ui.update { it.copy(message = describe(e)) }
@@ -248,20 +313,37 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
     fun openAdd(query: String = "") {
         _ui.update { it.copy(sheet = Sheet.Add(query = query)) }
         viewModelScope.launch {
-            val today = Days.logDay(LocalDateTime.now())
-            val entries = log.range(today.minusDays(Recents.WINDOW_DAYS - 1), today).first()
+            val t = Days.logDay(LocalDateTime.now())
+            val entries = log.range(t.minusDays(Recents.WINDOW_DAYS - 1), t).first()
             // Foods that have since left the database can't be added again.
             val recent = Recents.rank(entries).filter { foods.food(it.code) != null }.take(Recents.LIMIT)
             _ui.update { s -> (s.sheet as? Sheet.Add)?.let { s.copy(sheet = it.copy(recent = recent)) } ?: s }
         }
     }
 
-    /** A usual food, in its usual amount: straight onto the strip. */
+    /** A usual food, in its usual amount: straight onto the strip (from the add sheet or a chip on Today). */
     fun addRecent(r: RecentFood) {
         viewModelScope.launch {
             val food = foods.food(r.code) ?: return@launch
             val item = DraftItem.fromList(nextKey++, food, _ui.value.sizes, r)
-            _ui.update { it.copy(draft = it.draft.add(item), sheet = null) }
+            _ui.update { it.copy(draft = it.draft.add(item), sheet = null, readBy = it.readBy.takeUnless { _ -> it.draft.isEmpty }) }
+        }
+    }
+
+    /** "Same as yesterday's lunch": the meal's items onto the strip, in the same amounts, to check and save. */
+    fun copyMeal() {
+        val copy = _ui.value.mealCopy ?: return
+        viewModelScope.launch {
+            val sizes = _ui.value.sizes
+            val items = copy.entries.mapNotNull { e -> foods.food(e.foodCode)?.let { DraftItem.copied(nextKey++, e, it, sizes) } }
+            val gone = copy.entries.size - items.size
+            _ui.update {
+                it.copy(
+                    draft = it.draft.add(*items.toTypedArray()),
+                    readBy = it.readBy.takeUnless { _ -> it.draft.isEmpty },
+                    message = if (gone > 0) "$gone ${if (gone == 1) "food has" else "foods have"} left the food list, so ${if (gone == 1) "it wasn't" else "they weren't"} copied." else null,
+                )
+            }
         }
     }
 
@@ -337,13 +419,18 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
             is Sheet.OfDraft -> remove(s.key)
             is Sheet.OfEntry -> {
                 closeSheet()
-                viewModelScope.launch {
-                    writes.withLock { log.delete(listOf(s.entry.id)) }
-                    _events.send(TodayEvent.Deleted(s.entry))
-                }
+                delete(s.entry)
             }
             is Sheet.Add -> closeSheet()
             null -> Unit
+        }
+    }
+
+    /** A saved entry, deleted (the sheet's Delete, or a row swiped left). Undo is [restore]. */
+    fun delete(entry: LogEntry) {
+        viewModelScope.launch {
+            writes.withLock { log.delete(listOf(entry.id)) }
+            _events.send(TodayEvent.Deleted(entry))
         }
     }
 
@@ -390,7 +477,10 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
         // Cleared first so a second tap can't save the same items twice; restored if the write fails.
         _ui.update { it.copy(draft = Draft(), sheet = it.sheet.takeUnless { s -> s is Sheet.OfDraft }) }
         viewModelScope.launch {
-            val at = Days.loggedAt(day.value, LocalDateTime.now())
+            val now = LocalDateTime.now()
+            // On today: whatever today is now, even if 04:00 passed with the app open. Otherwise the day on screen.
+            val target = if (day.value == today.value) Days.logDay(now) else day.value
+            val at = Days.loggedAt(target, now)
             runCatching { log.add(draft.items.map { it.toEntry(at, draft.inputFor(it)) }) }
                 .onSuccess { ids ->
                     withContext(Dispatchers.IO) {

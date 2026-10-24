@@ -72,6 +72,8 @@ fun ThaliApp() {
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     var openDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    // Here rather than in the tab, so tapping Today again (or today in History) can bring it back to today.
+    val todayVm = viewModel(key = "today") { TodayViewModel(this[APPLICATION_KEY]!!) }
 
     BackHandler(enabled = tab == Tab.HISTORY) {
         if (openDay != null) openDay = null else tab = Tab.TODAY
@@ -84,7 +86,7 @@ fun ThaliApp() {
             NavPill(tab) { t ->
                 // Tapping a tab again goes back to its top: the month, or today from Settings.
                 if (t == tab) when (t) {
-                    Tab.TODAY -> settingsOpen = false
+                    Tab.TODAY -> if (settingsOpen) settingsOpen = false else todayVm.showToday()
                     Tab.HISTORY -> openDay = null
                 }
                 tab = t
@@ -110,17 +112,17 @@ fun ThaliApp() {
             ) { s ->
                 when (s) {
                     "settings" -> SettingsScreen(onBack = { settingsOpen = false })
-                    "today" -> TodayScreen(
-                        viewModel(key = "today") { TodayViewModel(this[APPLICATION_KEY]!!) },
-                        onSettings = { settingsOpen = true },
-                    )
+                    "today" -> TodayScreen(todayVm, onSettings = { settingsOpen = true })
                     "day" -> openDay?.let { day ->
                         val vm = viewModel(key = "past-day") { TodayViewModel(this[APPLICATION_KEY]!!, pastDay = day) }
-                        LaunchedEffect(vm, day) { vm.show(day) }
+                        LaunchedEffect(vm, day) { vm.open(day) }
                         TodayScreen(vm, onBack = { openDay = null })
                     }
                     else -> HistoryScreen(onDay = { d ->
-                        if (d == Days.logDay(LocalDateTime.now())) tab = Tab.TODAY else openDay = d
+                        if (d == Days.logDay(LocalDateTime.now())) {
+                            todayVm.showToday()
+                            tab = Tab.TODAY
+                        } else openDay = d
                     })
                 }
             }

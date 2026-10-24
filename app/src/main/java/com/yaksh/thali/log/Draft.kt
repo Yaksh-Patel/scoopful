@@ -43,8 +43,11 @@ data class DraftItem(
     val confirmed: Boolean = false,
     /** The user's katori/bowl/glass/cup in ml (Settings). */
     val sizes: Map<String, Double> = Portions.HOUSEHOLD_ML,
-    /** Picked from the food list rather than parsed from a sentence. */
-    val fromList: Boolean = false,
+    /**
+     * What the entry records as its sentence when the item wasn't parsed from one: [LIST_INPUT]
+     * (picked from the food list) or [COPIED_INPUT]. Null: the strip's sentence.
+     */
+    val ownInput: String? = null,
 ) {
     val estimate: Estimate? = food?.let { Nutrition.estimate(it, quantity, unit, parsed.sugar, sizes) }
 
@@ -136,6 +139,9 @@ data class DraftItem(
         /** What a list item's entry records as its sentence: there wasn't one. */
         const val LIST_INPUT = "[food list]"
 
+        /** A meal copied from another day ([Repeats.mealCopy]). */
+        const val COPIED_INPUT = "[copied]"
+
         /**
          * A food picked from the food list: chosen, so nothing is highlighted. In [last]'s amount
          * when the user has logged it before and that unit still works for it; otherwise in the
@@ -157,9 +163,23 @@ data class DraftItem(
                 food = food,
                 confirmed = true,
                 sizes = sizes,
-                fromList = true,
+                ownInput = LIST_INPUT,
             )
         }
+
+        /**
+         * An entry from another day, copied onto the strip in the same food and amount. Numbers are
+         * recomputed from today's database and the user's sizes, not copied from the old snapshot.
+         */
+        fun copied(key: Long, entry: LogEntry, food: Food, sizes: Map<String, Double>) = DraftItem(
+            key = key,
+            parsed = ParsedItem(entry.said, entry.quantity, entry.unit, PortionBasis.STATED, entry.sugar),
+            match = MatchResult.Matched(Candidate(food.code, food.name), Via.MEMORY),
+            food = food,
+            confirmed = true,
+            sizes = sizes,
+            ownInput = COPIED_INPUT,
+        )
 
         /** A logged entry, opened in the item sheet for editing. Nothing on it is "assumed" any more. */
         fun fromEntry(entry: LogEntry, food: Food?, sizes: Map<String, Double>) = DraftItem(
@@ -182,11 +202,11 @@ data class Draft(val items: List<DraftItem> = emptyList(), val input: String = "
     fun append(more: List<DraftItem>, sentence: String) =
         Draft(items + more, if (input.isEmpty()) sentence else "$input; $sentence")
 
-    /** An item from the food list: no sentence to keep. */
-    fun add(item: DraftItem) = copy(items = items + item)
+    /** Items from the food list or another day: no sentence to keep. */
+    fun add(vararg item: DraftItem) = copy(items = items + item)
 
-    /** The sentence an item's entry records: the typed one(s), or [DraftItem.LIST_INPUT]. */
-    fun inputFor(item: DraftItem) = if (item.fromList) DraftItem.LIST_INPUT else input
+    /** The sentence an item's entry records: the typed one(s), or the item's own ([DraftItem.ownInput]). */
+    fun inputFor(item: DraftItem) = item.ownInput ?: input
 
     fun update(key: Long, change: (DraftItem) -> DraftItem) =
         copy(items = items.map { if (it.key == key) change(it) else it })

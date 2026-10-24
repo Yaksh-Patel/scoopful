@@ -1,11 +1,11 @@
 # Status — Plan 2
 
-**Current chunk:** 21 — Today, faster to use (PLAN.md). Chunks 18–20 done.
+**Current chunk:** 22 — Goals and weight (PLAN.md). Chunks 18–21 done.
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` (Gemini free tier: 20 calls/day/model).
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
 (~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.
-**Waiting on Yaksh:** phone test of `thali-chunk20-debug.apk` (supersedes chunk 17's); `evals/data-review.md` (not blocking).
+**Waiting on Yaksh:** phone test of `thali-chunk21-debug.apk` (supersedes 17's and 20's); `evals/data-review.md` (not blocking).
 **Push pending:** `gh` is logged in to the *work* account; he makes a **private** personal repo
 (INDB licence), then `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
 **Phone-only, still unseen:** Nano parsing, real latency, IME on a real keyboard, a real barcode scan.
@@ -64,6 +64,33 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 
 ## Log
+
+### 2026-10-24 — chunk 21 DONE: Today, faster to use
+- **Rows swipe** (`SwipeToDismissBox`): left = delete + "Deleted X · Undo" (neutral grey, no red); right =
+  "Edit" on saffron wash, opens the item sheet, row springs back. A tick haptic at the threshold.
+- **Days swipe:** fixed header (greeting + **week strip**: shown day filled, today's number saffron, dot per
+  logged day, later days greyed and not tappable) over a `HorizontalPager` of days (10 years back, today
+  last; each page collects its own `log.day`). A "Today" pill on other days; tapping the Today tab again (or
+  today in History) goes back. History's day screen swipes too.
+- **Day model:** `TodayViewModel` keeps `today` and the shown `day`. `swipeTo` keeps unsaved chips (they save
+  to the day on screen; the button says "Save to yesterday" / "Save to 22 Oct"); `open` (calendar) clears them.
+  On resume after 04:00 a screen on today moves to the new today. Save on today uses `logDay(now)` (fixes a
+  save just past 04:00 with the app open landing on the old day).
+- **Quick chips** above the input bar (draft empty, input empty): "Same as yesterday's dinner"
+  (`log/Repeats.kt`: the meal a save would land in now, from the day before the shown day; hidden once that
+  meal already has all its foods) and **usuals** (`Recents.usuals`: this meal's usual foods first, 6).
+  Copies are `DraftItem.copied` (same food/amount/sugar, numbers recomputed, input `[copied]`).
+- **Misses fixed:** "dal tadka" asks like "dal" with **Mixed dal preselected, sabut moong second**
+  (`FoodMatcher.tempered`: tadka/baghar = a tempering; "tarka" spelling). Failed read → search queries
+  `TextRules.searchQuery` ("ek glass lassi" → "lassi"). Matching report unchanged (golden 254/264, 0 silent).
+- AVD (light + dark): every gesture, Undo (new id in the DB), day swipe, week-boundary swipe, strip taps,
+  copy chip → 3 items incl. a 01:30 snack → saved as `[copied]`, usual chip, offline search on "lassi".
+  **04:00:** clock set via Settings (no root on this image): 02:00 still Sat 24, a save landed on day 24;
+  04:30 resume → Sun 25, morning chips. `auto_time` restored.
+- **Seen, not fixed:** plain "dal" preselects **Dal chawal** (composite) because ranking prefers the shortest
+  synonym ("dal rice"). Global ranking change → measure on its own. Row swipes and day swipes share the
+  horizontal axis: rows win where the finger lands on one; worth feeling on the phone.
+- JVM 182 (+9: tempering ×2, search query, repeats ×6).
 
 ### 2026-10-24 — chunk 20 DONE: Groq + three Gemini models; paid off by default
 - Yaksh's changes: **no Mistral** (its API needs a paid plan now), Groq + 3 Gemini models, Claude and

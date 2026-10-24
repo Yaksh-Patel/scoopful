@@ -51,6 +51,21 @@ object TextRules {
     fun normalizePhrases(text: String): String =
         PHRASES.fold(text) { t, (re, replacement) -> re.replace(t, replacement) }
 
+    // --- when the model couldn't read it ------------------------------------------------------
+
+    private val SEARCH_TOKEN = Regex("""[a-z0-9./]+""")
+
+    /**
+     * A sentence no model could read, as a food-list search: amounts and units dropped, so
+     * "ek glass lassi" searches "lassi" (the whole sentence found nothing, chunk 14).
+     * Falls back to the sentence when nothing else is left.
+     */
+    fun searchQuery(sentence: String): String {
+        val words = SEARCH_TOKEN.findAll(normalizePhrases(sentence.lowercase())).map { it.value.trim('.', '/') }
+        return words.filter { it.isNotEmpty() && it != "of" && !BasisRules.isAmount(it) }.joinToString(" ")
+            .ifEmpty { sentence.trim() }
+    }
+
     private fun value(s: String) = s.toDoubleOrNull() ?: NUMS.getValue(s)
     private fun fmt(d: Double) = if (d % 1.0 == 0.0) d.toInt().toString() else d.toString()
 

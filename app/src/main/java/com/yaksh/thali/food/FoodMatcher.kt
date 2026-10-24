@@ -72,6 +72,7 @@ class FoodMatcher(foods: List<FoodNames>) {
         }
 
         val (result, full) = matchTokens(q, FoodDatabase.normalise(name))
+        tempered(q, result)?.let { return it }
         if (result is MatchResult.Matched || q.size !in 2..3) return result
         // "corn flakes" vs INDB's "Cornflakes", "chow mein" vs "chowmein": retry run together.
         val (joined, joinedFull) = matchTokens(listOf(q.joinToString("")), null)
@@ -80,6 +81,24 @@ class FoodMatcher(foods: List<FoodNames>) {
             !full && joinedFull -> joined
             else -> result
         }
+    }
+
+    /**
+     * "Dal tadka" is any dal with a tempering, not INDB's one dal named for its tadka (sabut moong):
+     * when the dish without the tempering word asks, ask the same, the generic food first and the
+     * tadka-named ones right after it. Foods whose name ends in the dish ("Mixed *dal*") go before
+     * plates that only contain it ("Dal chawal"). A confident match stays ("sabut moong dal tadka").
+     * Null when that doesn't apply.
+     */
+    private fun tempered(q: List<String>, result: MatchResult): MatchResult? {
+        if (result is MatchResult.Matched) return null
+        val plain = q.filter { it !in TEMPERINGS }
+        if (plain.isEmpty() || plain.size == q.size) return null
+        val generic = matchTokens(plain, null).first as? MatchResult.Ambiguous ?: return null
+        val named = (result as? MatchResult.Ambiguous)?.candidates.orEmpty()
+        val rest = (generic.candidates - named.toSet())
+            .sortedByDescending { c -> nameTokens[byCode.getValue(c.code)].lastOrNull() == plain.last() }
+        return MatchResult.Ambiguous((rest.take(1) + named + rest.drop(1)).distinct().take(MAX_CANDIDATES))
     }
 
     /**
@@ -200,6 +219,9 @@ class FoodMatcher(foods: List<FoodNames>) {
         /** Last words that make a food an ingredient rather than something eaten as is. */
         private val COMPONENTS = setOf("powder", "premix", "stock", "icing", "filling", "baghar", "dressing", "dip")
 
+        /** A tempering added to a dish, not a different dish ([tempered]). */
+        private val TEMPERINGS = setOf("tadka", "baghar")
+
         /** Grammar, not food: dropped from both sides. */
         private val FILLERS = setOf(
             "ka", "ki", "ke", "kay", "ko", "se", "wala", "wali", "wale", "vala", "vali",
@@ -220,7 +242,7 @@ class FoodMatcher(foods: List<FoodNames>) {
             "cheela" to "chilla", "sabji" to "sabzi", "subji" to "sabzi", "subzi" to "sabzi",
             "poori" to "puri", "bhartha" to "bharta", "burfi" to "barfi", "gobhi" to "gobi",
             "laddoo" to "ladoo", "laddu" to "ladoo", "ladu" to "ladoo",
-            "daal" to "dal", "dahl" to "dal", "dhal" to "dal",
+            "daal" to "dal", "dahl" to "dal", "dhal" to "dal", "tarka" to "tadka",
             "chapatti" to "chapati", "chapathi" to "chapati", "idly" to "idli", "sambhar" to "sambar",
             "rajmah" to "rajma", "chhole" to "chole", "channa" to "chana", "chane" to "chana",
             "alu" to "aloo", "mutter" to "matar", "zeera" to "jeera", "jeere" to "jeera", "zeere" to "jeera",

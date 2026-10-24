@@ -1,6 +1,46 @@
 package com.yaksh.thali.ui.today
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Today
+import androidx.compose.material3.Icon
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.border
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.yaksh.thali.log.MealCopy
+import com.yaksh.thali.log.RecentFood
+import com.yaksh.thali.log.Repeats
+import com.yaksh.thali.ui.Motion
+import com.yaksh.thali.ui.Pill
+import kotlinx.coroutines.flow.drop
+import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+import kotlin.math.abs
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
@@ -27,7 +67,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,7 +97,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -95,7 +133,6 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun TodayScreen(vm: TodayViewModel, onBack: (() -> Unit)? = null, onSettings: (() -> Unit)? = null) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    val entries by vm.entries.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var editingTarget by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
@@ -153,7 +190,14 @@ fun TodayScreen(vm: TodayViewModel, onBack: (() -> Unit)? = null, onSettings: ((
                     enter = expandVertically(spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow)) + fadeIn(),
                     exit = shrinkVertically(spring(stiffness = Spring.StiffnessMedium)) + fadeOut(),
                 ) {
-                    ConfirmationStrip(ui.draft, ui.parsing, ui.readBy, actions)
+                    ConfirmationStrip(ui.draft, ui.parsing, ui.readBy, actions, saveLabel = saveLabel(ui.day, ui.today))
+                }
+                AnimatedVisibility(
+                    visible = ui.draft.isEmpty && !ui.parsing && ui.input.isBlank() && (ui.usuals.isNotEmpty() || ui.mealCopy != null),
+                    enter = expandVertically(spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow)) + fadeIn(),
+                    exit = shrinkVertically(spring(stiffness = Spring.StiffnessMedium)) + fadeOut(),
+                ) {
+                    QuickChips(ui.mealCopy, ui.today, ui.usuals, onCopy = vm::copyMeal, onUsual = vm::addRecent)
                 }
                 AnimatedVisibility(visible = ui.message != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                     Text(
@@ -175,19 +219,37 @@ fun TodayScreen(vm: TodayViewModel, onBack: (() -> Unit)? = null, onSettings: ((
             }
         },
     ) { padding ->
-        DayLog(
-            day = ui.day,
-            entries = entries,
-            targetKcal = ui.targetKcal,
-            // Only today's target is editable: a past day shows the one it had.
-            onTargetTap = if (onBack == null) ({ editingTarget = true }) else null,
-            onEntryTap = vm::openEntry,
-            contentPadding = padding,
-            onSettings = onSettings,
-            onBack = onBack,
-            parserReady = ui.parser == null || ui.parser == ParserAvailability.Ready,
-            onSuggestion = vm::onInput,
-        )
+        val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        Column(Modifier.fillMaxSize().glow(Thali.accent, if (Thali.dark) 0.16f else 0.22f).padding(top = statusBar + 12.dp)) {
+            Greeting(ui.day, ui.today, onSettings, onBack, onToday = if (onBack == null && !ui.isToday) vm::showToday else null,
+                modifier = Modifier.padding(horizontal = 20.dp))
+            WeekStrip(ui.week, ui.day, ui.today, ui.loggedInWeek, onPick = vm::swipeTo, modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 14.dp))
+            // A page per day, today last; rebuilt when today rolls over so pages stay on their days.
+            key(ui.today) {
+                val today = ui.today
+                fun dayAt(page: Int) = today.minusDays((DAY_PAGES - 1 - page).toLong())
+                fun pageOf(d: LocalDate) = DAY_PAGES - 1 - ChronoUnit.DAYS.between(d, today).toInt().coerceIn(0, DAY_PAGES - 1)
+                val pager = rememberPagerState(initialPage = pageOf(ui.day)) { DAY_PAGES }
+                LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { vm.swipeTo(dayAt(it)) } }
+                // Picked on the week strip, or back to today: slide there; a long way, jump.
+                LaunchedEffect(ui.day) {
+                    val target = pageOf(ui.day)
+                    if (target == pager.currentPage) return@LaunchedEffect
+                    if (abs(target - pager.currentPage) > 7) pager.scrollToPage(target) else pager.animateScrollToPage(target)
+                }
+                HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { dayAt(it).toEpochDay() }) { page ->
+                    val d = dayAt(page)
+                    DayPage(
+                        vm, d,
+                        targetFallback = ui.targetKcal,
+                        // Only today's target is editable: a past day shows the one it had.
+                        onTargetTap = if (d == today) ({ editingTarget = true }) else null,
+                        contentPadding = padding,
+                        parserReady = ui.parser == null || ui.parser == ParserAvailability.Ready,
+                    )
+                }
+            }
+        }
     }
 
     ui.sheet?.let { sheet -> SheetFor(sheet, ui, vm) }
@@ -197,61 +259,81 @@ fun TodayScreen(vm: TodayViewModel, onBack: (() -> Unit)? = null, onSettings: ((
     }
 }
 
+/** How far back days can be swiped: ten years of pages, composed only when on screen. */
+private const val DAY_PAGES = 3660
+
+/** One day's page: its log, collected here so the pages either side are ready mid-swipe. */
+@Composable
+private fun DayPage(
+    vm: TodayViewModel,
+    day: LocalDate,
+    targetFallback: Int,
+    onTargetTap: (() -> Unit)?,
+    contentPadding: PaddingValues,
+    parserReady: Boolean,
+) {
+    val entries by remember(day) { vm.entriesOn(day) }.collectAsStateWithLifecycle(null)
+    val target by remember(day) { vm.targetOn(day) }.collectAsStateWithLifecycle(targetFallback)
+    DayLog(
+        entries = entries,
+        targetKcal = target,
+        onTargetTap = onTargetTap,
+        onEntryTap = vm::openEntry,
+        onEntryDelete = vm::delete,
+        contentPadding = contentPadding,
+        parserReady = parserReady,
+        onSuggestion = vm::onInput,
+    )
+}
+
 /**
- * One day's log: a greeting, the day at a glance, then each meal as a grouped list. Every row is
- * its own lazy item, so adding, moving or deleting one animates in place. Today and past days alike.
+ * One day's log: the day at a glance, then each meal as a grouped list. Every row is its own lazy
+ * item, so adding, moving or deleting one animates in place. Rows swipe: left deletes (Undo on
+ * the snackbar), right opens the item sheet. [entries] null: still loading, so no empty plate yet.
  */
 @Composable
 fun DayLog(
-    day: LocalDate,
-    entries: List<LogEntry>,
+    entries: List<LogEntry>?,
     targetKcal: Int,
     onTargetTap: (() -> Unit)?,
     onEntryTap: (LogEntry) -> Unit,
+    onEntryDelete: (LogEntry) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
-    onSettings: (() -> Unit)? = null,
-    onBack: (() -> Unit)? = null,
     /** False: typing searches the food list, so the empty day says that instead. */
     parserReady: Boolean = true,
     onSuggestion: (String) -> Unit = {},
 ) {
-    val total = remember(entries) { Days.total(entries) }
-    val meals = remember(entries) { Days.byMeal(entries) }
-    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    Box(modifier.fillMaxSize().glow(Thali.accent, if (Thali.dark) 0.16f else 0.22f)) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 20.dp, end = 20.dp,
-                top = statusBar + 12.dp,
-                bottom = contentPadding.calculateBottomPadding() + 20.dp,
-            ),
-        ) {
-            item(key = "header") { Greeting(day, onSettings, onBack) }
-            item(key = "hero") { DayHero(total, targetKcal, onTargetTap, Modifier.padding(top = 18.dp).animateItem()) }
-            if (entries.isEmpty()) {
-                item(key = "empty") { EmptyPlate(parserReady, onSuggestion, Modifier.padding(top = 24.dp).animateItem()) }
-            }
-            meals.forEach { (meal, items) ->
-                item(key = "meal-$meal") { MealHeader(meal, items, Modifier.padding(top = 22.dp).animateItem()) }
-                itemsIndexed(items, key = { _, e -> "entry-${e.id}" }) { i, e ->
-                    EntryRow(e, first = i == 0, last = i == items.lastIndex, onTap = onEntryTap, modifier = Modifier.animateItem())
-                }
+    val total = remember(entries) { Days.total(entries.orEmpty()) }
+    val meals = remember(entries) { Days.byMeal(entries.orEmpty()) }
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = contentPadding.calculateBottomPadding() + 20.dp),
+    ) {
+        item(key = "hero") { DayHero(total, targetKcal, onTargetTap, Modifier.padding(top = 14.dp).animateItem()) }
+        if (entries?.isEmpty() == true) {
+            item(key = "empty") { EmptyPlate(parserReady, onSuggestion, Modifier.padding(top = 24.dp).animateItem()) }
+        }
+        meals.forEach { (meal, items) ->
+            item(key = "meal-$meal") { MealHeader(meal, items, Modifier.padding(top = 22.dp).animateItem()) }
+            itemsIndexed(items, key = { _, e -> "entry-${e.id}" }) { i, e ->
+                EntryRow(e, first = i == 0, last = i == items.lastIndex, onTap = onEntryTap, onDelete = onEntryDelete, modifier = Modifier.animateItem())
             }
         }
-        // A scrim under the status bar, so the list doesn't scroll into the clock.
-        Box(
-            Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars)
-                .background(Brush.verticalGradient(listOf(Thali.surface, Thali.surface.copy(alpha = 0.85f)))),
-        )
     }
 }
 
+/** The heading over the week strip. [onToday]: on another day in the Today tab, a way back. */
 @Composable
-private fun Greeting(day: LocalDate, onSettings: (() -> Unit)?, onBack: (() -> Unit)?) {
-    val today = Days.logDay(LocalDateTime.now())
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun Greeting(
+    day: LocalDate,
+    today: LocalDate,
+    onSettings: (() -> Unit)?,
+    onBack: (() -> Unit)?,
+    onToday: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
             RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back to History", onBack)
             Spacer(Modifier.width(12.dp))
@@ -262,13 +344,122 @@ private fun Greeting(day: LocalDate, onSettings: (() -> Unit)?, onBack: (() -> U
                 style = MaterialTheme.typography.headlineMedium,
             )
             Text(
-                day.format(DateTimeFormatter.ofPattern(if (day == today) "EEEE, d MMMM" else "EEEE, yyyy")),
+                // The title names the date except on yesterday: say it here instead.
+                day.format(DateTimeFormatter.ofPattern(if (day >= today.minusDays(1)) "EEEE, d MMMM" else "EEEE, yyyy")),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Thali.textSecondary,
             )
         }
+        AnimatedVisibility(onToday != null, enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
+            Pill(
+                "Today",
+                modifier = Modifier.padding(end = 8.dp).springClick { onToday?.invoke() },
+                icon = Icons.Rounded.Today,
+            )
+        }
         if (onSettings != null) RoundButton(Icons.Rounded.Settings, "Settings", onSettings, tint = Thali.textSecondary)
     }
+}
+
+/**
+ * The week of the day on screen: a cell per day, the shown day filled saffron, today's number in
+ * saffron, a dot under each day with something logged. Tapping a day goes there; later days can't be
+ * picked. Swiping the page moves through weeks.
+ */
+@Composable
+private fun WeekStrip(
+    week: List<LocalDate>,
+    shown: LocalDate,
+    today: LocalDate,
+    logged: Set<LocalDate>,
+    onPick: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (week.isEmpty()) return
+    val haptics = LocalHapticFeedback.current
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        week.forEach { d ->
+            val on = d == shown
+            val future = d > today
+            val fill by animateColorAsState(if (on) Thali.accentFill else Color.Transparent, Motion.soft(), label = "day fill")
+            val ink by animateColorAsState(
+                when {
+                    on -> Thali.onAccentFill
+                    d == today -> Thali.accentText
+                    else -> Thali.textPrimary
+                },
+                label = "day ink",
+            )
+            Column(
+                Modifier.weight(1f).alpha(if (future) 0.35f else 1f).clip(RoundedCornerShape(16.dp))
+                    .springClick(enabled = !future) { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); onPick(d) }
+                    .semantics { selected = on }
+                    .padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    d.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Thali.textSecondary,
+                )
+                Box(Modifier.padding(top = 4.dp).size(36.dp).background(fill, CircleShape), contentAlignment = Alignment.Center) {
+                    Text("${d.dayOfMonth}", style = MaterialTheme.typography.titleSmall, color = ink)
+                }
+                Box(
+                    Modifier.padding(top = 4.dp).size(5.dp)
+                        .background(if (d in logged) Thali.accent else Color.Transparent, CircleShape),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * One-tap logging above the input bar: "Same as yesterday's lunch", then the user's usual foods in
+ * their usual amounts. A tap puts them on the strip, to check and save as usual.
+ */
+@Composable
+private fun QuickChips(copy: MealCopy?, today: LocalDate, usuals: List<RecentFood>, onCopy: () -> Unit, onUsual: (RecentFood) -> Unit) {
+    // The list scrolls under the bottom bar: fade it out behind the chips so they read.
+    val surface = Thali.surface
+    // The copy chip arrives in front of the usuals: bring it into view rather than keep the old first chip.
+    val row = rememberLazyListState()
+    LaunchedEffect(copy?.from, copy?.meal) { if (copy != null) row.scrollToItem(0) }
+    LazyRow(
+        state = row,
+        modifier = Modifier.fillMaxWidth().background(Brush.verticalGradient(0f to surface.copy(alpha = 0f), 0.45f to surface))
+            .padding(top = 18.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (copy != null) {
+            item(key = "copy") {
+                val from = if (copy.from == today.minusDays(1)) "yesterday" else copy.from.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+                Pill(
+                    "Same as $from's ${Repeats.mealName(copy.meal)}",
+                    modifier = Modifier.animateItem().springClick(onClick = onCopy),
+                    icon = Icons.Rounded.History,
+                )
+            }
+        }
+        items(usuals, key = { it.code }) { r ->
+            Pill(
+                Amounts.label(r.quantity, r.unit, r.name),
+                modifier = Modifier.animateItem().springClick { onUsual(r) }
+                    .border(1.dp, Thali.surfaceEdge, RoundedCornerShape(50)),
+                color = Thali.surfaceRaised,
+                textColor = Thali.textPrimary,
+                icon = Icons.Rounded.Add,
+            )
+        }
+    }
+}
+
+/** The strip's button names the day when it isn't today: things saved land on the day on screen. */
+private fun saveLabel(day: LocalDate, today: LocalDate) = when (day) {
+    today -> "Save to log"
+    today.minusDays(1) -> "Save to yesterday"
+    else -> "Save to ${day.format(DateTimeFormatter.ofPattern("d MMM"))}"
 }
 
 private fun greeting(hour: Int) = when (hour) {
@@ -312,14 +503,35 @@ private fun MealHeader(meal: Meal, entries: List<LogEntry>, modifier: Modifier =
  * grams, the kcal. Rounded only at the group's top and bottom.
  */
 @Composable
-private fun EntryRow(e: LogEntry, first: Boolean, last: Boolean, onTap: (LogEntry) -> Unit, modifier: Modifier = Modifier) {
+private fun EntryRow(e: LogEntry, first: Boolean, last: Boolean, onTap: (LogEntry) -> Unit, onDelete: (LogEntry) -> Unit, modifier: Modifier = Modifier) {
     val big = 22.dp
     val small = 6.dp
     val shape = RoundedCornerShape(
         topStart = if (first) big else small, topEnd = if (first) big else small,
         bottomStart = if (last) big else small, bottomEnd = if (last) big else small,
     )
+    val haptics = LocalHapticFeedback.current
+    val swipe = rememberSwipeToDismissBoxState()
+    val scope = rememberCoroutineScope()
+    // A tick as the swipe crosses the point where letting go acts, either way.
+    LaunchedEffect(swipe) {
+        snapshotFlow { swipe.targetValue }.drop(1).collect { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) }
+    }
     Column(modifier.padding(bottom = if (last) 0.dp else 2.dp)) {
+        SwipeToDismissBox(
+            swipe,
+            backgroundContent = { SwipeBackground(swipe.dismissDirection, shape) },
+            modifier = Modifier.clip(shape),
+            onDismiss = { value ->
+                when (value) {
+                    // Right: the item sheet. The row slides back; nothing was removed.
+                    SwipeToDismissBoxValue.StartToEnd -> { onTap(e); scope.launch { swipe.reset() } }
+                    // Left: gone, with Undo on the snackbar. The row leaves with the list update.
+                    SwipeToDismissBoxValue.EndToStart -> { haptics.performHapticFeedback(HapticFeedbackType.Confirm); onDelete(e) }
+                    SwipeToDismissBoxValue.Settled -> Unit
+                }
+            },
+        ) {
         Surface(shape = shape, color = Thali.surfaceRaised, contentColor = Thali.textPrimary, modifier = Modifier.fillMaxWidth().springClick(role = null) { onTap(e) }) {
             Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 AmountBadge(e.quantity, e.unit)
@@ -333,6 +545,31 @@ private fun EntryRow(e: LogEntry, first: Boolean, last: Boolean, onTap: (LogEntr
                     Text("kcal", style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
                 }
             }
+        }
+        }
+    }
+}
+
+/**
+ * Under a swiped row: saffron wash with "Edit" when swiping right, a quiet grey with "Delete" when
+ * swiping left. No red (UI-PLAN): Undo is the safety net, not a warning colour.
+ */
+@Composable
+private fun SwipeBackground(direction: SwipeToDismissBoxValue, shape: Shape) {
+    val edit = direction == SwipeToDismissBoxValue.StartToEnd
+    if (direction == SwipeToDismissBoxValue.Settled) return
+    Row(
+        Modifier.fillMaxSize().background(if (edit) Thali.accentWash else Thali.surfaceEdge, shape).padding(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (edit) Arrangement.Start else Arrangement.End,
+    ) {
+        val ink = if (edit) Thali.accentText else Thali.textPrimary
+        if (edit) {
+            Icon(Icons.Rounded.Edit, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
+            Text("  Edit", style = MaterialTheme.typography.labelLarge, color = ink)
+        } else {
+            Text("Delete  ", style = MaterialTheme.typography.labelLarge, color = ink)
+            Icon(Icons.Rounded.Delete, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
         }
     }
 }

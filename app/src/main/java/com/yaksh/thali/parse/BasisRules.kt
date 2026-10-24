@@ -117,7 +117,8 @@ object BasisRules {
 
     private fun toks(s: String) = TOKEN.findAll(s.lowercase()).map { it.value }.toList()
 
-    private fun isAmount(t: String) = NUMBER.matches(t) || t in NUM_WORDS || t in UNITS || GLUED.matches(t)
+    /** A number, number word or unit: "2", "aadha", "katori", "200g". [t] lowercase, one token. */
+    internal fun isAmount(t: String) = NUMBER.matches(t) || t in NUM_WORDS || t in UNITS || GLUED.matches(t)
 
     private fun keys(item: String): Set<String> =
         (toks(item) + toks(ALIASES[item].orEmpty())).filter { it.length > 2 }.toSet()

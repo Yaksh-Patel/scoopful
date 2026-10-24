@@ -12,6 +12,17 @@ class TextRulesTest {
     private fun item(name: String, q: Double = 1.0, unit: String = "piece") = ParsedItem(name, q, unit, PortionBasis.STATED)
 
     @Test
+    fun `a sentence searched without its amounts and units`() {
+        assertEquals("lassi", TextRules.searchQuery("ek glass lassi"))
+        assertEquals("rajma chawal", TextRules.searchQuery("Aadha katori rajma chawal."))
+        assertEquals("roti dal tadka", TextRules.searchQuery("2 roti, dal tadka"))
+        assertEquals("paneer", TextRules.searchQuery("200g paneer"))
+        assertEquals("poha", TextRules.searchQuery("1.5 bowls of poha"))
+        assertEquals("bread", TextRules.searchQuery("do double roti"))
+        assertEquals("2 katori", TextRules.searchQuery("2 katori"))  // nothing else left: the sentence
+    }
+
+    @Test
     fun `hindi fraction words become digits`() {
         assertEquals("2.5 roti aur sabzi", TextRules.normalizeNumbers("dhai roti aur sabzi"))
         assertEquals("1.75 glass doodh", TextRules.normalizeNumbers("paune do glass doodh"))

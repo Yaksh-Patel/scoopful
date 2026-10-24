@@ -48,9 +48,14 @@ class AppGraph private constructor(context: Context) {
     ).associateBy { it.provider }
 
     /** Meals shared out between every provider with a key; see [CloudRotation]. */
+    val settings = Settings(context).also { s -> scope.launch { s.load() } }
+
     val rotation = CloudRotation(
         parsers = clouds.values.toList(),
         hasKey = { cloudKeys.getValue(it).get() != null },
+        enabled = { it !in settings.modelsOff.value },
+        freeFirst = { settings.rotation.value == RotationMode.FREE_FIRST },
+        onAnswered = settings::countUse,
         report = { Log.d("Thali", "cloud: $it") },
     )
 
@@ -78,8 +83,6 @@ class AppGraph private constructor(context: Context) {
         userAgent = "Thali/${context.packageManager.getPackageInfo(context.packageName, 0).versionName} (personal)",
         online = ::online,
     )
-    val settings = Settings(context).also { s -> scope.launch { s.load() } }
-
     /**
      * Download / wait / warm up once per process. Null until first checked. A status check that
      * throws (AICore missing or broken) must not take the app down: the log still works, and the

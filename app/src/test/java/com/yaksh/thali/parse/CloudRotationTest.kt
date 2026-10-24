@@ -25,7 +25,13 @@ class CloudRotationTest {
     private val claude = Fake(CloudProvider.CLAUDE, ok)
     private val openAi = Fake(CloudProvider.OPENAI, ok)
     private var keys = CloudProvider.entries.toSet()
-    private val rotation = CloudRotation(listOf(gemini, claude, openAi), hasKey = { it in keys }, now = { clock })
+    private var off = emptySet<CloudProvider>()
+    private var freeFirst = false
+    private val answered = mutableListOf<CloudProvider>()
+    private val rotation = CloudRotation(
+        listOf(gemini, claude, openAi), hasKey = { it in keys }, now = { clock },
+        enabled = { it !in off }, freeFirst = { freeFirst }, onAnswered = { answered += it },
+    )
 
     private fun parse() = runBlocking { rotation.parse("2 roti") }
 
@@ -94,5 +100,33 @@ class CloudRotationTest {
         gemini.answer = { clock += 15_000; Result.failure(ParseException.Failed(IOException())) }
         assertTrue(parse().exceptionOrNull() is ParseException.Failed)
         assertEquals(0, claude.calls)  // 15 s spent: Nano's turn
+    }
+
+    @Test fun aSwitchedOffModelIsNeverAskedAndKeepsItsKey() {
+        off = setOf(CloudProvider.CLAUDE)
+        repeat(6) { parse() }
+        assertEquals(0, claude.calls)
+        assertEquals(6, gemini.calls + openAi.calls)
+        off = emptySet()
+        repeat(3) { parse() }
+        assertEquals(1, claude.calls)
+        off = CloudProvider.entries.toSet()
+        assertFalse(rotation.ready())
+    }
+
+    @Test fun freeFirstAsksPaidOnlyWhenFreeOnesCant() {
+        freeFirst = true
+        repeat(4) { parse() }
+        assertEquals(4, gemini.calls)  // Gemini is the only free one: every meal, whatever the turn
+        assertEquals(0, claude.calls + openAi.calls)
+        gemini.answer = fail(ParseException.QuotaExhausted(IOException()))
+        repeat(2) { parse() }
+        assertEquals(listOf(CloudProvider.CLAUDE, CloudProvider.OPENAI), answered.takeLast(2))  // paid ones take turns
+        assertEquals(5, gemini.calls)  // asked once, then rested
+    }
+
+    @Test fun answersAreCounted() {
+        repeat(3) { parse() }
+        assertEquals(listOf(CloudProvider.GEMINI, CloudProvider.CLAUDE, CloudProvider.OPENAI), answered)
     }
 }

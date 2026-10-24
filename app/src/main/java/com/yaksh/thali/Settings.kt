@@ -6,6 +6,7 @@ import android.os.Build
 import com.yaksh.thali.food.Portions
 import com.yaksh.thali.log.Days
 import com.yaksh.thali.log.TargetHistory
+import com.yaksh.thali.parse.CloudProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,6 +15,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
+
+/** How meals are shared between cloud models (Settings → Models). */
+enum class RotationMode(val label: String) { FREE_FIRST("Free first"), TAKE_TURNS("Take turns") }
 
 /** Light / dark: follow the phone (the default), or the user's pick. */
 enum class ThemeChoice(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark") }
@@ -41,6 +45,18 @@ class Settings(context: Context) {
     private val _theme = MutableStateFlow(ThemeChoice.SYSTEM)
     val theme: StateFlow<ThemeChoice> = _theme.asStateFlow()
 
+    /** Cloud models switched out of the rotation; their keys stay saved. */
+    private val _modelsOff = MutableStateFlow<Set<CloudProvider>>(emptySet())
+    val modelsOff: StateFlow<Set<CloudProvider>> = _modelsOff.asStateFlow()
+
+    private val _rotation = MutableStateFlow(RotationMode.FREE_FIRST)
+    val rotation: StateFlow<RotationMode> = _rotation.asStateFlow()
+
+    /** Meals each model read on the current log day (04:00 to 04:00). */
+    private val _usesToday = MutableStateFlow<Map<CloudProvider, Int>>(emptyMap())
+    val usesToday: StateFlow<Map<CloudProvider, Int>> = _usesToday.asStateFlow()
+    @Volatile private var usesDay: LocalDate? = null
+
     suspend fun load() = withContext(Dispatchers.IO) {
         _theme.value = prefs.getString(THEME, null)?.let { n -> ThemeChoice.entries.firstOrNull { it.name == n } }
             ?: ThemeChoice.SYSTEM
@@ -52,6 +68,35 @@ class Settings(context: Context) {
         if (stored == null) prefs.edit().putString(TARGET_HISTORY, _targetHistory.value.encode()).apply()
         _sizes.value = Portions.HOUSEHOLD_ML + Portions.HOUSEHOLD_CONTAINERS.mapNotNull { u ->
             prefs.getFloat(SIZE + u, 0f).takeIf { it > 0 }?.let { u to it.toDouble() }
+        }
+        _modelsOff.value = prefs.getStringSet(MODELS_OFF, emptySet()).orEmpty()
+            .mapNotNull { n -> CloudProvider.entries.firstOrNull { it.name == n } }.toSet()
+        _rotation.value = prefs.getString(ROTATION, null)?.let { n -> RotationMode.entries.firstOrNull { it.name == n } }
+            ?: RotationMode.FREE_FIRST
+        val day = prefs.getString(USES_DAY, null)?.let(LocalDate::parse)
+        if (day == Days.logDay(LocalDateTime.now())) {
+            usesDay = day
+            _usesToday.value = decodeUses(prefs.getString(USES, null))
+        }
+    }
+
+    suspend fun setModelOn(p: CloudProvider, on: Boolean) {
+        _modelsOff.update { if (on) it - p else it + p }
+        withContext(Dispatchers.IO) { prefs.edit().putStringSet(MODELS_OFF, _modelsOff.value.map { it.name }.toSet()).apply() }
+    }
+
+    suspend fun setRotation(mode: RotationMode) {
+        _rotation.value = mode
+        withContext(Dispatchers.IO) { prefs.edit().putString(ROTATION, mode.name).apply() }
+    }
+
+    /** One more meal read by [p] today. Any thread; the write is asynchronous. */
+    fun countUse(p: CloudProvider) {
+        val today = Days.logDay(LocalDateTime.now())
+        synchronized(this) {
+            if (usesDay != today) { usesDay = today; _usesToday.value = emptyMap() }
+            _usesToday.update { it + (p to (it[p] ?: 0) + 1) }
+            prefs.edit().putString(USES_DAY, today.toString()).putString(USES, encodeUses(_usesToday.value)).apply()
         }
     }
 
@@ -109,5 +154,17 @@ class Settings(context: Context) {
         private const val TARGET_HISTORY = "target_history"
         private val SINCE_ALWAYS: LocalDate = LocalDate.of(1970, 1, 1)
         private const val THEME = "theme"
+        private const val MODELS_OFF = "models_off"
+        private const val ROTATION = "rotation"
+        private const val USES_DAY = "uses_day"
+        private const val USES = "uses"
+
+        /** "GEMINI=3,CLAUDE=1" ↔ counts; unknown names (a provider removed later) are dropped. */
+        internal fun encodeUses(m: Map<CloudProvider, Int>) = m.entries.joinToString(",") { "${it.key.name}=${it.value}" }
+        internal fun decodeUses(s: String?): Map<CloudProvider, Int> = s.orEmpty().split(',').mapNotNull { part ->
+            val (name, n) = part.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
+            val p = CloudProvider.entries.firstOrNull { it.name == name } ?: return@mapNotNull null
+            n.toIntOrNull()?.let { p to it }
+        }.toMap()
     }
 }

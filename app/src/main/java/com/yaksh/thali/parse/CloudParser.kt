@@ -26,18 +26,23 @@ enum class CloudProvider(
     val keyWhere: String,
     /** Shown before a key is pasted. */
     val terms: String,
+    /** No charge per call. Paid providers start switched off, and "Free first" asks them last. */
+    val free: Boolean,
 ) {
     GEMINI(
         "Gemini", "Google", "gemini_key", "AIza", "aistudio.google.com/apikey",
         "Free: 20 meals a day. On the free tier Google may use what's sent to improve its products, and people at Google may read it.",
+        free = true,
     ),
     CLAUDE(
         "Claude", "Anthropic", "claude_key", "sk-ant-", "the Claude Console → API keys",
         "Paid per use from the credits on your Anthropic account.",
+        free = false,
     ),
     OPENAI(
         "ChatGPT", "OpenAI", "openai_key", "sk-", "platform.openai.com/api-keys",
         "Paid per use from the credits on your OpenAI account.",
+        free = false,
     ),
     ;
 

@@ -17,6 +17,12 @@ import kotlinx.coroutines.flow.asStateFlow
 class CloudRotation(
     private val parsers: List<CloudParser>,
     private val hasKey: (CloudProvider) -> Boolean,
+    /** The user's "Use in rotation" switch (Settings → Models). Off: never asked, key kept. */
+    private val enabled: (CloudProvider) -> Boolean = { true },
+    /** "Free first": paid providers only when every free one is resting or off. */
+    private val freeFirst: () -> Boolean = { false },
+    /** Called after each answer, for "meals read today". */
+    private val onAnswered: (CloudProvider) -> Unit = {},
     private val now: () -> Long = System::currentTimeMillis,
     /** Stop trying more providers after this long: Nano's time comes on top. */
     private val budgetMs: Long = BUDGET_MS,
@@ -40,10 +46,14 @@ class CloudRotation(
     /** Clears a provider's rest: its key was just saved, tested or removed. */
     fun reset(p: CloudProvider) = synchronized(lock) { _rests.value = _rests.value - p }
 
-    /** Usable providers, starting with the one whose turn it is. Advances the turn. */
+    /**
+     * Usable providers, starting with the one whose turn it is. Advances the turn. With
+     * [freeFirst], the free ones come first; the sort is stable, so each group keeps its turns.
+     */
     internal fun order(): List<CloudParser> = synchronized(lock) {
         val start = turn++ % parsers.size
-        (parsers.drop(start) + parsers.take(start)).filter { usable(it.provider) }
+        val turned = (parsers.drop(start) + parsers.take(start)).filter { usable(it.provider) }
+        if (freeFirst()) turned.sortedBy { !it.provider.free } else turned
     }
 
     override suspend fun parse(input: String): Result<List<ParsedItem>> {
@@ -55,6 +65,7 @@ class CloudRotation(
             val e = r.exceptionOrNull()
             if (e == null) {
                 _lastUsed.value = p.provider
+                onAnswered(p.provider)
                 report("${p.provider} answered")
                 return r
             }
@@ -70,7 +81,7 @@ class CloudRotation(
     }
 
     private fun usable(p: CloudProvider): Boolean {
-        if (!hasKey(p)) return false
+        if (!hasKey(p) || !enabled(p)) return false
         val rest = _rests.value[p] ?: return true
         return now() >= rest.untilMs
     }

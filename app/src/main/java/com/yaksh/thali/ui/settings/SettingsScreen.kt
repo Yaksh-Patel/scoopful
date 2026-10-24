@@ -1,50 +1,72 @@
 package com.yaksh.thali.ui.settings
 
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bookmarks
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.SoupKitchen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.yaksh.thali.RotationMode
 import com.yaksh.thali.Settings
 import com.yaksh.thali.ThemeChoice
 import com.yaksh.thali.food.LabelForm
@@ -53,131 +75,84 @@ import com.yaksh.thali.food.Portions
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.parse.ParserAvailability
 import com.yaksh.thali.ui.Choice
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.rounded.Bookmarks
-import androidx.compose.material.icons.rounded.Cloud
-import androidx.compose.material.icons.rounded.Flag
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material.icons.rounded.SoupKitchen
-import androidx.compose.ui.graphics.vector.ImageVector
+import com.yaksh.thali.ui.IconBubble
+import com.yaksh.thali.ui.Pill
 import com.yaksh.thali.ui.RoundButton
-import com.yaksh.thali.ui.SectionTitle
 import com.yaksh.thali.ui.Segmented
 import com.yaksh.thali.ui.ThaliCard
 import com.yaksh.thali.ui.glow
 import com.yaksh.thali.ui.myfoods.MyFoodForm
+import com.yaksh.thali.ui.springClick
 import com.yaksh.thali.ui.theme.Thali
 import com.yaksh.thali.ui.today.TargetDialog
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
-/** Opened from the gear on Today; back returns there. Changes apply as they're tapped. */
+/** The settings home and the pages it opens. One level deep: every page returns to the list. */
+private enum class Page(val title: String, val icon: ImageVector) {
+    HOME("Settings", Icons.Rounded.Info),
+    APPEARANCE("Appearance", Icons.Rounded.Palette),
+    GOALS("Goals", Icons.Rounded.Flag),
+    PORTIONS("Your portions", Icons.Rounded.SoupKitchen),
+    MY_FOODS("My foods", Icons.Rounded.Bookmarks),
+    MODELS("Models", Icons.Rounded.AutoAwesome),
+    FOOD_DATA("Food data & licences", Icons.AutoMirrored.Rounded.MenuBook),
+    ABOUT("About", Icons.Rounded.Info),
+}
+
+/**
+ * Opened from the gear on Today. A short list of categories (2026-10-24, Yaksh: "cluttered"),
+ * each row saying where it stands now; tapping one slides its page in. Back, by gesture or button,
+ * returns to the list, then to Today. Changes apply as they're tapped.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
-    val theme by vm.theme.collectAsStateWithLifecycle()
-    val target by vm.targetKcal.collectAsStateWithLifecycle()
-    val sizes by vm.sizes.collectAsStateWithLifecycle()
-    val parser by vm.parser.collectAsStateWithLifecycle()
-    val myFoods by vm.myFoods.collectAsStateWithLifecycle()
-    val cloudRows by vm.cloudRows.collectAsStateWithLifecycle()
+    var page by rememberSaveable { mutableStateOf(Page.HOME) }
     var editingTarget by remember { mutableStateOf(false) }
     /** The food form: null closed, [FoodForm.food] null for a new food. */
     var foodForm by remember { mutableStateOf<FoodForm?>(null) }
+    BackHandler(enabled = page != Page.HOME) { page = Page.HOME }
 
-    Column(
-        // Insets outside the scroll, or the content scrolls up under the status bar.
-        Modifier.fillMaxSize().glow(Thali.accent, if (Thali.dark) 0.10f else 0.16f).windowInsetsPadding(WindowInsets.statusBars)
-            .imePadding().verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back to today", onBack)
-            Text("Settings", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 14.dp))
-        }
-        Column {
-            Section("Theme", Icons.Rounded.Palette)
-            Segmented(ThemeChoice.entries, theme, { it.label }, vm::setTheme)
-
-            Section("Daily target", Icons.Rounded.Flag)
-            Card {
-                Row(
-                    Modifier.fillMaxWidth().clickable { editingTarget = true }.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("${Amounts.kcal(target.toDouble())} kcal", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Text("Change", style = MaterialTheme.typography.labelLarge, color = Thali.accentText)
-                }
+    AnimatedContent(
+        page,
+        transitionSpec = {
+            val forward = targetState != Page.HOME
+            (slideInHorizontally { if (forward) it / 3 else -it / 3 } + fadeIn()) togetherWith
+                (slideOutHorizontally { if (forward) -it / 3 else it / 3 } + fadeOut())
+        },
+        label = "settings page",
+    ) { p ->
+        Column(
+            // Insets outside the scroll, or the content scrolls up under the status bar.
+            Modifier.fillMaxSize().glow(Thali.accent, if (Thali.dark) 0.10f else 0.16f).windowInsetsPadding(WindowInsets.statusBars)
+                .imePadding().verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 18.dp)) {
+                RoundButton(
+                    Icons.AutoMirrored.Rounded.ArrowBack,
+                    if (p == Page.HOME) "Back to today" else "Back to settings",
+                    onClick = { if (p == Page.HOME) onBack() else page = Page.HOME },
+                )
+                Text(p.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 14.dp))
             }
-
-            Section("Your containers", Icons.Rounded.SoupKitchen)
-            Text(
-                "What “1 katori” or “a glass” means when you log it. Entries already saved keep their numbers.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Thali.textSecondary,
-                modifier = Modifier.padding(bottom = 10.dp),
-            )
-            Card {
-                Column {
-                    Portions.HOUSEHOLD_CONTAINERS.forEachIndexed { i, unit ->
-                        if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Thali.surfaceEdge)
-                        SizeRow(unit, sizes.getValue(unit)) { vm.setSize(unit, it) }
-                    }
-                }
-            }
-
-            Section("My foods", Icons.Rounded.Bookmarks)
-            Text(
-                "Foods you've added from a label or Open Food Facts. Changes apply to what you log next; entries already saved keep their numbers.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Thali.textSecondary,
-                modifier = Modifier.padding(bottom = 10.dp),
-            )
-            Card {
-                Column {
-                    myFoods.orEmpty().forEach { f ->
-                        Column(Modifier.fillMaxWidth().clickable { foodForm = FoodForm(f) }.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                            Text(f.name, style = MaterialTheme.typography.bodyLarge)
-                            Text(myFoodNote(f), style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
-                        }
-                        HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Thali.surfaceEdge)
-                    }
-                    Text(
-                        "Add a food",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Thali.accentText,
-                        modifier = Modifier.fillMaxWidth().clickable { foodForm = FoodForm(null) }.padding(16.dp),
-                    )
-                }
-            }
-
-            Section("Cloud parsing", Icons.Rounded.Cloud)
-            CloudSection(vm)
-
-            Section("On-device model", Icons.Rounded.PhoneAndroid)
-            Card {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text("Gemini Nano", style = MaterialTheme.typography.bodyLarge)
-                    Text(parserStatus(parser, cloudRows.any { it.saved }), style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary)
-                }
-            }
-
-            Section("Food data", Icons.AutoMirrored.Rounded.MenuBook)
-            Card {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Credit("Indian dishes", "Indian Nutrient Databank (INDB), Anuvaad Solutions")
-                    Credit("Eggs, drinks and other basics", "USDA FoodData Central, SR Legacy")
-                    Credit(
-                        "Packaged foods you add from Open Food Facts",
-                        "© Open Food Facts contributors. Database under the Open Database License (ODbL).",
-                    )
-                }
+            when (p) {
+                Page.HOME -> Home(vm) { page = it }
+                Page.APPEARANCE -> Appearance(vm)
+                Page.GOALS -> Goals(vm) { editingTarget = true }
+                Page.PORTIONS -> Portions(vm)
+                Page.MY_FOODS -> MyFoods(vm) { foodForm = it }
+                Page.MODELS -> Models(vm)
+                Page.FOOD_DATA -> FoodData()
+                Page.ABOUT -> About()
             }
         }
     }
 
     if (editingTarget) {
+        val target by vm.targetKcal.collectAsStateWithLifecycle()
         TargetDialog(target, onDone = { t -> t?.let(vm::setTarget); editingTarget = false })
     }
     foodForm?.let { open ->
@@ -202,38 +177,187 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
     }
 }
 
-/**
- * One row per provider: paste a key, test it, remove it. Meals are shared out between every
- * provider with a key ([com.yaksh.thali.parse.CloudRotation]); one that hits a limit rests.
- */
+// ---- Home ----
+
+/** Every category with a line saying where it stands, grouped: you, your meals' reader, the app. */
 @Composable
-private fun CloudSection(vm: SettingsViewModel) {
+private fun Home(vm: SettingsViewModel, open: (Page) -> Unit) {
+    val theme by vm.theme.collectAsStateWithLifecycle()
+    val target by vm.targetKcal.collectAsStateWithLifecycle()
+    val sizes by vm.sizes.collectAsStateWithLifecycle()
+    val myFoods by vm.myFoods.collectAsStateWithLifecycle()
     val rows by vm.cloudRows.collectAsStateWithLifecycle()
-    Text(
-        "Paste keys for any of these. Meals take turns between the ones with a key, so no single limit runs out; " +
-            "one that's busy or out of credit sits out for a while. Without any, or offline, meals are read on this phone. " +
-            "Only what you type or say about a meal is sent, nothing else from your log.",
-        style = MaterialTheme.typography.bodySmall,
-        color = Thali.textSecondary,
-        modifier = Modifier.padding(bottom = 10.dp),
-    )
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        rows.forEach { row -> CloudRowCard(row, vm) }
+    val rotation by vm.rotation.collectAsStateWithLifecycle()
+
+    Group {
+        Entry(Page.APPEARANCE, theme.label + if (theme == ThemeChoice.SYSTEM) " theme" else "", open)
+        Entry(Page.GOALS, "${Amounts.kcal(target.toDouble())} kcal a day", open)
+        Entry(Page.PORTIONS, "Katori ${Amounts.grams(sizes.getValue("katori"))} ml · glass ${Amounts.grams(sizes.getValue("glass"))} ml", open)
+        Entry(Page.MY_FOODS, myFoods?.size?.let { if (it == 0) "None yet" else "$it ${if (it == 1) "food" else "foods"}" } ?: "…", open, last = true)
+    }
+    Spacer(Modifier.padding(top = 14.dp))
+    Group {
+        val on = rows.filter { it.saved && it.enabled }
+        Entry(
+            Page.MODELS,
+            if (on.isEmpty()) "None on · meals are read on this phone"
+            else on.joinToString(" · ") { it.provider.label } + if (on.size > 1) " · ${rotation.label.lowercase()}" else "",
+            open,
+            last = true,
+        )
+    }
+    Spacer(Modifier.padding(top = 14.dp))
+    Group {
+        Entry(Page.FOOD_DATA, "INDB · USDA · Open Food Facts · fonts", open)
+        Entry(Page.ABOUT, "Thali ${versionName()}", open, last = true)
     }
 }
 
 @Composable
-private fun CloudRowCard(row: SettingsViewModel.CloudRow, vm: SettingsViewModel) {
+private fun Group(content: @Composable () -> Unit) = ThaliCard { content() }
+
+@Composable
+private fun Entry(page: Page, summary: String, open: (Page) -> Unit, last: Boolean = false) {
+    Row(
+        Modifier.fillMaxWidth().springClick { open(page) }.padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconBubble(page.icon, size = 40.dp)
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(page.title, style = MaterialTheme.typography.bodyLarge)
+            Text(summary, style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary, maxLines = 1)
+        }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Thali.textSecondary)
+    }
+    if (!last) HorizontalDivider(Modifier.padding(start = 70.dp, end = 16.dp), color = Thali.surfaceEdge)
+}
+
+// ---- Pages ----
+
+@Composable
+private fun Appearance(vm: SettingsViewModel) {
+    val theme by vm.theme.collectAsStateWithLifecycle()
+    Label("Theme")
+    Segmented(ThemeChoice.entries, theme, { it.label }, vm::setTheme)
+    Hint("System follows the phone's dark theme setting.")
+}
+
+@Composable
+private fun Goals(vm: SettingsViewModel, editTarget: () -> Unit) {
+    val target by vm.targetKcal.collectAsStateWithLifecycle()
+    Label("Daily target")
+    ThaliCard(onClick = editTarget) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("${Amounts.kcal(target.toDouble())} kcal", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            Text("Change", style = MaterialTheme.typography.labelLarge, color = Thali.accentText)
+        }
+    }
+    Hint("Past days keep the target they had.")
+}
+
+@Composable
+private fun Portions(vm: SettingsViewModel) {
+    val sizes by vm.sizes.collectAsStateWithLifecycle()
+    Hint("What “1 katori” or “a glass” means when you log it. Entries already saved keep their numbers.", top = 0)
+    Spacer(Modifier.padding(top = 10.dp))
+    ThaliCard {
+        Portions.HOUSEHOLD_CONTAINERS.forEachIndexed { i, unit ->
+            if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Thali.surfaceEdge)
+            SizeRow(unit, sizes.getValue(unit)) { vm.setSize(unit, it) }
+        }
+    }
+}
+
+@Composable
+private fun MyFoods(vm: SettingsViewModel, edit: (FoodForm) -> Unit) {
+    val myFoods by vm.myFoods.collectAsStateWithLifecycle()
+    Hint("Foods you've added from a label, a barcode or Open Food Facts. Changes apply to what you log next; entries already saved keep their numbers.", top = 0)
+    Spacer(Modifier.padding(top = 10.dp))
+    ThaliCard {
+        myFoods.orEmpty().forEach { f ->
+            Column(Modifier.fillMaxWidth().springClick { edit(FoodForm(f)) }.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Text(f.name, style = MaterialTheme.typography.bodyLarge)
+                Text(myFoodNote(f), style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+            }
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Thali.surfaceEdge)
+        }
+        Row(Modifier.fillMaxWidth().springClick { edit(FoodForm(null)) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Add, contentDescription = null, tint = Thali.accentText, modifier = Modifier.size(20.dp))
+            Text("  Add a food", style = MaterialTheme.typography.labelLarge, color = Thali.accentText)
+        }
+    }
+}
+
+/**
+ * Everything about who reads the meals: how they're shared out, then a card per cloud model
+ * (free or paid, its key, its switch, how it's doing today), then the on-device model.
+ */
+@Composable
+private fun Models(vm: SettingsViewModel) {
+    val rows by vm.cloudRows.collectAsStateWithLifecycle()
+    val rotation by vm.rotation.collectAsStateWithLifecycle()
+    val parser by vm.parser.collectAsStateWithLifecycle()
+    Hint(
+        "Models only turn what you say into food names and amounts; the numbers always come from the food list. " +
+            "Only what you type or say about a meal is sent, nothing else from your log.",
+        top = 0,
+    )
+    Label("Sharing meals out")
+    Segmented(RotationMode.entries, rotation, { it.label }, vm::setRotation)
+    Hint(
+        when (rotation) {
+            RotationMode.FREE_FIRST -> "Free models take turns; a paid one is asked only when every free one is busy, out of its daily limit, or off."
+            RotationMode.TAKE_TURNS -> "Every model that's on takes its turn, paid ones included."
+        },
+    )
+    Label("Cloud models")
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        rows.forEach { row -> ModelCard(row, vm) }
+    }
+    Label("On this phone")
+    ThaliCard {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBubble(Icons.Rounded.PhoneAndroid, size = 40.dp)
+            Column(Modifier.padding(start = 14.dp)) {
+                Text("Gemini Nano", style = MaterialTheme.typography.bodyLarge)
+                Text(parserStatus(parser, rows.any { it.saved && it.enabled }), style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModelCard(row: SettingsViewModel.CloudRow, vm: SettingsViewModel) {
     var pasted by remember { mutableStateOf("") }
     var confirmRemove by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val p = row.provider
     // The keyboard goes, so the result line under the field is in view.
     val submit = { if (pasted.isNotBlank()) { focus.clearFocus(); vm.saveKey(p, pasted); pasted = "" } }
-    Card {
+    ThaliCard {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(p.label, style = MaterialTheme.typography.bodyLarge)
-            Text(cloudStatus(row), style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconBubble(Icons.Rounded.AutoAwesome, size = 40.dp)
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(p.label, style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.width(8.dp))
+                        if (p.free) Pill("Free") else Pill("Paid", color = Thali.surfaceEdge, textColor = Thali.textSecondary)
+                    }
+                    Text(row.model, style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+                }
+                Switch(
+                    checked = row.saved && row.enabled,
+                    onCheckedChange = { vm.setModelOn(p, it) },
+                    enabled = row.saved,
+                    colors = SwitchDefaults.colors(
+                        checkedTrackColor = Thali.accentFill,
+                        checkedThumbColor = Thali.onAccentFill,
+                        checkedBorderColor = Thali.accentFill,
+                    ),
+                )
+            }
+            Text(cloudStatus(row), style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary, modifier = Modifier.padding(top = 10.dp))
             if (!row.saved) {
                 Text(
                     "${p.terms} Get a key at ${p.keyWhere}.",
@@ -258,7 +382,7 @@ private fun CloudRowCard(row: SettingsViewModel.CloudRow, vm: SettingsViewModel)
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (row.saved) {
-                    TextButton(onClick = { confirmRemove = true }) { Text("Remove", color = Thali.textSecondary) }
+                    TextButton(onClick = { confirmRemove = true }) { Text("Remove key", color = Thali.textSecondary) }
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = { vm.testKey(p) }, enabled = !row.checking) { Text("Test") }
                 } else {
@@ -272,20 +396,63 @@ private fun CloudRowCard(row: SettingsViewModel.CloudRow, vm: SettingsViewModel)
         AlertDialog(
             onDismissRequest = { confirmRemove = false },
             title = { Text("Remove the ${p.label} key?") },
-            text = { Text("Meals will take turns between the other keys, or be read on this phone. You can paste it again any time.") },
+            text = { Text("To stop using it but keep the key, switch it off instead. You can paste a key again any time.") },
             confirmButton = { TextButton(onClick = { confirmRemove = false; vm.removeKey(p) }) { Text("Remove") } },
             dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancel") } },
         )
     }
 }
 
-/** "No key", "gpt-6-luna · in turn", "gemini-3.6-flash · resting until 3:40 pm (limit reached)". */
-private fun cloudStatus(row: SettingsViewModel.CloudRow): String {
-    if (!row.saved) return "No key · ${row.model}"
-    val rest = row.rest ?: return "${row.model} · taking turns" + if (row.lastUsed) " · read your last meal" else ""
-    val at = java.time.Instant.ofEpochMilli(rest.untilMs).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
-    return "${row.model} · sitting out until ${at.format(java.time.format.DateTimeFormatter.ofPattern("h:mm a"))} (${rest.why})"
+@Composable
+private fun FoodData() {
+    ThaliCard {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Credit("Indian dishes", "Indian Nutrient Databank (INDB), Anuvaad Solutions")
+            Credit("Eggs, drinks and other basics", "USDA FoodData Central, SR Legacy (public domain)")
+            Credit(
+                "Packaged foods you add from Open Food Facts",
+                "© Open Food Facts contributors. Database under the Open Database License (ODbL).",
+            )
+        }
+    }
+    Label("Fonts and icons")
+    ThaliCard {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Credit("Bricolage Grotesque", "© The Bricolage Grotesque Project Authors · SIL Open Font License 1.1")
+            Credit("Plus Jakarta Sans", "© The Plus Jakarta Sans Project Authors · SIL Open Font License 1.1")
+            Credit("Material Icons", "© Google · Apache License 2.0")
+        }
+    }
+    Hint("The licence texts ship inside the app (assets/licenses).")
 }
+
+@Composable
+private fun About() {
+    ThaliCard {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Credit("Thali ${versionName()}", "A diet log you can talk to, for Indian food.")
+            Credit("How numbers are worked out", "Models only read what you said. Every number comes from the food list and plain arithmetic.")
+            Credit("Your data", "Your log, foods and keys stay on this phone. Keys are encrypted and never backed up.")
+        }
+    }
+}
+
+// ---- Pieces ----
+
+@Composable
+private fun Label(text: String) = Text(
+    text,
+    style = MaterialTheme.typography.titleMedium,
+    modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 10.dp),
+)
+
+@Composable
+private fun Hint(text: String, top: Int = 8) = Text(
+    text,
+    style = MaterialTheme.typography.bodySmall,
+    color = Thali.textSecondary,
+    modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = top.dp),
+)
 
 @Composable
 private fun Note(text: String) = Text(
@@ -294,6 +461,18 @@ private fun Note(text: String) = Text(
     color = Thali.textSecondary,
     modifier = Modifier.padding(top = 10.dp),
 )
+
+@Composable
+private fun Credit(what: String, source: String) = Column {
+    Text(what, style = MaterialTheme.typography.bodyMedium)
+    Text(source, style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+}
+
+@Composable
+private fun versionName(): String {
+    val context = LocalContext.current
+    return remember(context) { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
+}
 
 /** Which food the form is open on; [food] null = a new one. */
 private data class FoodForm(val food: MyFood?)
@@ -305,10 +484,14 @@ private fun myFoodNote(f: MyFood): String {
     return "${Amounts.kcal(f.per100g.kcal)} kcal per 100 g$serving$from"
 }
 
-@Composable
-private fun Credit(what: String, source: String) = Column {
-    Text(what, style = MaterialTheme.typography.bodyMedium)
-    Text(source, style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+/** "No key", "Taking turns · read 3 meals today", "Sitting out until 3:40 pm (busy)", "Off · key kept". */
+private fun cloudStatus(row: SettingsViewModel.CloudRow): String {
+    if (!row.saved) return "No key yet."
+    val today = if (row.usesToday > 0) " · read ${row.usesToday} ${if (row.usesToday == 1) "meal" else "meals"} today" else ""
+    if (!row.enabled) return "Off · key kept$today"
+    val rest = row.rest ?: return "Taking turns$today"
+    val at = Instant.ofEpochMilli(rest.untilMs).atZone(ZoneId.systemDefault()).toLocalTime()
+    return "Sitting out until ${at.format(DateTimeFormatter.ofPattern("h:mm a"))} (${rest.why})$today"
 }
 
 @Composable
@@ -322,12 +505,6 @@ private fun SizeRow(unit: String, ml: Double, onPick: (Double) -> Unit) {
         }
     }
 }
-
-@Composable
-private fun Section(title: String, icon: ImageVector) = SectionTitle(title, icon = icon)
-
-@Composable
-private fun Card(content: @Composable () -> Unit) = ThaliCard { content() }
 
 private fun parserStatus(p: ParserAvailability?, cloud: Boolean): String {
     val instead = if (cloud) "the cloud reads meals when you're online; offline, typing searches the food list"

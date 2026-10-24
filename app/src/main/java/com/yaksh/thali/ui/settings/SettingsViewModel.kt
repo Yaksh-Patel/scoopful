@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.yaksh.thali.AppGraph
+import com.yaksh.thali.RotationMode
 import com.yaksh.thali.Settings
 import com.yaksh.thali.ThemeChoice
 import com.yaksh.thali.food.LabelForm
@@ -41,7 +42,21 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         /** The last key check's outcome, as a sentence; null before any. */
         val note: String?,
         val lastUsed: Boolean,
+        /** The "Use in rotation" switch. Off keeps the key. */
+        val enabled: Boolean,
+        val usesToday: Int,
     )
+
+    val rotation: StateFlow<RotationMode> = settings.rotation
+
+    fun setRotation(mode: RotationMode) {
+        viewModelScope.launch { settings.setRotation(mode) }
+    }
+
+    fun setModelOn(p: CloudProvider, on: Boolean) {
+        graph.rotation.reset(p)
+        viewModelScope.launch { settings.setModelOn(p, on) }
+    }
 
     private val notes = MutableStateFlow<Map<CloudProvider, String>>(emptyMap())
     private val checking = MutableStateFlow<Set<CloudProvider>>(emptySet())
@@ -49,10 +64,10 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val cloudRows: StateFlow<List<CloudRow>> = combine(
         combine(graph.cloudKeys.values.map { k -> k.saved }) { it.toList() },
         graph.rotation.rests,
-        checking,
-        notes,
-        graph.rotation.lastUsed,
-    ) { saved, rests, busy, said, last ->
+        combine(checking, notes, ::Pair),
+        combine(graph.rotation.lastUsed, settings.modelsOff, ::Pair),
+        settings.usesToday,
+    ) { saved, rests, (busy, said), (last, off), uses ->
         CloudProvider.entries.mapIndexed { i, p ->
             CloudRow(
                 provider = p,
@@ -62,6 +77,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
                 checking = p in busy,
                 note = said[p],
                 lastUsed = p == last,
+                enabled = p !in off,
+                usesToday = uses[p] ?: 0,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -92,7 +109,11 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val result = graph.clouds.getValue(p).check(key)
                 if (result == KeyCheck.Ok) {
-                    if (save) graph.cloudKeys.getValue(p).save(key)
+                    if (save) {
+                        graph.cloudKeys.getValue(p).save(key)
+                        // Paid per call: never spent without the user turning it on.
+                        settings.setModelOn(p, p.free)
+                    }
                     graph.rotation.reset(p)
                 }
                 notes.update { it + (p to describe(p, result, save)) }
@@ -103,7 +124,11 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun describe(p: CloudProvider, r: KeyCheck, save: Boolean): String = when (r) {
-        KeyCheck.Ok -> if (save) "Saved. ${p.company} accepted the key." else "The key works."
+        KeyCheck.Ok -> when {
+            !save -> "The key works."
+            p.free -> "Saved. ${p.company} accepted the key."
+            else -> "Saved. ${p.company} accepted the key. It's paid per meal, so it's off until you switch it on."
+        }
         KeyCheck.Invalid -> "${p.company} didn't accept that key. Check it was copied whole."
         KeyCheck.Offline -> "No connection to ${p.company}. Try again when you're online."
         KeyCheck.ModelMissing -> "The key works, but ${graph.clouds.getValue(p).model} is no longer offered. Thali needs an update."

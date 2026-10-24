@@ -1,7 +1,8 @@
 # Status — Plan 2
 
-**Current chunk:** 19 — Settings as pages + per-model switches (PLAN.md). Chunk 18 done.
-**Needs from Yaksh (for chunk 20):** a free Groq key (console.groq.com), optionally Mistral.
+**Current chunk:** 20 — Free providers (PLAN.md). Chunks 18–19 done.
+**Needs from Yaksh (for chunk 20):** a free Groq key (console.groq.com), optionally Mistral. Save them
+as `~/.thali/groq-key` / `~/.thali/mistral-key` (never in this folder) for the evals.
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` (Gemini free tier: 20 calls/day/model).
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
 **Waiting on Yaksh:** phone test of `thali-chunk17-debug.apk`; `evals/data-review.md` (not blocking).
@@ -63,6 +64,24 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 
 ## Log
+
+### 2026-10-24 — chunk 19 DONE: Settings as pages + per-model switches
+- **Settings home** = three cards of rows (icon, title, a summary of the current state, chevron):
+  Appearance · Goals · Your portions · My foods | Models | Food data & licences · About. Each opens a
+  page that slides in; back (gesture or button) returns to the list, then Today. One `Page` enum in
+  `SettingsScreen.kt`, no navigation library. About and Food data list fonts/icons licences too.
+- **Models page:** "Sharing meals out" = **Free first** (default) / Take turns; a card per model
+  with Free/Paid pill, model id, **Use in rotation** switch (off keeps the key, disabled without a
+  key), status ("Taking turns · read 3 meals today", "Off · key kept", "Sitting out until …"),
+  key paste/test/remove; Gemini Nano at the bottom. A paid key is saved **switched off**.
+- `Settings`: `modelsOff`, `rotation`, `usesToday` (log-day, prefs). `CloudRotation` gets `enabled`,
+  `freeFirst` (stable sort, so each group keeps its turns) and `onAnswered` (the counter).
+  `CloudProvider.free`.
+- AVD (light + dark): every page; key saved → on; switched off → "None on" on the home row and a
+  sent meal made **0 cloud calls** (logcat); back on → "Taking turns".
+- **AVD lesson:** started with `-no-snapshot-save`, the emulator comes back from an old snapshot
+  without Thali: reinstall, reseed (`tools/seed_emulator.py`), re-enter the key each cold start.
+- JVM 162 (+4: switched-off model, free-first, answer counter, uses encoding).
 
 ### 2026-10-24 — chunk 18 DONE: repo organisation + Plan 2
 - Yaksh asked for free models, Settings as pages, the listed improvements, every plan file kept

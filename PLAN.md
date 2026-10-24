@@ -34,7 +34,7 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
 - `.gitignore` trimmed to secrets, build output and IDE files: the raw food sources (`data/raw/`,
   private repo only: INDB licence unstated) and raw device eval files are now tracked.
 
-### Chunk 19 — Settings as pages + per-model switches · `sonnet` (layout calls on `opus`)
+### Chunk 19 — Settings as pages + per-model switches · `sonnet` (layout calls on `opus`) · ✅ DONE 2026-10-24
 - **Settings home** = a list: icon, title, one-line summary of the current state, chevron.
   Rows: *Appearance* (theme) · *Goals* (daily target; later protein, calculator) · *Your portions*
   (katori/bowl/glass/cup) · *My foods* · *Models* · *Food data & licences* · *About*.

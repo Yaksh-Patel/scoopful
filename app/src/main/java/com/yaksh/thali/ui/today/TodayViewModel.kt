@@ -139,6 +139,9 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
     /** The target [d] had (Settings.targetHistory), so a past page shows its own. */
     fun targetOn(d: LocalDate): Flow<Int> = settings.targetHistory.map { it.on(d) }
 
+    /** The protein goal [d] had; 0 = none. */
+    fun proteinOn(d: LocalDate): Flow<Int> = settings.proteinHistory.map { it.on(d) }
+
     private val _events = Channel<TodayEvent>(Channel.BUFFERED)
     val events: Flow<TodayEvent> = _events.receiveAsFlow()
 

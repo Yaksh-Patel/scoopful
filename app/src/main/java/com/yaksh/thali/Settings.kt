@@ -4,6 +4,10 @@ import android.app.UiModeManager
 import android.content.Context
 import android.os.Build
 import com.yaksh.thali.food.Portions
+import com.yaksh.thali.goal.Activity
+import com.yaksh.thali.goal.Pace
+import com.yaksh.thali.goal.Profile
+import com.yaksh.thali.goal.Sex
 import com.yaksh.thali.log.Days
 import com.yaksh.thali.log.TargetHistory
 import com.yaksh.thali.parse.CloudModel
@@ -38,6 +42,14 @@ class Settings(context: Context) {
     private val _targetHistory = MutableStateFlow(TargetHistory.decode(null, DEFAULT_TARGET_KCAL, SINCE_ALWAYS))
     val targetHistory: StateFlow<TargetHistory> = _targetHistory.asStateFlow()
 
+    /** Grams of protein a day; 0 = no goal. Kept per day like the target, so past days keep theirs. */
+    private val _proteinHistory = MutableStateFlow(TargetHistory.decode(null, 0, SINCE_ALWAYS))
+    val proteinHistory: StateFlow<TargetHistory> = _proteinHistory.asStateFlow()
+
+    /** The target calculator's inputs, as last used (Settings → Goals). */
+    private val _profile = MutableStateFlow(Profile())
+    val profile: StateFlow<Profile> = _profile.asStateFlow()
+
     /** The user's katori/bowl/glass/cup in ml: [Portions.HOUSEHOLD_ML] with their changes on top. */
     private val _sizes = MutableStateFlow(Portions.HOUSEHOLD_ML)
     val sizes: StateFlow<Map<String, Double>> = _sizes.asStateFlow()
@@ -71,6 +83,14 @@ class Settings(context: Context) {
         _targetHistory.value = TargetHistory.decode(stored, _targetKcal.value, SINCE_ALWAYS)
         // The first run with history: the target so far has held since always.
         if (stored == null) prefs.edit().putString(TARGET_HISTORY, _targetHistory.value.encode()).apply()
+        _proteinHistory.value = TargetHistory.decode(prefs.getString(PROTEIN_HISTORY, null), 0, SINCE_ALWAYS)
+        _profile.value = Profile(
+            sex = prefs.getString(SEX, null)?.let { n -> Sex.entries.firstOrNull { it.name == n } } ?: Sex.AVERAGE,
+            ageYears = prefs.getInt(AGE, 0).takeIf { it > 0 },
+            heightCm = prefs.getFloat(HEIGHT_CM, 0f).takeIf { it > 0 }?.toDouble(),
+            activity = prefs.getString(ACTIVITY, null)?.let { n -> Activity.entries.firstOrNull { it.name == n } } ?: Activity.LIGHT,
+            pace = prefs.getString(PACE, null)?.let { n -> Pace.entries.firstOrNull { it.name == n } } ?: Pace.KEEP,
+        )
         _sizes.value = Portions.HOUSEHOLD_ML + Portions.HOUSEHOLD_CONTAINERS.mapNotNull { u ->
             prefs.getFloat(SIZE + u, 0f).takeIf { it > 0 }?.let { u to it.toDouble() }
         }
@@ -117,6 +137,22 @@ class Settings(context: Context) {
         }
     }
 
+    /** 0 turns the goal off from today; past days keep theirs. */
+    suspend fun setProteinGoal(grams: Int) {
+        val history = _proteinHistory.value.with(Days.logDay(LocalDateTime.now()), grams)
+        _proteinHistory.value = history
+        withContext(Dispatchers.IO) { prefs.edit().putString(PROTEIN_HISTORY, history.encode()).apply() }
+    }
+
+    suspend fun setProfile(p: Profile) {
+        _profile.value = p
+        withContext(Dispatchers.IO) {
+            prefs.edit().putString(SEX, p.sex.name).putInt(AGE, p.ageYears ?: 0)
+                .putFloat(HEIGHT_CM, p.heightCm?.toFloat() ?: 0f)
+                .putString(ACTIVITY, p.activity.name).putString(PACE, p.pace.name).apply()
+        }
+    }
+
     suspend fun setTheme(choice: ThemeChoice) {
         _theme.value = choice
         withContext(Dispatchers.IO) {
@@ -160,6 +196,13 @@ class Settings(context: Context) {
         val TARGET_RANGE = 800..5000
         private const val TARGET_KCAL = "target_kcal"
         private const val TARGET_HISTORY = "target_history"
+        val PROTEIN_RANGE = 20..400
+        private const val PROTEIN_HISTORY = "protein_history"
+        private const val SEX = "body_sex"
+        private const val AGE = "body_age"
+        private const val HEIGHT_CM = "body_height_cm"
+        private const val ACTIVITY = "activity"
+        private const val PACE = "pace"
         private val SINCE_ALWAYS: LocalDate = LocalDate.of(1970, 1, 1)
         private const val THEME = "theme"
         /** Read once to carry chunk 19's switches over; [MODEL_CHOICES] replaces it. */

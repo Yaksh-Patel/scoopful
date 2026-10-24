@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.RestaurantMenu
 import androidx.compose.material.icons.rounded.Schedule
 import com.yaksh.thali.ui.CountUp
@@ -45,6 +46,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.yaksh.thali.ui.goals.WeightDialog
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -78,6 +83,9 @@ import kotlin.math.abs
 @Composable
 fun HistoryScreen(onDay: (LocalDate) -> Unit, vm: HistoryViewModel = viewModel()) {
     val trend by vm.trend.collectAsStateWithLifecycle()
+    val weight by vm.weight.collectAsStateWithLifecycle()
+    val weights by vm.weights.collectAsStateWithLifecycle()
+    var weighing by remember { mutableStateOf<Weighing?>(null) }
     val span = trend.span
     val today = Days.logDay(LocalDateTime.now())
 
@@ -123,6 +131,12 @@ fun HistoryScreen(onDay: (LocalDate) -> Unit, vm: HistoryViewModel = viewModel()
         } }
         SectionTitle("Average day", icon = Icons.Rounded.Insights)
         Summary(trend)
+        SectionTitle("Weight", icon = Icons.Rounded.MonitorWeight)
+        WeightCard(
+            weight, span.period, inSpan(span), key = span,
+            onLog = { weighing = Weighing(today, weights.lastOrNull()?.kg, existing = weights.lastOrNull()?.day == today) },
+            onEdit = { p -> weighing = Weighing(p.day, p.kg, existing = true) },
+        )
         if (trend.loggedDays > 0) {
             SectionTitle("What you ate", icon = Icons.Rounded.RestaurantMenu)
             Foods(trend)
@@ -133,7 +147,20 @@ fun HistoryScreen(onDay: (LocalDate) -> Unit, vm: HistoryViewModel = viewModel()
         }
         Spacer(Modifier.height(12.dp))
     }
+
+    weighing?.let { w ->
+        WeightDialog(
+            dayLabel = if (w.day == today) "today" else w.day.format(DateTimeFormatter.ofPattern("EEE d MMM")),
+            current = w.kg,
+            onSave = { kg -> vm.setWeight(w.day, kg); weighing = null },
+            onRemove = if (w.existing) ({ vm.deleteWeight(w.day); weighing = null }) else null,
+            onCancel = { weighing = null },
+        )
+    }
 }
+
+/** The weight dialog open on [day], starting from [kg]; [existing]: that day has a weigh-in to remove. */
+private data class Weighing(val day: LocalDate, val kg: Double?, val existing: Boolean)
 
 private fun title(span: Span, today: LocalDate): String = when (span.period) {
     Period.WEEK -> {
@@ -155,7 +182,7 @@ private fun dayCaption(day: LocalDate, kcal: Double?, partial: Boolean, target: 
 }
 
 private fun inSpan(span: Span) = when (span.period) {
-    Period.WEEK -> "this week"
+    Period.WEEK -> if (span.end >= Days.logDay(LocalDateTime.now())) "this week" else "in the week of " + span.start.format(DateTimeFormatter.ofPattern("d MMM"))
     Period.MONTH -> "in " + span.start.format(DateTimeFormatter.ofPattern("MMMM"))
     Period.YEAR -> "in ${span.start.year}"
 }

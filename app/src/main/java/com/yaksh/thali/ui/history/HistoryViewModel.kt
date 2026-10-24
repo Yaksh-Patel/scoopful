@@ -9,6 +9,9 @@ import com.yaksh.thali.log.Period
 import com.yaksh.thali.log.Span
 import com.yaksh.thali.log.Trend
 import com.yaksh.thali.log.Trends
+import com.yaksh.thali.log.WeightEntry
+import com.yaksh.thali.log.WeightView
+import com.yaksh.thali.log.Weights
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,10 +20,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.WeekFields
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** The History tab: one week, month or year at a time, never past the current one. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -41,6 +46,23 @@ class HistoryViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), empty(span.value))
+
+    /** Every weigh-in, oldest first: the dialog starts from the last one. */
+    val weights: StateFlow<List<WeightEntry>> = graph.log.weights()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** The shown span's weigh-ins with their trend. */
+    val weight: StateFlow<WeightView> = combine(span, weights) { s, w -> Weights.view(s.start, s.end, w) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Weights.view(span.value.start, span.value.end, emptyList()))
+
+    /** To one decimal, as a scale reads. Replaces that day's weigh-in, if any. */
+    fun setWeight(day: LocalDate, kg: Double) {
+        viewModelScope.launch { graph.log.setWeight(day, (kg * 10).roundToInt() / 10.0) }
+    }
+
+    fun deleteWeight(day: LocalDate) {
+        viewModelScope.launch { graph.log.deleteWeight(day) }
+    }
 
     fun canGoNext(s: Span) = s.end < today()
 

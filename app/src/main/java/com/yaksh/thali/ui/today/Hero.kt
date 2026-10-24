@@ -53,7 +53,7 @@ import kotlin.math.sin
  * red past the target: a full ring and "over" in plain text (UI-PLAN).
  */
 @Composable
-fun DayHero(total: Nutrients, targetKcal: Int, onTargetTap: (() -> Unit)?, modifier: Modifier = Modifier) {
+fun DayHero(total: Nutrients, targetKcal: Int, onTargetTap: (() -> Unit)?, modifier: Modifier = Modifier, proteinGoal: Int = 0) {
     ThaliCard(modifier) {
         Column(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 20.dp, start = 20.dp, end = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val description = "${Amounts.kcal(total.kcal)} of ${Amounts.kcal(targetKcal.toDouble())} kcal"
@@ -79,6 +79,10 @@ fun DayHero(total: Nutrients, targetKcal: Int, onTargetTap: (() -> Unit)?, modif
             }
             Spacer(Modifier.height(22.dp))
             MacroTiles(total)
+            if (proteinGoal > 0) {
+                Spacer(Modifier.height(18.dp))
+                ProteinGoal(total.proteinG, proteinGoal)
+            }
         }
     }
 }
@@ -123,6 +127,28 @@ fun CalorieRing(fraction: Float, size: Dp, modifier: Modifier = Modifier, stroke
         },
         contentAlignment = Alignment.Center,
     ) { content() }
+}
+
+/**
+ * How far the day's protein is towards the goal: one track in protein's colour, the goal and what's
+ * left in text. Past the goal it reads "met", in the same quiet ink: not a score.
+ */
+@Composable
+private fun ProteinGoal(grams: Double, goal: Int) {
+    val left = goal - grams
+    val status = if (left >= 0.5) "${Amounts.grams(left)} g to go" else "Goal met"
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+        contentDescription = "Protein goal ${goal} grams, ${Amounts.grams(grams)} eaten, $status"
+    }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(8.dp).background(Thali.protein, CircleShape))
+            Spacer(Modifier.width(6.dp))
+            Text("Protein goal · $goal g", style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary, modifier = Modifier.weight(1f))
+            Text(status, style = MaterialTheme.typography.labelMedium, color = Thali.textPrimary)
+        }
+        Spacer(Modifier.height(6.dp))
+        Track((grams / goal).toFloat().coerceIn(0f, 1f), Thali.protein)
+    }
 }
 
 /**

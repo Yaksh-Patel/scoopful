@@ -4,9 +4,9 @@ import java.time.LocalDate
 import java.util.TreeMap
 
 /**
- * The daily target as it was on each day, so a past day is measured against the target it had,
- * not today's. A record holds from its day until the next one; days before the first record use
- * the first. Stored as text in Settings ("2026-10-22=1800,…").
+ * A daily goal (the kcal target, the protein goal) as it was on each day, so a past day is
+ * measured against the goal it had, not today's. A record holds from its day until the next one;
+ * days before the first record use the first. Stored as text in Settings ("2026-10-22=1800,…").
  */
 class TargetHistory private constructor(private val records: TreeMap<LocalDate, Int>, private val fallback: Int) {
 

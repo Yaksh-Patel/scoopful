@@ -31,6 +31,16 @@ class LogSchemaTest {
         exec("CREATE INDEX entries_day ON entries(day)")
     }
 
+    /** Version 2 as shipped in chunk 13: version 1 plus my_foods. */
+    private fun Connection.version2() {
+        version1()
+        exec(
+            """CREATE TABLE my_foods (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, kcal REAL NOT NULL,
+            protein_g REAL NOT NULL, carb_g REAL NOT NULL, fat_g REAL NOT NULL, free_sugar_g REAL, serving_unit TEXT,
+            serving_grams REAL, source TEXT NOT NULL, created TEXT NOT NULL)""",
+        )
+    }
+
     @Test
     fun `upgrading from version 1 keeps every entry and adds my_foods`() {
         db().use { c ->
@@ -60,6 +70,25 @@ class LogSchemaTest {
         // Same tables and indexes; the v1 DDL text here is reflowed, so compare names, then my_foods' SQL.
         assertEquals(fresh.map { it.take(2) }, upgraded.map { it.take(2) })
         assertEquals(fresh.single { it[1] == "my_foods" }, upgraded.single { it[1] == "my_foods" })
+        assertEquals(fresh.single { it[1] == "weights" }, upgraded.single { it[1] == "weights" })
+    }
+
+    @Test
+    fun `upgrading from version 2 keeps foods and adds weights, one per day`() {
+        db().use { c ->
+            c.version2()
+            c.exec(
+                "INSERT INTO my_foods (name, kcal, protein_g, carb_g, fat_g, source, created) VALUES ('x', 1, 0, 0, 0, 'label', '2026-10-22')",
+            )
+
+            LogSchema.upgrade(2) { c.exec(it) }
+
+            assertEquals(listOf(listOf<Any?>(1, "x")), c.rows("SELECT id, name FROM my_foods"))
+            // MealLog.setWeight writes with REPLACE: a second weigh-in the same day replaces the first.
+            c.exec("INSERT OR REPLACE INTO weights (day, kg, logged_at) VALUES ('2026-10-24', 72.6, '2026-10-24T07:00')")
+            c.exec("INSERT OR REPLACE INTO weights (day, kg, logged_at) VALUES ('2026-10-24', 72.2, '2026-10-24T08:00')")
+            assertEquals(listOf(listOf<Any?>("2026-10-24", 72.2)), c.rows("SELECT day, kg FROM weights"))
+        }
     }
 
     @Test

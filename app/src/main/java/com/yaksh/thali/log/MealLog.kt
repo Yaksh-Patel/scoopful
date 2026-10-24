@@ -38,6 +38,9 @@ class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatcher
     /** Bumped on every write to the user's foods. */
     private val foodWrites = MutableStateFlow(0L)
 
+    /** Bumped on every weigh-in written or removed. */
+    private val weightWrites = MutableStateFlow(0L)
+
     fun day(day: LocalDate): Flow<List<LogEntry>> =
         writes.map { query("day = ?", arrayOf(day.toString())) }.flowOn(io)
 
@@ -75,6 +78,31 @@ class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatcher
         if (ids.isEmpty()) return@withContext
         helper.writableDatabase.delete(TABLE, "id IN (${ids.joinToString(",")})", null)
         writes.value++
+    }
+
+    // ---- Weigh-ins ----
+
+    /** Every weigh-in, oldest first. A few hundred rows at most, so History reads them all. */
+    fun weights(): Flow<List<WeightEntry>> = weightWrites.map {
+        helper.readableDatabase.query(WEIGHTS, arrayOf("day", "kg"), null, null, null, null, "day").use { c ->
+            buildList { while (c.moveToNext()) add(WeightEntry(LocalDate.parse(c.getString(0)), c.getDouble(1))) }
+        }
+    }.flowOn(io)
+
+    /** Replaces [day]'s weigh-in, if it had one. */
+    suspend fun setWeight(day: LocalDate, kg: Double) = withContext(io) {
+        val values = ContentValues().apply {
+            put("day", day.toString())
+            put("kg", kg)
+            put("logged_at", LocalDateTime.now().toString())
+        }
+        helper.writableDatabase.insertWithOnConflict(WEIGHTS, null, values, SQLiteDatabase.CONFLICT_REPLACE)
+        weightWrites.value++
+    }
+
+    suspend fun deleteWeight(day: LocalDate) = withContext(io) {
+        helper.writableDatabase.delete(WEIGHTS, "day = ?", arrayOf(day.toString()))
+        weightWrites.value++
     }
 
     // ---- The user's own foods ----
@@ -189,5 +217,6 @@ class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatcher
     private companion object {
         const val TABLE = LogSchema.ENTRIES
         const val MY_FOODS = LogSchema.MY_FOODS
+        const val WEIGHTS = LogSchema.WEIGHTS
     }
 }

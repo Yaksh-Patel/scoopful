@@ -9,6 +9,9 @@ import com.yaksh.thali.Settings
 import com.yaksh.thali.ThemeChoice
 import com.yaksh.thali.food.LabelForm
 import com.yaksh.thali.food.MyFood
+import com.yaksh.thali.goal.Profile
+import com.yaksh.thali.log.Days
+import com.yaksh.thali.log.WeightEntry
 import com.yaksh.thali.parse.CloudModel
 import com.yaksh.thali.parse.CloudProvider
 import com.yaksh.thali.parse.CloudRotation
@@ -18,9 +21,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDateTime
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** The settings screen is a view of [Settings]; every change shows on the other screens at once. */
 class SettingsViewModel(app: Application) : AndroidViewModel(app) {
@@ -31,6 +38,30 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val targetKcal: StateFlow<Int> = settings.targetKcal
     val sizes: StateFlow<Map<String, Double>> = settings.sizes
     val parser: StateFlow<ParserAvailability?> = graph.nanoAvailability
+    val profile: StateFlow<Profile> = settings.profile
+
+    /** Today's protein goal in grams; 0 = none. */
+    val proteinGoal: StateFlow<Int> = settings.proteinHistory.map { it.on(Days.logDay(LocalDateTime.now())) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    /** The last weigh-in, for the calculator's weight and the protein suggestion. */
+    val latestWeight: StateFlow<WeightEntry?> = graph.log.weights().map { it.lastOrNull() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The calculator's "Use": its inputs, its target, and today's weight if it isn't the last one logged. */
+    fun useCalculated(p: Profile, weightKg: Double, kcal: Int) {
+        val kg = (weightKg * 10).roundToInt() / 10.0
+        val last = latestWeight.value?.kg
+        viewModelScope.launch {
+            settings.setProfile(p)
+            settings.setTargetKcal(kcal.coerceIn(Settings.TARGET_RANGE))
+            if (last == null || abs(last - kg) >= 0.05) graph.log.setWeight(Days.logDay(LocalDateTime.now()), kg)
+        }
+    }
+
+    fun setProteinGoal(grams: Int) {
+        viewModelScope.launch { settings.setProteinGoal(if (grams == 0) 0 else grams.coerceIn(Settings.PROTEIN_RANGE)) }
+    }
 
     /** One card per provider (its key), in the order Settings lists them. */
     data class CloudRow(

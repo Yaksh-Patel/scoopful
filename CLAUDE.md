@@ -69,6 +69,10 @@ If you ever find yourself asking the model for a calorie count, the design has g
 - App: `AppGraph` (one of each service per process), `ui/ThaliApp.kt` (two tabs), `ui/today/` (any day's
   screen + `TodayViewModel`), `ui/history/` (week/month/year; numbers in `log/Trends.kt`), `ui/item/` (item sheet), `ui/settings/`, `log/` (`Draft` = chips and sheet edits,
   `MealLog` = the user's log DB with snapshotted numbers, `Days` = 04:00 day boundary + meals).
+- Goals: `goal/TargetCalculator.kt` (Mifflin–St Jeor × activity ± pace, never below resting burn; JVM-tested
+  on worked examples), UI in `ui/goals/` (calculator card, protein and weight dialogs; reused by onboarding).
+  Protein goal = a second `TargetHistory` in Settings (0 = off). Weigh-ins: `weights` table (log DB v3, one per
+  day), `log/Weights.kt` (7-day trailing mean), History's `WeightCard`.
 - My foods (`food/MyFood.kt`, codes `MY:<id>`, ids never reused) live in the log DB (`log/LogSchema.kt`:
   plain SQL, migrations JVM-tested); `FoodDatabase` merges them via `FoodCatalog`. Form: `ui/myfoods/`.
 - Open Food Facts: `online/` (`OnlineFoods` interface, `OpenFoodFacts` = search-a-licious, no key,

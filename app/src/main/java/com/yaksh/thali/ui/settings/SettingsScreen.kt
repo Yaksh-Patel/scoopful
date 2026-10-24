@@ -85,6 +85,8 @@ import com.yaksh.thali.ui.myfoods.MyFoodForm
 import com.yaksh.thali.ui.springClick
 import com.yaksh.thali.ui.theme.Thali
 import com.yaksh.thali.ui.today.TargetDialog
+import com.yaksh.thali.ui.goals.ProteinDialog
+import com.yaksh.thali.ui.goals.TargetCalculatorCard
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -111,6 +113,7 @@ private enum class Page(val title: String, val icon: ImageVector) {
 fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     var editingTarget by remember { mutableStateOf(false) }
+    var editingProtein by remember { mutableStateOf(false) }
     /** The food form: null closed, [FoodForm.food] null for a new food. */
     var foodForm by remember { mutableStateOf<FoodForm?>(null) }
     BackHandler(enabled = page != Page.HOME) { page = Page.HOME }
@@ -141,7 +144,7 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
             when (p) {
                 Page.HOME -> Home(vm) { page = it }
                 Page.APPEARANCE -> Appearance(vm)
-                Page.GOALS -> Goals(vm) { editingTarget = true }
+                Page.GOALS -> Goals(vm, editTarget = { editingTarget = true }, editProtein = { editingProtein = true })
                 Page.PORTIONS -> Portions(vm)
                 Page.MY_FOODS -> MyFoods(vm) { foodForm = it }
                 Page.MODELS -> Models(vm)
@@ -154,6 +157,11 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
     if (editingTarget) {
         val target by vm.targetKcal.collectAsStateWithLifecycle()
         TargetDialog(target, onDone = { t -> t?.let(vm::setTarget); editingTarget = false })
+    }
+    if (editingProtein) {
+        val goal by vm.proteinGoal.collectAsStateWithLifecycle()
+        val weight by vm.latestWeight.collectAsStateWithLifecycle()
+        ProteinDialog(goal, weight?.kg, onDone = { g -> g?.let(vm::setProteinGoal); editingProtein = false })
     }
     foodForm?.let { open ->
         val food = open.food
@@ -184,6 +192,7 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
 private fun Home(vm: SettingsViewModel, open: (Page) -> Unit) {
     val theme by vm.theme.collectAsStateWithLifecycle()
     val target by vm.targetKcal.collectAsStateWithLifecycle()
+    val protein by vm.proteinGoal.collectAsStateWithLifecycle()
     val sizes by vm.sizes.collectAsStateWithLifecycle()
     val myFoods by vm.myFoods.collectAsStateWithLifecycle()
     val rows by vm.cloudRows.collectAsStateWithLifecycle()
@@ -191,7 +200,7 @@ private fun Home(vm: SettingsViewModel, open: (Page) -> Unit) {
 
     Group {
         Entry(Page.APPEARANCE, theme.label + if (theme == ThemeChoice.SYSTEM) " theme" else "", open)
-        Entry(Page.GOALS, "${Amounts.kcal(target.toDouble())} kcal a day", open)
+        Entry(Page.GOALS, "${Amounts.kcal(target.toDouble())} kcal a day" + if (protein > 0) " · $protein g protein" else "", open)
         Entry(Page.PORTIONS, "Katori ${Amounts.grams(sizes.getValue("katori"))} ml · glass ${Amounts.grams(sizes.getValue("glass"))} ml", open)
         Entry(Page.MY_FOODS, myFoods?.size?.let { if (it == 0) "None yet" else "$it ${if (it == 1) "food" else "foods"}" } ?: "…", open, last = true)
     }
@@ -245,16 +254,32 @@ private fun Appearance(vm: SettingsViewModel) {
 }
 
 @Composable
-private fun Goals(vm: SettingsViewModel, editTarget: () -> Unit) {
+private fun Goals(vm: SettingsViewModel, editTarget: () -> Unit, editProtein: () -> Unit) {
     val target by vm.targetKcal.collectAsStateWithLifecycle()
+    val protein by vm.proteinGoal.collectAsStateWithLifecycle()
+    val profile by vm.profile.collectAsStateWithLifecycle()
+    val weight by vm.latestWeight.collectAsStateWithLifecycle()
     Label("Daily target")
     ThaliCard(onClick = editTarget) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("${Amounts.kcal(target.toDouble())} kcal", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            Text("Change", style = MaterialTheme.typography.labelLarge, color = Thali.accentText)
+            Text("Type your own", style = MaterialTheme.typography.labelLarge, color = Thali.accentText)
         }
     }
     Hint("Past days keep the target they had.")
+
+    Label("Work it out")
+    TargetCalculatorCard(profile, weight?.kg, target, onUse = vm::useCalculated)
+    Hint("An estimate to start from: if your weight moves differently over a few weeks, adjust it.")
+
+    Label("Protein goal")
+    ThaliCard(onClick = editProtein) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (protein > 0) "$protein g a day" else "Off", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            Text(if (protein > 0) "Change" else "Set one", style = MaterialTheme.typography.labelLarge, color = Thali.accentText)
+        }
+    }
+    Hint("Optional. Shown on Today under the macros.")
 }
 
 @Composable

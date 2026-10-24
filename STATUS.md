@@ -1,11 +1,11 @@
 # Status — Plan 2
 
-**Current chunk:** 22 — Goals and weight (PLAN.md). Chunks 18–21 done.
+**Current chunk:** 23 — First-run onboarding (PLAN.md). Chunks 18–22 done.
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` (Gemini free tier: 20 calls/day/model).
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
 (~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.
-**Waiting on Yaksh:** phone test of `thali-chunk21-debug.apk` (supersedes 17's and 20's); `evals/data-review.md` (not blocking).
+**Waiting on Yaksh:** phone test of `thali-chunk22-debug.apk` (supersedes 17's, 20's and 21's); `evals/data-review.md` (not blocking).
 **Push pending:** `gh` is logged in to the *work* account; he makes a **private** personal repo
 (INDB licence), then `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
 **Phone-only, still unseen:** Nano parsing, real latency, IME on a real keyboard, a real barcode scan.
@@ -64,6 +64,27 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 
 ## Log
+
+### 2026-10-24 — chunk 22 DONE: goals and weight
+- **Target calculator** (`goal/TargetCalculator.kt`, pure Kotlin): Mifflin–St Jeor (10·kg + 6.25·cm − 5·age
+  + 5 / −161; "Average" = −78 for anyone neither fits) × activity (1.2–1.9) ± pace (7,700 kcal/kg: 0.5 kg a
+  week = 550 a day), rounded to 10. **Never below resting burn**: raised to it, and the working says why.
+  Settings → Goals shows each step of the sum; "Use" saves the inputs (`Profile` in prefs), the target, and
+  today's weight if it differs from the last weigh-in. "Type your own" still opens the plain dialog.
+- **Protein goal** (optional): a second `TargetHistory` (past days keep theirs; 0 = off). Dialog offers 1.2 g
+  per kg from the last weigh-in. Hero: a row under the macros, "Protein goal · 90 g … 73 g to go" / "Goal met".
+- **Weight log:** `weights` table (log DB **v3**, `day` primary key, a second weigh-in the same day replaces
+  it). History → Weight card: 7-day trailing mean as the headline and the line, weigh-ins as dim dots (year:
+  line only, dots buried it), whole-kilo gridlines (≥ 2 kg range), tap or drag to read a day, Edit / Remove,
+  "+ Log weight" (dialog opens focused with the number selected; Done saves). One hue, existing tokens.
+- `inSpan` for a past week now reads "in the week of 12 Oct", not "this week".
+- AVD (light + dark): calculator (34 y, 172 cm, 73.5 kg, light, −0.5 kg → 1,645 / 2,262 / 1,712 → 1,710,
+  matches by hand), Use, profile kept across restart, weight-only change → "Log 73.0 kg · target stays 1,710"
+  → weigh-in on History; protein 90 g → hero row; week/month/year charts; tap + drag; edit, remove, re-log.
+- **AVD lesson:** after ~3 h up the emulator was out of memory (186 MB free, 900 MB swapped): a 5 s GC
+  and an ANR "waiting for KeyEvent" on the Goals page, gone after `adb reboot` (no frame drops on the same
+  steps). Main thread was idle in the trace. If an ANR shows on the AVD, check `/proc/meminfo` first.
+- JVM 196 (+14: formula ×9 on worked examples, weights ×4, v2→v3 migration).
 
 ### 2026-10-24 — chunk 21 DONE: Today, faster to use
 - **Rows swipe** (`SwipeToDismissBox`): left = delete + "Deleted X · Undo" (neutral grey, no red); right =

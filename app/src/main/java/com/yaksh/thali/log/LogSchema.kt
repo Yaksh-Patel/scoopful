@@ -8,10 +8,11 @@ package com.yaksh.thali.log
  * upgraded. To change the schema: bump [VERSION] and add a step to [upgrade]. Never drop user data.
  */
 object LogSchema {
-    const val VERSION = 2
+    const val VERSION = 3
 
     const val ENTRIES = "entries"
     const val MY_FOODS = "my_foods"
+    const val WEIGHTS = "weights"
 
     fun create(exec: (String) -> Unit) {
         V1.forEach(exec)
@@ -20,6 +21,7 @@ object LogSchema {
 
     fun upgrade(from: Int, exec: (String) -> Unit) {
         if (from < 2) V2.forEach(exec)
+        if (from < 3) V3.forEach(exec)
     }
 
     // logged_at is local wall-clock time (ISO), as the user lived it; day is fixed at save.
@@ -63,6 +65,17 @@ object LogSchema {
             serving_grams REAL,
             source TEXT NOT NULL,
             created TEXT NOT NULL
+        )
+        """.trimIndent(),
+    )
+
+    // Chunk 22: weigh-ins, one per log day (a second the same day replaces the first).
+    private val V3 = listOf(
+        """
+        CREATE TABLE $WEIGHTS (
+            day TEXT PRIMARY KEY,
+            kg REAL NOT NULL,
+            logged_at TEXT NOT NULL
         )
         """.trimIndent(),
     )

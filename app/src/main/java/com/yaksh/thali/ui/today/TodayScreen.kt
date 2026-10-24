@@ -274,9 +274,11 @@ private fun DayPage(
 ) {
     val entries by remember(day) { vm.entriesOn(day) }.collectAsStateWithLifecycle(null)
     val target by remember(day) { vm.targetOn(day) }.collectAsStateWithLifecycle(targetFallback)
+    val protein by remember(day) { vm.proteinOn(day) }.collectAsStateWithLifecycle(0)
     DayLog(
         entries = entries,
         targetKcal = target,
+        proteinGoal = protein,
         onTargetTap = onTargetTap,
         onEntryTap = vm::openEntry,
         onEntryDelete = vm::delete,
@@ -303,6 +305,8 @@ fun DayLog(
     /** False: typing searches the food list, so the empty day says that instead. */
     parserReady: Boolean = true,
     onSuggestion: (String) -> Unit = {},
+    /** Grams; 0 = no goal. */
+    proteinGoal: Int = 0,
 ) {
     val total = remember(entries) { Days.total(entries.orEmpty()) }
     val meals = remember(entries) { Days.byMeal(entries.orEmpty()) }
@@ -310,7 +314,7 @@ fun DayLog(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = contentPadding.calculateBottomPadding() + 20.dp),
     ) {
-        item(key = "hero") { DayHero(total, targetKcal, onTargetTap, Modifier.padding(top = 14.dp).animateItem()) }
+        item(key = "hero") { DayHero(total, targetKcal, onTargetTap, Modifier.padding(top = 14.dp).animateItem(), proteinGoal) }
         if (entries?.isEmpty() == true) {
             item(key = "empty") { EmptyPlate(parserReady, onSuggestion, Modifier.padding(top = 24.dp).animateItem()) }
         }

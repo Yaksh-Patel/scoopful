@@ -74,7 +74,7 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
 - **Done when:** AVD: each gesture, Undo, day swipe across the 04:00 boundary; JVM tests for
   the copy-a-meal and query-stripping logic.
 
-### Chunk 22 — Goals and weight · `sonnet`, formula check on `opus`
+### Chunk 22 — Goals and weight · `sonnet`, formula check on `opus` · ✅ DONE 2026-10-24
 - Target calculator (Mifflin–St Jeor + activity level, in code, not the model), shown with its
   working; the user can still type their own number.
 - Optional protein goal, shown in the hero beside the macros.

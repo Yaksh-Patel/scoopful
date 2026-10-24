@@ -62,8 +62,9 @@ Food data. Products the user saves from it are kept on the phone only. The bundl
 | File | What it is |
 |---|---|
 | `CLAUDE.md` | Short project context and the rules that never bend |
-| `PLAN.md` | The chunked work plan |
+| `PLAN.md` | Plan 2: the chunked work plan in progress |
 | `STATUS.md` | Where things stand and what's been learned |
+| `docs/archive/` | Earlier plans and their full logs (Plan 1: chunks 1–17) |
 | `UI-PLAN.md` | Screens, colour tokens, the no-red rule |
 | `API-NOTES.md` | Verified ML Kit GenAI signatures |
 | `evals/` | Golden set, food-matching answer key, eval runs, review sheets |

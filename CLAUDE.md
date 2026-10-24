@@ -51,9 +51,10 @@ If you ever find yourself asking the model for a calorie count, the design has g
 
 ## Where things are
 
-- `PLAN.md` — the chunked work plan. **Read the current chunk only, not the whole file.**
-- `STATUS.md` — handoff log. Read this first; it says where we are. Older detail is in
-  `STATUS-archive.md`: don't read it unless a chunk needs that history.
+- `PLAN.md` — Plan 2, the chunked work plan. **Read the current chunk only, not the whole file.**
+- `STATUS.md` — handoff log. Read this first; it says where we are. Plan 1 (chunks 1–17) and its
+  full log are in `docs/archive/v1/`: don't read them unless a chunk needs that history.
+- Nothing is deleted from the repo: superseded plans and logs move to `docs/archive/`.
 - `evals/` — `CONVENTIONS.md` (what a correct parse is), `golden.jsonl` (generated — edit
   `tools/golden_source.py`), `runs/index.tsv` (every eval run). Score runs with `./eval`.
   `match_key.tsv` — food-matching answer key; unseen rows are never tuned on. Yaksh reviews it

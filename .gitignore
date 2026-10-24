@@ -22,9 +22,8 @@ captures/
 *.iml
 .DS_Store
 
-# Data — large or licence-restricted source files
-data/raw/
+# SQLite scratch files
 *.db-journal
 
-# Eval: raw downloads are duplicated into evals/runs/<run>/predictions.jsonl when scored
-evals/runs/incoming/
+# Tracked on purpose (2026-10-24, Yaksh: keep everything needed on GitHub): data/raw/ (the food DB's
+# sources; INDB's licence is unstated, so the repo stays private) and evals/runs/incoming/ (raw runs).

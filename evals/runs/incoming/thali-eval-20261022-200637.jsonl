@@ -1,0 +1,24 @@
+{"run_id":"20261022-200637","pause_ms":5000,"type":"meta","rows":39,"prompt_version":"c1-conventions","mode":"dev","app_timeout_ms":10000,"model":"gemini-3.6-flash","runner":"jvm-cloud-v1","fields":["name","quantity","unit","basis","sugar"],"device":"cloud (JVM on Mac)","variant_summary":"Instructions written from evals/CONVENTIONS.md; p5 schema; code rules as p6","subset":"dev"}
+{"input":"a bowl of poha","id":"english-007","type":"row","started_ms":0,"items":[{"unit":"plate","quantity":1,"name":"poha","basis":"stated"}],"latency_ms":2007}
+{"input":"a handful of almonds","id":"english-025","type":"row","started_ms":5012,"items":[{"unit":"handful","quantity":1,"name":"almond","basis":"vague"}],"latency_ms":1328}
+{"input":"ek glass doodh haldi wala","id":"hinglish-011","type":"row","started_ms":10014,"items":[{"unit":"glass","quantity":1,"name":"haldi doodh","basis":"stated"}],"latency_ms":2576}
+{"input":"chole bhature ek plate","id":"hinglish-014","type":"row","started_ms":15018,"items":[{"unit":"plate","quantity":1,"name":"chole bhature","basis":"stated"}],"latency_ms":1587}
+{"input":"ek omelette 2 ande ka","id":"hinglish-029","type":"row","started_ms":20022,"items":[{"unit":"egg","quantity":2,"name":"omelette","basis":"stated"}],"latency_ms":1895}
+{"input":"thali: 2 roti, dal, sabzi, chawal, dahi","id":"hinglish-038","type":"row","started_ms":25026,"items":[{"unit":"piece","quantity":2,"name":"roti","basis":"stated"},{"unit":"katori","quantity":1,"name":"dal","basis":"assumed"},{"unit":"katori","quantity":1,"name":"sabzi","basis":"assumed"},{"unit":"plate","quantity":1,"name":"chawal","basis":"assumed"},{"unit":"katori","quantity":1,"name":"dahi","basis":"assumed"}],"latency_ms":1802}
+{"input":"green tea, no sugar","id":"hinglish-039","type":"row","started_ms":30028,"items":[{"unit":"cup","quantity":1,"name":"green tea","basis":"assumed","sugar":"none"}],"latency_ms":54598}
+{"input":"do kele khaye","id":"hindi-007","type":"row","started_ms":84627,"items":[{"unit":"piece","quantity":2,"name":"kela","basis":"stated"}],"latency_ms":1642}
+{"input":"ek katori kheer","id":"hindi-011","type":"row","started_ms":89631,"items":[{"unit":"katori","quantity":1,"name":"kheer","basis":"stated"}],"latency_ms":1534}
+{"input":"dhai roti aur sabzi","id":"fractions-003","type":"row","started_ms":94637,"items":[{"unit":"piece","quantity":2.5,"name":"roti","basis":"stated"},{"unit":"katori","quantity":1,"name":"sabzi","basis":"assumed"}],"latency_ms":1944}
+{"input":"paune do glass doodh","id":"fractions-004","type":"row","started_ms":99643,"items":[{"unit":"glass","quantity":1.75,"name":"doodh","basis":"stated"}],"latency_ms":1638}
+{"input":"teen-chaar biscuit","id":"fractions-012","type":"row","started_ms":104646,"items":[{"unit":"piece","quantity":3.5,"name":"biscuit","basis":"assumed"}],"latency_ms":2562}
+{"input":"double roti 2 slice","id":"fractions-018","type":"row","started_ms":109648,"items":[{"unit":"slice","quantity":2,"name":"bread","basis":"stated"}],"latency_ms":1712}
+{"input":"2 teaspoon sugar in chai","id":"measures-004","type":"row","started_ms":114650,"items":[{"unit":"cup","quantity":1,"name":"chai","basis":"assumed","sugar":"none"},{"unit":"teaspoon","quantity":2,"name":"sugar","basis":"stated"}],"latency_ms":1877}
+{"input":"1 litre buttermilk","id":"measures-013","type":"row","started_ms":119654,"items":[{"unit":"millilitre","quantity":1000,"name":"buttermilk","basis":"stated"}],"latency_ms":1689}
+{"input":"dal","id":"implicit-001","type":"row","started_ms":124659,"items":[{"unit":"katori","quantity":1,"name":"dal","basis":"assumed"}],"latency_ms":1761}
+{"input":"chai","id":"implicit-003","type":"row","started_ms":129663,"items":[{"unit":"cup","quantity":1,"name":"chai","basis":"assumed"}],"latency_ms":74256}
+{"input":"2 roti, dal, bhindi, salad aur dahi","id":"multi-001","type":"row","started_ms":203923,"items":[{"unit":"piece","quantity":2,"name":"roti","basis":"stated"},{"unit":"katori","quantity":1,"name":"dal","basis":"assumed"},{"unit":"katori","quantity":1,"name":"bhindi","basis":"assumed"},{"unit":"bowl","quantity":1,"name":"salad","basis":"assumed"},{"unit":"katori","quantity":1,"name":"dahi","basis":"assumed"}],"latency_ms":1807}
+{"input":"2 paratha, achar, dahi, chai","id":"multi-007","type":"row","started_ms":208926,"error":"Busy: On-device model is busy","latency_ms":262738}
+{"input":"chole chawal","id":"combos-003","type":"row","started_ms":471685,"error":"Busy: On-device model is busy","latency_ms":262972}
+{"input":"pav bhaji","id":"combos-007","type":"row","started_ms":734660,"error":"Busy: On-device model is busy","latency_ms":263026}
+{"input":"mom made aloo paratha, I ate 2","id":"noise-004","type":"row","started_ms":997687,"error":"Busy: On-device model is busy","latency_ms":262946}
+{"input":"around 4pm ate some bhel puri","id":"noise-011","type":"row","started_ms":1260636,"error":"Busy: On-device model is busy","latency_ms":262757}

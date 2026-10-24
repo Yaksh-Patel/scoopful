@@ -74,7 +74,16 @@ class Settings(context: Context) {
     val usesToday: StateFlow<Map<CloudModel, Int>> = _usesToday.asStateFlow()
     @Volatile private var usesDay: LocalDate? = null
 
+    /** Whether to walk through first-run setup; null until [load] has read the file. */
+    private val _onboarding = MutableStateFlow<Boolean?>(null)
+    val onboarding: StateFlow<Boolean?> = _onboarding.asStateFlow()
+
     suspend fun load() = withContext(Dispatchers.IO) {
+        // First, before anything below writes to the file: an empty one is a fresh install.
+        val stage = prefs.getString(ONBOARDING, null)
+        val decided = onboardingStage(stage, anyPrefs = prefs.all.isNotEmpty())
+        if (decided != stage) prefs.edit().putString(ONBOARDING, decided).apply()
+        _onboarding.value = decided == STAGE_PENDING
         _theme.value = prefs.getString(THEME, null)?.let { n -> ThemeChoice.entries.firstOrNull { it.name == n } }
             ?: ThemeChoice.SYSTEM
         applyNightMode(_theme.value)
@@ -105,6 +114,12 @@ class Settings(context: Context) {
             usesDay = day
             _usesToday.value = decodeUses(prefs.getString(USES, null))
         }
+    }
+
+    /** Finished or skipped: either way it's never shown again. */
+    suspend fun finishOnboarding(skipped: Boolean) {
+        _onboarding.value = false
+        withContext(Dispatchers.IO) { prefs.edit().putString(ONBOARDING, if (skipped) "skipped" else "done").apply() }
     }
 
     suspend fun setModelOn(m: CloudModel, on: Boolean) {
@@ -211,6 +226,16 @@ class Settings(context: Context) {
         private const val ROTATION = "rotation"
         private const val USES_DAY = "uses_day"
         private const val USES = "uses"
+        private const val ONBOARDING = "onboarding"
+        internal const val STAGE_PENDING = "pending"
+        internal const val STAGE_EXISTING = "existing"
+
+        /**
+         * "pending" until finished ("done") or skipped ("skipped"). A file with settings in it but no
+         * stage is an install from before onboarding (chunk 23): "existing", never shown it.
+         */
+        internal fun onboardingStage(stored: String?, anyPrefs: Boolean): String =
+            stored ?: if (anyPrefs) STAGE_EXISTING else STAGE_PENDING
 
         /** "GEMINI=3,CLAUDE=1" ↔ counts; unknown names (a model removed later) are dropped. */
         internal fun encodeUses(m: Map<CloudModel, Int>) = m.entries.joinToString(",") { "${it.key.name}=${it.value}" }

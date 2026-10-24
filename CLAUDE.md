@@ -73,6 +73,8 @@ If you ever find yourself asking the model for a calorie count, the design has g
   on worked examples), UI in `ui/goals/` (calculator card, protein and weight dialogs; reused by onboarding).
   Protein goal = a second `TargetHistory` in Settings (0 = off). Weigh-ins: `weights` table (log DB v3, one per
   day), `log/Weights.kt` (7-day trailing mean), History's `WeightCard`.
+- First run: `ui/onboarding/` (welcome → target → katori → keys → done), gated in `MainActivity` on
+  `Settings.onboarding`; reuses Settings' pieces through `SettingsViewModel`. Pre-chunk-23 installs = "existing", never shown.
 - My foods (`food/MyFood.kt`, codes `MY:<id>`, ids never reused) live in the log DB (`log/LogSchema.kt`:
   plain SQL, migrations JVM-tested); `FoodDatabase` merges them via `FoodCatalog`. Form: `ui/myfoods/`.
 - Open Food Facts: `online/` (`OnlineFoods` interface, `OpenFoodFacts` = search-a-licious, no key,

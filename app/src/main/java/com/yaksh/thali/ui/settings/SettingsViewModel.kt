@@ -59,6 +59,10 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun finishOnboarding(skipped: Boolean) {
+        viewModelScope.launch { settings.finishOnboarding(skipped) }
+    }
+
     fun setProteinGoal(grams: Int) {
         viewModelScope.launch { settings.setProteinGoal(if (grams == 0) 0 else grams.coerceIn(Settings.PROTEIN_RANGE)) }
     }

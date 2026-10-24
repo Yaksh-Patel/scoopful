@@ -1,15 +1,15 @@
 # Status — Plan 2
 
-**Current chunk:** 23 — First-run onboarding (PLAN.md). Chunks 18–22 done.
+**Current chunk:** 24 — Motion and voice (PLAN.md). Chunks 18–23 done.
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` (Gemini free tier: 20 calls/day/model).
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
 (~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.
-**Waiting on Yaksh:** phone test of `thali-chunk22-debug.apk` (supersedes 17's, 20's and 21's); `evals/data-review.md` (not blocking).
+**Waiting on Yaksh:** phone test of `thali-chunk23-debug.apk` (supersedes 17's, 20–22's; installs over his data, so no onboarding); `evals/data-review.md` (not blocking).
 **Push pending:** `gh` is logged in to the *work* account; he makes a **private** personal repo
 (INDB licence), then `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
 **Phone-only, still unseen:** Nano parsing, real latency, IME on a real keyboard, a real barcode scan.
-**Last updated:** 2026-10-24
+**Last updated:** 2026-10-24 (chunk 23)
 
 ---
 
@@ -64,6 +64,25 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 
 ## Log
+
+### 2026-10-24 — chunk 23 DONE: first-run onboarding
+- `ui/onboarding/OnboardingScreen.kt`: Welcome (thali drawing, a sentence typing itself into three food
+  names, **no numbers**: none were looked up; three points) → **target** (typed, or `TargetCalculatorCard`)
+  → **katori** (three bowls drawn to scale by cube root of volume; glass/bowl/cup as Settings' rows) →
+  **models** (Nano status, free providers' cards, paid folded away) → **done** (summary). Progress dots,
+  Back, Skip on every step but the last. Everything saves as tapped via `SettingsViewModel`, so Skip keeps it.
+- `Settings.onboarding` (null until loaded; `MainActivity` shows a plain surface meanwhile, then crossfades).
+  Stage in prefs: `pending` / `done` / `skipped` / **`existing`** = a prefs file with settings but no stage,
+  decided in `load()` **before** its first write (an empty file is the only sign of a fresh install).
+  Killed halfway: still `pending`, shown again. Restored from backup: settings present, so not shown.
+- Settings shares `ModelCard`, `SizeRow`, `OnPhoneCard`, `modelsSummary` (now internal); `ThaliDrawing` too.
+- AVD: chunk-22 install upgraded → Today, stage `existing`. `pm clear` → full walk (light): 34/172/73.5,
+  Lose 0.5 → 1,600 (by hand: 1,562 × 1.375 − 550), weight 73.5 logged, large katori 200 ml saved, Groq key
+  saved from onboarding, done → relaunch → Today. Dark: all five steps. Skip → `skipped` → Today on
+  relaunch. Killed on step 2 → welcome again. AVD data restored from a backup afterwards (keys gone: re-enter).
+- **Caught on the AVD:** outside `ThaliApp`'s Scaffold nothing sets the content colour, so unstyled text was
+  black on dark. The onboarding root is a `Surface(contentColor = textPrimary)`. Any new top-level screen needs the same.
+- JVM 197 (+1: onboarding stage).
 
 ### 2026-10-24 — chunk 22 DONE: goals and weight
 - **Target calculator** (`goal/TargetCalculator.kt`, pure Kotlin): Mifflin–St Jeor (10·kg + 6.25·cm − 5·age

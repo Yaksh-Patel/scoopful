@@ -78,7 +78,7 @@ fun EmptyPlate(parserReady: Boolean, onSuggestion: (String) -> Unit, modifier: M
 
 /** The thali: a rimmed plate, three katoris, a roti and rice, steam drifting up. Decoration only. */
 @Composable
-private fun ThaliDrawing(modifier: Modifier) {
+internal fun ThaliDrawing(modifier: Modifier) {
     val t = rememberInfiniteTransition(label = "steam")
     val phase by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart), label = "phase")
     val plate = Thali.surfaceRaised

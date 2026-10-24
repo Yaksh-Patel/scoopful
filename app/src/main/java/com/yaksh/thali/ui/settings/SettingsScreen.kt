@@ -206,22 +206,21 @@ private fun Home(vm: SettingsViewModel, open: (Page) -> Unit) {
     }
     Spacer(Modifier.padding(top = 14.dp))
     Group {
-        // "Gemini ×3 · Groq · free first"
-        val on = rows.filter { it.saved }.mapNotNull { r -> r.models.count { it.enabled }.takeIf { it > 0 }?.let { r.provider to it } }
-        Entry(
-            Page.MODELS,
-            if (on.isEmpty()) "None on · meals are read on this phone"
-            else on.joinToString(" · ") { (p, n) -> p.label + if (n > 1) " ×$n" else "" } +
-                if (on.sumOf { it.second } > 1) " · ${rotation.label.lowercase()}" else "",
-            open,
-            last = true,
-        )
+        Entry(Page.MODELS, modelsSummary(rows, rotation), open, last = true)
     }
     Spacer(Modifier.padding(top = 14.dp))
     Group {
         Entry(Page.FOOD_DATA, "INDB · USDA · Open Food Facts · fonts", open)
         Entry(Page.ABOUT, "Thali ${versionName()}", open, last = true)
     }
+}
+
+/** "Gemini ×3 · Groq · free first", or "None on · meals are read on this phone". */
+internal fun modelsSummary(rows: List<SettingsViewModel.CloudRow>, rotation: RotationMode): String {
+    val on = rows.filter { it.saved }.mapNotNull { r -> r.models.count { it.enabled }.takeIf { it > 0 }?.let { r.provider to it } }
+    return if (on.isEmpty()) "None on · meals are read on this phone"
+    else on.joinToString(" · ") { (p, n) -> p.label + if (n > 1) " ×$n" else "" } +
+        if (on.sumOf { it.second } > 1) " · ${rotation.label.lowercase()}" else ""
 }
 
 @Composable
@@ -343,19 +342,25 @@ private fun Models(vm: SettingsViewModel) {
         rows.forEach { row -> ModelCard(row, vm) }
     }
     Label("On this phone")
+    OnPhoneCard(parser, cloud = rows.any { r -> r.saved && r.models.any { it.enabled } })
+}
+
+/** Gemini Nano and whether it's ready. */
+@Composable
+internal fun OnPhoneCard(parser: ParserAvailability?, cloud: Boolean) {
     ThaliCard {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBubble(Icons.Rounded.PhoneAndroid, size = 40.dp)
             Column(Modifier.padding(start = 14.dp)) {
                 Text("Gemini Nano", style = MaterialTheme.typography.bodyLarge)
-                Text(parserStatus(parser, rows.any { r -> r.saved && r.models.any { it.enabled } }), style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary)
+                Text(parserStatus(parser, cloud), style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary)
             }
         }
     }
 }
 
 @Composable
-private fun ModelCard(row: SettingsViewModel.CloudRow, vm: SettingsViewModel) {
+internal fun ModelCard(row: SettingsViewModel.CloudRow, vm: SettingsViewModel) {
     var pasted by remember { mutableStateOf("") }
     var confirmRemove by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
@@ -548,7 +553,7 @@ private fun modelStatus(row: SettingsViewModel.ModelRow): String {
 }
 
 @Composable
-private fun SizeRow(unit: String, ml: Double, onPick: (Double) -> Unit) {
+internal fun SizeRow(unit: String, ml: Double, onPick: (Double) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(unit.replaceFirstChar(Char::uppercase), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(64.dp))
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {

@@ -81,7 +81,7 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
 - Weight log (quick entry) and a trend chart on History (one hue, dataviz rules).
 - **Done when:** JVM tests for the formula against worked examples; AVD both themes.
 
-### Chunk 23 — First-run onboarding · `sonnet`
+### Chunk 23 — First-run onboarding · `sonnet` · ✅ DONE 2026-10-24
 - Welcome → goal (calculator or typed) → your katori → models (optional keys, free ones first)
   → done. Skippable; never shown again once finished or skipped.
 - **Done when:** fresh install on the AVD walks through; existing installs never see it.

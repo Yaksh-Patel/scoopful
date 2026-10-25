@@ -7,7 +7,7 @@
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
 (~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.
-**Waiting on Yaksh:** phone test of `thali-chunk24-debug.apk` (the only APK kept; older ones deleted 2026-10-25; installs over his data, so no onboarding); `evals/data-review.md` (not blocking).
+**Waiting on Yaksh:** phone test of `scoopful-chunk27-debug.apk` (the only APK kept; chunk 24's and the stale release build deleted 2026-10-26; same package, so it installs over his data and skips onboarding); `evals/data-review.md` (not blocking).
 **Phone check for chunks 25–27:** the Add sheet with the real keyboard (form, Open Food Facts, scan); dragging the portion slider;
 the tab switch (fixed on the AVD, the stutter was reported on the phone); the + hub's Say it and Scan.
 **Push pending:** `gh` is logged in to the *work* account; he makes a **private** personal repo
@@ -91,9 +91,8 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 - **Found on the way: idle CPU.** Today's empty day kept a debug build's main thread at ~90% forever: the katori's
   endless steam (the old thali's too). Now it plays 3 cycles and settles, at most once a minute → idle 0%.
 - AVD cold start of a debug build is 4.5–12 s (same on the previous commit; not a regression; check release on the phone).
-- **Unexplained:** between two sessions the AVD's prefs changed to katori 200, glass 195, Groq switched off; no code
-  path does that on its own and no input of mine touched those screens. Restored; prefs were then watched after
-  every step this chunk and didn't move again. If it shows on the phone, it's real.
+- The AVD's prefs changing between sessions (katori 200, glass 195, Groq off) was Yaksh trying the app on the AVD,
+  not a bug. Restored to katori 175, glass 250, Groq on for testing.
 - JVM 202 (no new tests: all UI wiring). The + lost its coloured shadow while bisecting (cheaper; looks fine).
 
 ### 2026-10-25 — chunk 26 DONE: Scoopful, and a brighter icon

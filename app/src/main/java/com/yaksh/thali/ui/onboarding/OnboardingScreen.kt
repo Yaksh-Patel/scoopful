@@ -205,7 +205,7 @@ private fun Welcome() {
     Point(Icons.AutoMirrored.Rounded.MenuBook, "Numbers from a food list", "A model only reads your words. Every number comes from the Indian Nutrient Databank and USDA.")
     Point(Icons.Rounded.Lock, "Kept on this phone", "Your log and your foods, with no account. Keys are encrypted and never backed up.")
     Text(
-        "Setup takes a minute. Everything in it is in Settings later, so skip anything.",
+        "Setup takes a minute. Everything in it is in the You tab later, so skip anything.",
         style = MaterialTheme.typography.bodySmall,
         color = Thali.textSecondary,
         modifier = Modifier.padding(top = 8.dp, start = 4.dp),
@@ -298,7 +298,7 @@ private fun Goal(vm: SettingsViewModel, typeOwn: () -> Unit) {
     }
     Small("Or work it out")
     TargetCalculatorCard(profile, weight?.kg, target, onUse = vm::useCalculated)
-    Small("An estimate to start from. If your weight moves differently over a few weeks, adjust it in Settings → Goals.", top = 8)
+    Small("An estimate to start from. If your weight moves differently over a few weeks, adjust it in You → Goals.", top = 8)
 }
 
 /** The katori on its own slider, drawn large; then the other containers the same way, smaller. */
@@ -378,7 +378,7 @@ private fun Done(vm: SettingsViewModel) {
         IconBubble(Icons.Rounded.CheckCircle, size = 88.dp)
         Text("You're set", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 16.dp))
         Text(
-            "Change any of this in Settings, from the gear on Today.",
+            "Change any of this later in the You tab.",
             style = MaterialTheme.typography.bodyMedium,
             color = Thali.textSecondary,
             textAlign = TextAlign.Center,

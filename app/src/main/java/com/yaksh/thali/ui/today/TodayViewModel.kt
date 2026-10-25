@@ -44,6 +44,8 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -77,6 +79,8 @@ data class TodayUi(
     /** The week strip: [day]'s week, and which of its days have anything logged. */
     val week: List<LocalDate> = emptyList(),
     val loggedInWeek: Set<LocalDate> = emptySet(),
+    /** "Say it" from the add hub: the input bar starts listening, then calls [TodayViewModel.listenStarted]. */
+    val listen: Boolean = false,
 ) {
     val isToday get() = day == today
 }
@@ -92,9 +96,10 @@ sealed interface Sheet {
 
     /**
      * Search the food list to add an item. [recent] is null while the user's usual foods load;
-     * [query] is what was typed or said when the parser couldn't read it.
+     * [query] is what was typed or said when the parser couldn't read it. [scan]: opened from the
+     * add hub's Scan, so the barcode scanner starts at once.
      */
-    data class Add(val recent: List<RecentFood>? = null, val query: String = "") : Sheet {
+    data class Add(val recent: List<RecentFood>? = null, val query: String = "", val scan: Boolean = false) : Sheet {
         override val searching get() = true
     }
 }
@@ -141,6 +146,9 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
 
     /** The protein goal [d] had; 0 = none. */
     fun proteinOn(d: LocalDate): Flow<Int> = settings.proteinHistory.map { it.on(d) }
+
+    /** The user's own foods, newest first: the add hub lists them. */
+    val myFoods: StateFlow<List<MyFood>> = log.myFoodList().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _events = Channel<TodayEvent>(Channel.BUFFERED)
     val events: Flow<TodayEvent> = _events.receiveAsFlow()
@@ -311,10 +319,14 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
 
     fun closeSheet() = _ui.update { it.copy(sheet = null) }
 
+    /** "Say it" in the add hub: Today's input bar listens, as if its mic were tapped. */
+    fun requestListen() = _ui.update { it.copy(listen = true) }
+    fun listenStarted() = _ui.update { it.copy(listen = false) }
+
     // ---- Adding from the food list (works without the parser) ----
 
-    fun openAdd(query: String = "") {
-        _ui.update { it.copy(sheet = Sheet.Add(query = query)) }
+    fun openAdd(query: String = "", scan: Boolean = false) {
+        _ui.update { it.copy(sheet = Sheet.Add(query = query, scan = scan)) }
         viewModelScope.launch {
             val t = Days.logDay(LocalDateTime.now())
             val entries = log.range(t.minusDays(Recents.WINDOW_DAYS - 1), t).first()
@@ -335,11 +347,16 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
 
     /** "Same as yesterday's lunch": the meal's items onto the strip, in the same amounts, to check and save. */
     fun copyMeal() {
-        val copy = _ui.value.mealCopy ?: return
+        copyEntries(_ui.value.mealCopy?.entries ?: return)
+    }
+
+    /** A meal from any day (the add hub's "Pick a day…", then the meal's copy button) onto the strip. */
+    fun copyEntries(entries: List<LogEntry>) {
+        if (entries.isEmpty()) return
         viewModelScope.launch {
             val sizes = _ui.value.sizes
-            val items = copy.entries.mapNotNull { e -> foods.food(e.foodCode)?.let { DraftItem.copied(nextKey++, e, it, sizes) } }
-            val gone = copy.entries.size - items.size
+            val items = entries.mapNotNull { e -> foods.food(e.foodCode)?.let { DraftItem.copied(nextKey++, e, it, sizes) } }
+            val gone = entries.size - items.size
             _ui.update {
                 it.copy(
                     draft = it.draft.add(*items.toTypedArray()),

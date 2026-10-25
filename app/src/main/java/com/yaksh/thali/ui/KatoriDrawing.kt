@@ -1,14 +1,12 @@
 package com.yaksh.thali.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -20,8 +18,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import com.yaksh.thali.ui.theme.Thali
+import kotlinx.coroutines.launch
 import kotlin.math.sin
 
 /**
@@ -29,18 +29,33 @@ import kotlin.math.sin
  * with rice, a coriander leaf that sways a little and steam rising. Today's empty day and the
  * onboarding welcome use it. The shapes are the icon's own path strings (`res/drawable/ic_launcher_*`,
  * 108-unit box), so the two never drift apart. Decoration only: nothing is read off it.
+ *
+ * The steam and the leaf play for a few cycles when it appears, then settle: an endless loop kept a
+ * debug build's main thread busy every frame while Today sat empty (chunk 27), and costs battery on
+ * any build.
  */
 @Composable
 fun KatoriDrawing(modifier: Modifier) {
     // Animations removed (system setting): the steam holds mid-rise, the leaf still.
     val still = LocalReduceMotion.current
-    val t = rememberInfiniteTransition(label = "katori")
-    val drift by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart), label = "steam")
-    val sway by t.animateFloat(-1f, 1f, infiniteRepeatable(tween(1900), RepeatMode.Reverse), label = "leaf")
-    val phase = if (still) 0.35f else drift
-    val leafTilt = if (still) 0f else sway * 6f
+    // Steam: STEAM_CYCLES rises, ending mid-rise. Leaf: a few swings easing back to rest. At most
+    // once a minute: coming back to Today from another tab shows it settled, not replaying.
+    val play = remember { !still && System.currentTimeMillis() - lastPlayed > REPLAY_MS }
+    val drift = remember { Animatable(if (play) 0f else STEAM_CYCLES + 0.35f) }
+    val sway = remember { Animatable(0f) }
+    LaunchedEffect(play) {
+        if (!play) return@LaunchedEffect
+        lastPlayed = System.currentTimeMillis()
+        launch { drift.animateTo(STEAM_CYCLES + 0.35f, tween(((STEAM_CYCLES + 0.35f) * 2600).toInt(), easing = LinearEasing)) }
+        launch {
+            listOf(1f, -1f, 0.7f, -0.5f, 0.25f, 0f).forEach { sway.animateTo(it, tween(950)) }
+        }
+    }
     val steam = Thali.textSecondary
-    Canvas(modifier) {
+    // Read in the draw phase only, in its own layer: each frame redraws just this, nothing recomposes.
+    Canvas(modifier.graphicsLayer()) {
+        val phase = if (still) 0.35f else drift.value % 1f
+        val leafTilt = if (still) 0f else sway.value * 6f
         val s = size.minDimension / 108f
         withTransform({
             translate((size.width - 108 * s) / 2, (size.height - 108 * s) / 2)
@@ -78,6 +93,11 @@ private fun DrawScope.steam(phase: Float, ink: Color) {
         drawPath(path, ink.copy(alpha = alpha), style = Stroke(1.6f, cap = StrokeCap.Round))
     }
 }
+
+private const val STEAM_CYCLES = 3
+private const val REPLAY_MS = 60_000L
+/** When the steam last played, in this process. */
+private var lastPlayed = 0L
 
 private fun path(d: String) = PathParser().parsePathString(d).toPath()
 

@@ -128,7 +128,7 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
   drawn as vectors in the app's own palette; two or three options shown as previews first.
 - **Done when:** AVD launcher shows the new name and icon in light, dark and themed-icon mode.
 
-### Chunk 27 — Navigation and the add hub · `opus` for the design, `sonnet` to build
+### Chunk 27 — Navigation and the add hub · `opus` for the design, `sonnet` to build · ✅ DONE 2026-10-26
 - **One place to add anything:** a prominent add button opening every way in at once: say, type,
   scan a barcode, photo (placeholder until chunk 30), search the food list, usual foods, copy a
   meal. The barcode moves out of the search box to here.

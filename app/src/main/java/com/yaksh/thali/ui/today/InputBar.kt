@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -104,6 +105,9 @@ fun InputBar(
     /** Search the food list instead: the traditional path, and the one that works without the parser. */
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The add hub's "Say it": listen now, as if the mic were tapped, and say so with [onListenStarted]. */
+    listenNow: Boolean = false,
+    onListenStarted: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
@@ -147,6 +151,12 @@ fun InputBar(
             !speech.available -> openDialog()
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED -> listen()
             else -> permission.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+    LaunchedEffect(listenNow) {
+        if (listenNow) {
+            onListenStarted()
+            onMic()
         }
     }
 

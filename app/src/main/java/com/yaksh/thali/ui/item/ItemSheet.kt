@@ -288,6 +288,8 @@ fun AddFoodSheet(
     searchOnline: suspend (String) -> OnlineSearch,
     lookupBarcode: suspend (String) -> BarcodeLookup,
     onClose: () -> Unit,
+    /** Opened from the add hub's Scan: the scanner starts at once, the search is behind it. */
+    startScan: Boolean = false,
 ) {
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -296,7 +298,7 @@ fun AddFoodSheet(
         contentColor = Thali.textPrimary,
     ) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
-            SearchOrCreate(query, onCreate, onPick, searchOnline, lookupBarcode) { hooks ->
+            SearchOrCreate(query, onCreate, onPick, searchOnline, lookupBarcode, startScan) { hooks ->
                 FoodSearch(
                     hooks = hooks, search = search, onPick = onPick, onCancel = null,
                     onDelete = onClose, deleteLabel = "Cancel", title = "Add a food",
@@ -312,7 +314,6 @@ private class SearchHooks(
     val query: String,
     val create: (String) -> Unit,
     val online: (String) -> Unit,
-    val scan: (String) -> Unit,
     /** Why the last scan didn't work, if it didn't. */
     val notice: String?,
 )
@@ -330,6 +331,7 @@ private fun SearchOrCreate(
     onPick: (Candidate) -> Unit,
     searchOnline: suspend (String) -> OnlineSearch,
     lookupBarcode: suspend (String) -> BarcodeLookup,
+    startScan: Boolean = false,
     search: @Composable (SearchHooks) -> Unit,
 ) {
     var query by remember { mutableStateOf(initial) }
@@ -360,6 +362,17 @@ private fun SearchOrCreate(
             then()
         }
     }
+    fun scan() {
+        notice = null
+        keyboardGone {
+            when (val r = BarcodeScanner.scan(context)) {
+                is BarcodeScanner.Result.Code -> barcode = r.value
+                BarcodeScanner.Result.Cancelled -> Unit
+                is BarcodeScanner.Result.Failed -> notice = r.message
+            }
+        }
+    }
+    LaunchedEffect(Unit) { if (startScan) scan() }
     val f = form
     val q = onlineQuery
     val b = barcode
@@ -420,17 +433,6 @@ private fun SearchOrCreate(
                 query = query,
                 create = { typed -> query = typed; form = LabelForm(name = typed.trim().replaceFirstChar(Char::uppercase)) },
                 online = { typed -> query = typed; keyboardGone { onlineQuery = typed.trim() } },
-                scan = { typed ->
-                    query = typed
-                    notice = null
-                    keyboardGone {
-                        when (val r = BarcodeScanner.scan(context)) {
-                            is BarcodeScanner.Result.Code -> barcode = r.value
-                            BarcodeScanner.Result.Cancelled -> Unit
-                            is BarcodeScanner.Result.Failed -> notice = r.message
-                        }
-                    }
-                },
                 notice = notice,
             ),
         )
@@ -474,11 +476,6 @@ private fun FoodSearch(
         onValueChange = { query = it },
         singleLine = true,
         placeholder = { Text("Search the food list") },
-        trailingIcon = {
-            IconButton(onClick = { hooks.scan(query.text) }) {
-                Icon(ThaliIcons.Barcode, contentDescription = "Scan a barcode", tint = Thali.textSecondary)
-            }
-        },
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp).focusRequester(focus),
     )
     // Under the box, not the results: with the keyboard up, the end of the list is hidden.

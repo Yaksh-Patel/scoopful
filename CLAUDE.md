@@ -71,8 +71,9 @@ If you ever find yourself asking the model for a calorie count, the design has g
   (household volumes; a source serving only when it's one item) → per-100 g arithmetic.
 - Katori/bowl/glass/cup sizes: `ui/portions/VesselSlider.kt` (one control for Settings, onboarding and the item
   sheet: vessel drawn to scale, ml slider + −/+, Small/Medium/Large ticks). Ranges and snapping: `Settings.SIZE_RANGES`/`snapSize`.
-- App: `AppGraph` (one of each service per process), `ui/ThaliApp.kt` (two tabs), `ui/today/` (any day's
-  screen + `TodayViewModel`), `ui/history/` (week/month/year; numbers in `log/Trends.kt`), `ui/item/` (item sheet), `ui/settings/`, `log/` (`Draft` = chips and sheet edits,
+- App: `AppGraph` (one of each service per process), `ui/ThaliApp.kt` (Today · History · You tabs + the +
+  add hub `ui/add/AddHub.kt`, chunk 27; You = `ui/settings/` home), `ui/today/` (any day's screen + `TodayViewModel`;
+  the hub drives it: food added anywhere lands on today's strip), `ui/history/` (week/month/year; numbers in `log/Trends.kt`), `ui/item/` (item sheet), `ui/settings/`, `log/` (`Draft` = chips and sheet edits,
   `MealLog` = the user's log DB with snapshotted numbers, `Days` = 04:00 day boundary + meals).
 - Goals: `goal/TargetCalculator.kt` (Mifflin–St Jeor × activity ± pace, never below resting burn; JVM-tested
   on worked examples), UI in `ui/goals/` (calculator card, protein and weight dialogs; reused by onboarding).
@@ -99,6 +100,8 @@ If you ever find yourself asking the model for a calorie count, the design has g
   a logged row (`MorphSource`) grows into its item sheet (`MorphSheet`, in the app's window, not a
   ModalBottomSheet). Hand the overlay data (`InOverlay(value) { }`), never a lambda that captures changing state.
   `LocalReduceMotion` = system "Remove animations": Compose snaps its own animations; loops and `delay` sequences check it.
+  No endless loops on screens that can sit open (the katori's steam plays a few cycles, ≤ once a minute); animate
+  in a layer or the layout/draw phase, never by re-measuring a shadowed parent (chunk 27 tab-bar lesson).
 - Speech: `speech/SpeechInput.kt` (SpeechRecognizer, en-IN, partials + RMS waveform in the input bar); RECORD_AUDIO on
   first mic tap; refused, no recogniser, or a service error → the system dialog. The AVD can't recognise (no network
   speech, no offline en-IN pack): it shows the bar and waveform, then falls back.

@@ -1,0 +1,134 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Scoopful navigation options</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=block" rel="stylesheet">
+<style>
+  :root { --surface:#FAF8F4; --raised:#F1EDE6; --edge:#E6E1D8; --ink:#1C1A17; --ink2:#6B665E; --saffron:#FFA424; --saffronText:#9A5A00; --wash:#FFE9C7; --protein:#6C5FD8; --carbs:#008300; --fat:#C2457A; }
+  body { margin:0; padding:24px 28px; background:#ECE8E1; font:14px/1.4 "Plus Jakarta Sans", sans-serif; color:var(--ink); }
+  h1 { font:700 24px "Bricolage Grotesque"; margin:0 0 2px; }
+  .sub { color:#6b665e; margin:0 0 18px; max-width: 1180px; }
+  .opt { display:grid; grid-template-columns: 250px repeat(3, 300px); gap:22px; align-items:start; padding:18px 0; border-top:1px solid #d9d2c6; }
+  .opt h2 { font:700 19px "Bricolage Grotesque"; margin:0 0 6px; }
+  .opt p { margin:0 0 8px; color:#5f5a52; font-size:13px; }
+  .opt ul { margin:0; padding-left:16px; color:#5f5a52; font-size:13px; }
+  .cap { font-size:12px; color:#6b665e; text-align:center; margin-top:6px; }
+  .phone { width:300px; height:620px; border-radius:34px; background:var(--surface); position:relative; overflow:hidden; box-shadow:0 10px 30px rgba(60,40,10,.18); border:6px solid #1c1a17; box-sizing:border-box; }
+  .status { height:22px; font-size:11px; padding:6px 18px 0; display:flex; justify-content:space-between; color:#333; }
+  .hdr { display:flex; justify-content:space-between; align-items:flex-start; padding:8px 16px 0; }
+  .hdr b { font:700 21px "Bricolage Grotesque"; display:block; }
+  .hdr small { color:var(--ink2); font-size:11px; }
+  .gear { width:30px; height:30px; border-radius:50%; background:var(--raised); display:flex; align-items:center; justify-content:center; font-size:15px; color:#555; }
+  .week { display:flex; justify-content:space-between; padding:10px 16px 0; font-size:11px; color:#9a958c; text-align:center; }
+  .week span b { display:block; font-size:13px; color:#9a958c; margin-top:2px; }
+  .week .on b { background:var(--saffron); color:#1c1a17; border-radius:50%; width:26px; height:26px; line-height:26px; margin:2px auto 0; }
+  .card { margin:12px 14px 0; background:var(--raised); border-radius:20px; padding:12px; }
+  .ring { width:96px; height:96px; border-radius:50%; margin:0 auto; background:conic-gradient(var(--saffron) 0 58%, #E2DCD2 58% 100%); display:flex; align-items:center; justify-content:center; }
+  .ring div { width:78px; height:78px; border-radius:50%; background:var(--raised); display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .ring b { font:700 22px "Bricolage Grotesque"; } .ring small { font-size:9px; color:var(--ink2); }
+  .macros { display:flex; justify-content:space-between; margin-top:10px; font-size:10px; color:var(--ink2); }
+  .macros b { color:var(--ink); font-size:13px; display:block; }
+  .meal { margin:10px 14px 0; font-size:11px; color:var(--ink2); font-weight:600; }
+  .row { margin:6px 14px 0; background:var(--raised); border-radius:14px; padding:8px 12px; display:flex; justify-content:space-between; font-size:12px; }
+  .row small { color:var(--ink2); display:block; font-size:10px; }
+  .input { position:absolute; left:12px; right:12px; bottom:86px; height:42px; border-radius:21px; background:var(--raised); border:1px solid var(--edge); display:flex; align-items:center; padding:0 6px 0 14px; color:#8d877d; font-size:12px; justify-content:space-between; }
+  .input .mic { width:32px; height:32px; border-radius:50%; background:#E6E1D8; display:flex; align-items:center; justify-content:center; color:#333; }
+  .nav { position:absolute; left:0; right:0; bottom:14px; display:flex; justify-content:center; align-items:center; gap:10px; }
+  .pill { background:var(--raised); border-radius:30px; padding:5px; display:flex; gap:4px; box-shadow:0 6px 16px rgba(90,58,0,.18); align-items:center; }
+  .tab { padding:9px 13px; border-radius:24px; color:#8d877d; font-size:12px; font-weight:600; display:flex; align-items:center; gap:5px; }
+  .tab.on { background:var(--saffron); color:#1c1a17; }
+  .add { width:46px; height:46px; border-radius:50%; background:var(--saffron); display:flex; align-items:center; justify-content:center; font:400 30px/1 sans-serif; color:#1c1a17; box-shadow:0 6px 16px rgba(255,140,0,.45); }
+  .add.small { width:40px; height:40px; font-size:26px; }
+  .fab { position:absolute; right:16px; bottom:84px; }
+  .chart { margin:12px 14px 0; height:120px; background:var(--raised); border-radius:20px; display:flex; align-items:flex-end; gap:6px; padding:12px; box-sizing:border-box; }
+  .chart i { flex:1; background:var(--saffron); border-radius:4px 4px 0 0; opacity:.85; }
+  .seg { margin:12px 14px 0; background:var(--raised); border-radius:16px; padding:4px; display:flex; font-size:11px; font-weight:600; }
+  .seg span { flex:1; text-align:center; padding:6px; border-radius:12px; color:var(--ink2); } .seg .on { background:var(--surface); color:var(--ink); }
+  .scrim { position:absolute; inset:0; background:rgba(28,26,23,.35); }
+  .sheet { position:absolute; left:0; right:0; bottom:0; background:var(--raised); border-radius:24px 24px 0 0; padding:10px 14px 16px; }
+  .handle { width:34px; height:4px; border-radius:2px; background:#cfc8bc; margin:0 auto 10px; }
+  .sheet h3 { font:700 17px "Bricolage Grotesque"; margin:0 0 8px; }
+  .field { height:40px; border-radius:20px; background:var(--surface); border:1.5px solid var(--saffron); display:flex; align-items:center; padding:0 6px 0 14px; justify-content:space-between; font-size:12px; color:#8d877d; }
+  .ways { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:12px; }
+  .way { background:var(--surface); border-radius:16px; padding:10px 4px 8px; text-align:center; font-size:11px; font-weight:600; }
+  .way .ic { width:34px; height:34px; border-radius:50%; background:var(--wash); margin:0 auto 5px; display:flex; align-items:center; justify-content:center; font-size:16px; }
+  .way.soon { opacity:.55; } .way em { display:block; font-style:normal; font-weight:500; color:var(--ink2); font-size:9px; }
+  .lbl { font-size:11px; font-weight:700; color:var(--ink2); margin:14px 0 6px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { background:var(--surface); border-radius:14px; padding:6px 10px; font-size:11px; }
+  .chip.acc { background:var(--wash); color:var(--saffronText); font-weight:600; }
+  .list .it { display:flex; justify-content:space-between; padding:7px 2px; font-size:12px; border-bottom:1px solid var(--edge); } .list small { color:var(--ink2); }
+  .you .item { margin:6px 14px 0; background:var(--raised); border-radius:14px; padding:10px 12px; display:flex; justify-content:space-between; font-size:12px; }
+  .you .item small { color:var(--ink2); display:block; font-size:10px; }
+</style></head><body>
+<h1>Scoopful: navigation and the add hub</h1>
+<p class="sub">Three ways to lay out the tabs. All three share the same add hub (bottom row) and keep the type-it bar on Today, the fastest way in. In every option Settings is one tap from every tab.</p>
+<div id="root"></div>
+<script>
+const today = (nav, extra = "") => `
+  <div class="status"><span>10:30</span><span>▮▮ ◔ ▬</span></div>
+  <div class="hdr"><div><b>Good evening</b><small>Sunday, 25 October</small></div>${extra}</div>
+  <div class="week">${["S 25","M 26","T 27","W 28","T 29","F 30","S 31"].map((d,i)=>`<span class="${i==0?'on':''}">${d.split(' ')[0]}<b>${d.split(' ')[1]}</b></span>`).join("")}</div>
+  <div class="card"><div class="ring"><div><b>1,140</b><small>of 2,000 kcal</small></div></div>
+    <div class="macros"><span>Protein<b>42 g</b></span><span>Carbs<b>150 g</b></span><span>Fat<b>38 g</b></span></div></div>
+  <div class="meal">Lunch</div>
+  <div class="row"><span>Chapati<small>3 pieces</small></span><span>360</span></div>
+  <div class="row"><span>Dal tadka<small>1 katori</small></span><span>215</span></div>
+  <div class="input"><span>What did you eat?</span><span class="mic">🎙</span></div>
+  ${nav}`;
+const history = (nav, extra = "") => `
+  <div class="status"><span>10:30</span><span>▮▮ ◔ ▬</span></div>
+  <div class="hdr"><div><b>History</b><small>This week</small></div>${extra}</div>
+  <div class="seg"><span class="on">Week</span><span>Month</span><span>Year</span></div>
+  <div class="chart">${[60,80,45,90,70,85,40].map(h=>`<i style="height:${h}%"></i>`).join("")}</div>
+  <div class="card" style="height:110px"><div class="meal" style="margin:0">Weight</div></div>
+  ${nav}`;
+const gear = `<div class="gear">⚙</div>`;
+const OPTS = [
+  { id:"A", name:"A · Today, +, History",
+    note:"Two tabs as now, with a big saffron + in the middle of the bar. A gear in every tab’s header opens Settings.",
+    pros:["Smallest change: the two screens you know","The + is under your thumb from either tab","Settings as a page, not a tab (rarely used)"],
+    nav:(on)=>`<div class="nav"><div class="pill"><div class="tab ${on=='t'?'on':''}">🍽 ${on=='t'?'Today':''}</div><div class="add small">+</div><div class="tab ${on=='h'?'on':''}">📈 ${on=='h'?'History':''}</div></div></div>`,
+    screens:(o)=>[today(o.nav('t'),gear), history(o.nav('h'),gear)] },
+  { id:"B", name:"B · Four tabs + floating add",
+    note:"Today · History · My foods · Settings, with a floating + above the bar on Today and History.",
+    pros:["Everything a tap away, including My foods","Settings is a tab: never hunted for","Busiest bar; + floats over the content"],
+    nav:(on)=>`<div class="nav"><div class="pill">${[["t","🍽","Today"],["h","📈","History"],["m","📒","My foods"],["s","⚙","Settings"]].map(([k,i,l])=>`<div class="tab ${on==k?'on':''}">${i} ${on==k?l:''}</div>`).join("")}</div></div>`,
+    screens:(o)=>[today(o.nav('t')+`<div class="fab add">+</div>`), history(o.nav('h')+`<div class="fab add">+</div>`)] },
+  { id:"C", name:"C · Today, History, You + add",
+    note:"Three tabs and a + beside the bar. “You” gathers goals, weight, your portions, My foods and Settings.",
+    pros:["Declutters Today and Settings: your things in one place","Weight and goals get a home of their own","One more tab to learn than now"],
+    nav:(on)=>`<div class="nav"><div class="pill">${[["t","🍽","Today"],["h","📈","History"],["y","🙂","You"]].map(([k,i,l])=>`<div class="tab ${on==k?'on':''}">${i} ${on==k?l:''}</div>`).join("")}</div><div class="add">+</div></div>`,
+    screens:(o)=>[today(o.nav('t')), `
+      <div class="status"><span>10:30</span><span>▮▮ ◔ ▬</span></div>
+      <div class="hdr"><div><b>You</b><small>Goals, body and settings</small></div></div>
+      <div class="you">${[["Daily target","2,000 kcal · 90 g protein"],["Weight","73.0 kg · 7-day average"],["Your portions","Katori 175 ml · glass 250 ml"],["My foods","4 foods"],["Models","Gemini ×3 · Groq"],["Appearance","System theme"],["About & licences","Scoopful 0.1"]].map(([a,b])=>`<div class="item"><span>${a}<small>${b}</small></span><span>›</span></div>`).join("")}</div>
+      ${o.nav('y')}`] },
+];
+const hub = (from) => `
+  ${from}
+  <div class="scrim"></div>
+  <div class="sheet"><div class="handle"></div><h3>Add to lunch</h3>
+    <div class="field"><span>Type what you ate…</span><span class="mic" style="width:30px;height:30px;border-radius:50%;background:#E6E1D8;display:flex;align-items:center;justify-content:center">🎙</span></div>
+    <div class="ways">
+      <div class="way"><div class="ic">🎙</div>Say it</div>
+      <div class="way"><div class="ic">▥</div>Scan<em>barcode</em></div>
+      <div class="way soon"><div class="ic">📷</div>Photo<em>soon</em></div>
+      <div class="way"><div class="ic">🔍</div>Search<em>food list</em></div>
+    </div>
+    <div class="lbl">Copy a meal</div>
+    <div class="chips"><span class="chip acc">↺ Yesterday’s lunch · 3 items</span><span class="chip acc">↺ Pick a day…</span></div>
+    <div class="lbl">Your usual lunch</div>
+    <div class="chips"><span class="chip">+ 3 Chapati</span><span class="chip">+ 1 katori Dal tadka</span><span class="chip">+ 1 katori Rice</span><span class="chip">+ Salad</span></div>
+    <div class="lbl">My foods</div>
+    <div class="list"><div class="it"><span>Haldiram bhujia</span><small>30 g</small></div><div class="it"><span>Amul masti dahi</span><small>1 cup</small></div></div>
+  </div>`;
+const root = document.getElementById("root");
+for (const o of OPTS) {
+  const [a, b] = o.screens(o);
+  root.insertAdjacentHTML("beforeend", `<div class="opt">
+    <div><h2>${o.name}</h2><p>${o.note}</p><ul>${o.pros.map(p=>`<li>${p}</li>`).join("")}</ul></div>
+    <div><div class="phone">${a}</div><div class="cap">Today</div></div>
+    <div><div class="phone">${b}</div><div class="cap">${o.id=='C'?'You':'History'}</div></div>
+    <div><div class="phone">${hub(o.id=='C'?today(o.nav('t')):history(o.nav('h'),o.id=='A'?gear:''))}</div><div class="cap">+ opens the add hub</div></div>
+  </div>`);
+}
+</script></body></html>

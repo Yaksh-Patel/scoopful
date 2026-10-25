@@ -1,6 +1,6 @@
 # Status — Plan 2
 
-**Current chunk:** 27 — Navigation and the add hub (PLAN.md, re-planned 2026-10-25: 25–35). Chunks 18–26 done.
+**Current chunk:** 28 — Fibre and cholesterol (PLAN.md, re-planned 2026-10-25: 25–35). Chunks 18–27 done.
 **Decided 2026-10-25:** name **Scoopful** (26); nutrients **fibre + cholesterol** only (28).
 **Waiting on Yaksh for later chunks:** 3–5 photos of Indian packet labels (29).
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` (Gemini free tier: 20 calls/day/model).
@@ -8,12 +8,13 @@ Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
 (~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.
 **Waiting on Yaksh:** phone test of `thali-chunk24-debug.apk` (the only APK kept; older ones deleted 2026-10-25; installs over his data, so no onboarding); `evals/data-review.md` (not blocking).
-**Phone check for chunk 25:** the Add sheet with the real keyboard (form, Open Food Facts, scan); dragging the portion slider.
+**Phone check for chunks 25–27:** the Add sheet with the real keyboard (form, Open Food Facts, scan); dragging the portion slider;
+the tab switch (fixed on the AVD, the stutter was reported on the phone); the + hub's Say it and Scan.
 **Push pending:** `gh` is logged in to the *work* account; he makes a **private** personal repo
 (INDB licence), then `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
 **Phone-only, still unseen:** Nano parsing, real latency, IME on a real keyboard, a real barcode scan, inline speech
 recognising words (the AVD can't), the row→sheet morph at full speed.
-**Last updated:** 2026-10-25 (chunk 26)
+**Last updated:** 2026-10-26 (chunk 27)
 
 ---
 
@@ -68,6 +69,32 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 
 ## Log
+
+### 2026-10-26 — chunk 27 DONE: navigation and the add hub
+- **Design first:** three layouts mocked in the app's palette (`docs/nav-options/preview.html` → `options.png`);
+  Yaksh picked **C: Today · History · You + a + beside the bar**, and kept Today's type bar.
+- **You tab** = the old Settings home, retitled, no back arrow at its root, regrouped (Goals, Weight, Your portions,
+  My foods | Models | Appearance, Food data, About). Weight is a row with the last weigh-in that opens History (the
+  chart and card live there; not duplicated). Today's gear is gone; onboarding text now says "the You tab".
+- **Add hub** (`ui/add/AddHub.kt`, a sheet from the + on every tab): type field (sent like the bar), Say it (Today's
+  bar starts listening: `TodayUi.listen`), Scan (the Add sheet opens with the scanner already started,
+  `Sheet.Add.scan`), Photo ("soon", chunk 30), Search, copy yesterday's meal, **Pick a day…** (History; a past day's
+  meal headers now have a copy button → today's strip, numbers recomputed), usual foods, My foods. Everything
+  switches to Today so the strip shows. The barcode button left the search box (the item sheet's search too).
+  AVD: every way walked from Today/History/You (2 taps each); type → Groq read it; copy from 22 Oct → 2 items.
+- **Tab-switch stutter, measured:** baseline (old bar) 3.2% janky. The first new bar was 20–40% janky: (1) a capsule
+  drawn into the shadowed pill redrew the pill and shadow every frame of the spring (snapping it: 3.9%, which proved
+  it); now the capsule is its own layer, placed in a layout lambda → **3.2–3.9% janky, p50 17–19 ms** on all three
+  pairs, same as the old bar. The remaining ~1–2 janky frames per switch are the incoming screen's first
+  composition; zero would need all three screens kept composed (memory/start-up cost): not done. (2) A write-if-
+  changed guard on the tabs' bounds (an equal write re-placed the bar). The screen transition is a plain 180 ms fade.
+- **Found on the way: idle CPU.** Today's empty day kept a debug build's main thread at ~90% forever: the katori's
+  endless steam (the old thali's too). Now it plays 3 cycles and settles, at most once a minute → idle 0%.
+- AVD cold start of a debug build is 4.5–12 s (same on the previous commit; not a regression; check release on the phone).
+- **Unexplained:** between two sessions the AVD's prefs changed to katori 200, glass 195, Groq switched off; no code
+  path does that on its own and no input of mine touched those screens. Restored; prefs were then watched after
+  every step this chunk and didn't move again. If it shows on the phone, it's real.
+- JVM 202 (no new tests: all UI wiring). The + lost its coloured shadow while bisecting (cheaper; looks fine).
 
 ### 2026-10-25 — chunk 26 DONE: Scoopful, and a brighter icon
 - **Name:** everything a person sees says Scoopful: launcher label, onboarding welcome, About, messages that named

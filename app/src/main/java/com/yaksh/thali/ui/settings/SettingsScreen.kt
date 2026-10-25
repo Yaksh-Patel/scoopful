@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -93,7 +95,7 @@ import java.time.format.DateTimeFormatter
 
 /** The settings home and the pages it opens. One level deep: every page returns to the list. */
 private enum class Page(val title: String, val icon: ImageVector) {
-    HOME("Settings", Icons.Rounded.Info),
+    HOME("You", Icons.Rounded.Info),
     APPEARANCE("Appearance", Icons.Rounded.Palette),
     GOALS("Goals", Icons.Rounded.Flag),
     PORTIONS("Your portions", Icons.Rounded.SoupKitchen),
@@ -104,13 +106,14 @@ private enum class Page(val title: String, val icon: ImageVector) {
 }
 
 /**
- * Opened from the gear on Today. A short list of categories (2026-10-24, Yaksh: "cluttered"),
- * each row saying where it stands now; tapping one slides its page in. Back, by gesture or button,
- * returns to the list, then to Today. Changes apply as they're tapped.
+ * The You tab (chunk 27; before it, a page behind Today's gear): goals, weight, portions, your
+ * foods, then the models and the app. A short list of categories (2026-10-24, Yaksh: "cluttered"),
+ * each row saying where it stands now; tapping one slides its page in, and back returns to the
+ * list. [onWeight]: weigh-ins live on History's weight card. Changes apply as they're tapped.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
+fun SettingsScreen(onWeight: () -> Unit, vm: SettingsViewModel = viewModel()) {
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     var editingTarget by remember { mutableStateOf(false) }
     var editingProtein by remember { mutableStateOf(false) }
@@ -133,16 +136,15 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
                 .imePadding().verticalScroll(rememberScrollState())
                 .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 18.dp)) {
-                RoundButton(
-                    Icons.AutoMirrored.Rounded.ArrowBack,
-                    if (p == Page.HOME) "Back to today" else "Back to settings",
-                    onClick = { if (p == Page.HOME) onBack() else page = Page.HOME },
-                )
-                Text(p.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 18.dp).heightIn(min = 44.dp)) {
+                if (p != Page.HOME) {
+                    RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back to You", onClick = { page = Page.HOME })
+                    Spacer(Modifier.width(14.dp))
+                }
+                Text(p.title, style = MaterialTheme.typography.headlineMedium)
             }
             when (p) {
-                Page.HOME -> Home(vm) { page = it }
+                Page.HOME -> Home(vm, onWeight) { page = it }
                 Page.APPEARANCE -> Appearance(vm)
                 Page.GOALS -> Goals(vm, editTarget = { editingTarget = true }, editProtein = { editingProtein = true })
                 Page.PORTIONS -> Portions(vm)
@@ -189,7 +191,8 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = viewModel()) {
 
 /** Every category with a line saying where it stands, grouped: you, your meals' reader, the app. */
 @Composable
-private fun Home(vm: SettingsViewModel, open: (Page) -> Unit) {
+private fun Home(vm: SettingsViewModel, onWeight: () -> Unit, open: (Page) -> Unit) {
+    val weight by vm.latestWeight.collectAsStateWithLifecycle()
     val theme by vm.theme.collectAsStateWithLifecycle()
     val target by vm.targetKcal.collectAsStateWithLifecycle()
     val protein by vm.proteinGoal.collectAsStateWithLifecycle()
@@ -198,8 +201,22 @@ private fun Home(vm: SettingsViewModel, open: (Page) -> Unit) {
     val rows by vm.cloudRows.collectAsStateWithLifecycle()
 
     Group {
-        Entry(Page.APPEARANCE, theme.label + if (theme == ThemeChoice.SYSTEM) " theme" else "", open)
         Entry(Page.GOALS, "${Amounts.kcal(target.toDouble())} kcal a day" + if (protein > 0) " · $protein g protein" else "", open)
+        Row(
+            Modifier.fillMaxWidth().springClick(onClick = onWeight).padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconBubble(Icons.Rounded.MonitorWeight, size = 40.dp)
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text("Weight", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    weight?.let { "Last weighed ${Amounts.quantity(it.kg)} kg · chart in History" } ?: "Log a weigh-in in History",
+                    style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary, maxLines = 1,
+                )
+            }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Thali.textSecondary)
+        }
+        HorizontalDivider(Modifier.padding(start = 70.dp, end = 16.dp), color = Thali.surfaceEdge)
         Entry(Page.PORTIONS, "Katori ${Amounts.grams(sizes.getValue("katori"))} ml · glass ${Amounts.grams(sizes.getValue("glass"))} ml", open)
         Entry(Page.MY_FOODS, myFoods?.size?.let { if (it == 0) "None yet" else "$it ${if (it == 1) "food" else "foods"}" } ?: "…", open, last = true)
     }
@@ -209,6 +226,7 @@ private fun Home(vm: SettingsViewModel, open: (Page) -> Unit) {
     }
     Spacer(Modifier.padding(top = 14.dp))
     Group {
+        Entry(Page.APPEARANCE, theme.label + if (theme == ThemeChoice.SYSTEM) " theme" else "", open)
         Entry(Page.FOOD_DATA, "INDB · USDA · Open Food Facts · fonts", open)
         Entry(Page.ABOUT, "Scoopful ${versionName()}", open, last = true)
     }

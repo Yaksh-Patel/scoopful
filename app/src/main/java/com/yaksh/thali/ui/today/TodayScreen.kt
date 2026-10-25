@@ -74,6 +74,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WbTwilight
@@ -132,10 +133,16 @@ import java.time.format.DateTimeFormatter
 
 /**
  * A day's log with the input bar. [onBack]: a past day opened from History. [onSettings]: the
- * gear in the header, on today only.
+ * gear in the header, on today only (unused since chunk 27: Settings is the You tab).
+ * [onCopyMeal]: on a day other than today, each meal can be copied onto today's strip.
  */
 @Composable
-fun TodayScreen(vm: TodayViewModel, onBack: (() -> Unit)? = null, onSettings: (() -> Unit)? = null) {
+fun TodayScreen(
+    vm: TodayViewModel,
+    onBack: (() -> Unit)? = null,
+    onSettings: (() -> Unit)? = null,
+    onCopyMeal: ((List<LogEntry>) -> Unit)? = null,
+) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var editingTarget by remember { mutableStateOf(false) }
@@ -219,6 +226,8 @@ fun TodayScreen(vm: TodayViewModel, onBack: (() -> Unit)? = null, onSettings: ((
                     onSubmit = vm::submit,
                     onMessage = vm::showMessage,
                     onSearch = { vm.openAdd() },
+                    listenNow = ui.listen,
+                    onListenStarted = vm::listenStarted,
                 )
             }
         },
@@ -251,6 +260,7 @@ fun TodayScreen(vm: TodayViewModel, onBack: (() -> Unit)? = null, onSettings: ((
                         contentPadding = padding,
                         parserReady = ui.parser == null || ui.parser == ParserAvailability.Ready,
                         openEntryId = (ui.sheet as? Sheet.OfEntry)?.entry?.id,
+                        onCopyMeal = onCopyMeal.takeIf { d != ui.today },
                     )
                 }
             }
@@ -279,6 +289,7 @@ private fun DayPage(
     contentPadding: PaddingValues,
     parserReady: Boolean,
     openEntryId: Long?,
+    onCopyMeal: ((List<LogEntry>) -> Unit)?,
 ) {
     val entries by remember(day) { vm.entriesOn(day) }.collectAsStateWithLifecycle(null)
     val target by remember(day) { vm.targetOn(day) }.collectAsStateWithLifecycle(targetFallback)
@@ -294,6 +305,7 @@ private fun DayPage(
         parserReady = parserReady,
         onSuggestion = vm::onInput,
         openEntryId = openEntryId,
+        onCopyMeal = onCopyMeal,
     )
 }
 
@@ -318,6 +330,8 @@ fun DayLog(
     proteinGoal: Int = 0,
     /** The entry whose sheet is open: its row has grown into the sheet, so it isn't drawn. */
     openEntryId: Long? = null,
+    /** A past day: each meal's header offers "Copy to today". */
+    onCopyMeal: ((List<LogEntry>) -> Unit)? = null,
 ) {
     val total = remember(entries) { Days.total(entries.orEmpty()) }
     val meals = remember(entries) { Days.byMeal(entries.orEmpty()) }
@@ -330,7 +344,9 @@ fun DayLog(
             item(key = "empty") { EmptyPlate(parserReady, onSuggestion, Modifier.padding(top = 24.dp).animateItem()) }
         }
         meals.forEach { (meal, items) ->
-            item(key = "meal-$meal") { MealHeader(meal, items, Modifier.padding(top = 22.dp).animateItem()) }
+            item(key = "meal-$meal") {
+                MealHeader(meal, items, Modifier.padding(top = 22.dp).animateItem(), onCopy = onCopyMeal?.let { copy -> { copy(items) } })
+            }
             itemsIndexed(items, key = { _, e -> "entry-${e.id}" }) { i, e ->
                 EntryRow(e, first = i == 0, last = i == items.lastIndex, open = e.id == openEntryId, onTap = onEntryTap, onDelete = onEntryDelete,
                     modifier = Modifier.animateItem())
@@ -497,7 +513,7 @@ private val Meal.icon: ImageVector
     }
 
 @Composable
-private fun MealHeader(meal: Meal, entries: List<LogEntry>, modifier: Modifier = Modifier) {
+private fun MealHeader(meal: Meal, entries: List<LogEntry>, modifier: Modifier = Modifier, onCopy: (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         IconBubble(meal.icon, size = 36.dp)
         Spacer(Modifier.width(12.dp))
@@ -511,6 +527,10 @@ private fun MealHeader(meal: Meal, entries: List<LogEntry>, modifier: Modifier =
         }
         CountUp(Days.total(entries).kcal, MaterialTheme.typography.titleLarge) { Amounts.kcal(it) }
         Text(" kcal", style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+        if (onCopy != null) {
+            Spacer(Modifier.width(8.dp))
+            RoundButton(Icons.Rounded.ContentCopy, "Copy ${meal.label.lowercase()} to today", onCopy, size = 36.dp, tint = Thali.accentText, background = Thali.accentWash)
+        }
     }
 }
 
@@ -659,7 +679,7 @@ private fun SheetFor(sheet: Sheet, ui: TodayUi, vm: TodayViewModel, actions: Ite
         is Sheet.OfEntry -> Unit
         is Sheet.Add -> AddFoodSheet(sheet.recent, sheet.query, search = vm::search, onPick = vm::addFood, onRecent = vm::addRecent,
             onCreate = { form -> vm.createFood(form, vm::addFood) }, searchOnline = vm::searchOnline,
-            lookupBarcode = vm::lookupBarcode, onClose = vm::closeSheet)
+            lookupBarcode = vm::lookupBarcode, onClose = vm::closeSheet, startScan = sheet.scan)
     }
 }
 

@@ -4,7 +4,8 @@
 
 Natural-language diet tracker for **Pixel 9 only**, shown to people as **Scoopful** (chunk 26); the project,
 package `com.yaksh.thali` (never change it: a new id is a new app, the log is lost) and code names stay Thali.
-Launcher icon: adaptive vectors in `res/drawable/ic_launcher_*` (source + rejected options: `docs/icon-options/`). You type or say
+Launcher icon: adaptive vectors in `res/drawable/ic_launcher_*` (source + rejected options: `docs/icon-options/`); the
+same katori in-app is `ui/KatoriDrawing.kt` (same path strings: change both together). You type or say
 *"2 roti, dal tadka, aadha katori sabzi"* and it logs it with real nutrition numbers.
 
 ## The one architectural rule

@@ -75,6 +75,7 @@ import com.yaksh.thali.food.Portions
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.ui.CountUp
 import com.yaksh.thali.ui.IconBubble
+import com.yaksh.thali.ui.KatoriDrawing
 import com.yaksh.thali.ui.LocalReduceMotion
 import com.yaksh.thali.ui.Motion
 import com.yaksh.thali.ui.RoundButton
@@ -89,7 +90,6 @@ import com.yaksh.thali.ui.settings.modelsSummary
 import com.yaksh.thali.ui.springClick
 import com.yaksh.thali.ui.theme.Thali
 import com.yaksh.thali.ui.today.TargetDialog
-import com.yaksh.thali.ui.today.ThaliDrawing
 import kotlinx.coroutines.delay
 
 private enum class Step { WELCOME, GOAL, PORTIONS, MODELS, DONE }
@@ -188,7 +188,7 @@ private fun TopBar(step: Step, back: () -> Unit, skip: () -> Unit) {
 @Composable
 private fun Welcome() {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        ThaliDrawing(Modifier.size(170.dp).clearAndSetSemantics { })
+        KatoriDrawing(Modifier.size(170.dp).clearAndSetSemantics { })
         Text("Scoopful", style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(top = 4.dp))
         Text(
             "Tell it what you ate, the way you'd tell a friend.",

@@ -81,8 +81,9 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 - AVD: drawer shows "Scoopful" + icon in light and dark; themed ("Minimal" in Wallpaper & style → Icons) applies on
   the home screen only on this launcher: checked there, light and dark. Launcher set back to Default icons; a
   Scoopful shortcut stays on the AVD home screen.
-- Not changed: the in-app thali drawings (Today's empty plate, onboarding welcome). They still fit the food;
-  say if they should become the katori.
+- Follow-up (Yaksh, 2026-10-26: yes): the in-app thali drawings became the icon's katori, `ui/KatoriDrawing.kt`
+  (icon's own path strings on a saffron disc, steam + a swaying leaf, still under Remove animations), on Today's empty
+  day and the onboarding welcome. `ThaliDrawing` removed. AVD: light, dark, welcome.
 - JVM 202.
 
 ### 2026-10-25 — chunk 25 DONE: fixes and settings cleanup

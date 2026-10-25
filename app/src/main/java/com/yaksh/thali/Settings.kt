@@ -20,9 +20,6 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-/** How meals are shared between cloud models (Settings → Models). */
-enum class RotationMode(val label: String) { FREE_FIRST("Free first"), TAKE_TURNS("Take turns") }
-
 /** Light / dark: follow the phone (the default), or the user's pick. */
 enum class ThemeChoice(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark") }
 
@@ -66,9 +63,6 @@ class Settings(context: Context) {
     /** Cloud models in the rotation (when their provider has a key); the rest keep their keys. */
     val modelsOn: StateFlow<Set<CloudModel>> = _modelsOn.asStateFlow()
 
-    private val _rotation = MutableStateFlow(RotationMode.FREE_FIRST)
-    val rotation: StateFlow<RotationMode> = _rotation.asStateFlow()
-
     /** Meals each model read on the current log day (04:00 to 04:00). */
     private val _usesToday = MutableStateFlow<Map<CloudModel, Int>>(emptyMap())
     val usesToday: StateFlow<Map<CloudModel, Int>> = _usesToday.asStateFlow()
@@ -107,8 +101,8 @@ class Settings(context: Context) {
             // Before 2026-10-24 only "off" was stored, and an unflipped paid model counted as on.
             ?: decodeChoices(prefs.getStringSet(MODELS_OFF, emptySet()).orEmpty().joinToString(",") { "$it=0" })
         _modelsOn.value = modelsOn(modelChoices)
-        _rotation.value = prefs.getString(ROTATION, null)?.let { n -> RotationMode.entries.firstOrNull { it.name == n } }
-            ?: RotationMode.FREE_FIRST
+        // Chunks 19–24 stored "Free first / Take turns"; free first is the only way now.
+        if (prefs.contains(ROTATION)) prefs.edit().remove(ROTATION).apply()
         val day = prefs.getString(USES_DAY, null)?.let(LocalDate::parse)
         if (day == Days.logDay(LocalDateTime.now())) {
             usesDay = day
@@ -126,11 +120,6 @@ class Settings(context: Context) {
         val choices = synchronized(this) { (modelChoices + (m to on)).also { modelChoices = it } }
         _modelsOn.value = modelsOn(choices)
         withContext(Dispatchers.IO) { prefs.edit().putString(MODEL_CHOICES, encodeChoices(choices)).apply() }
-    }
-
-    suspend fun setRotation(mode: RotationMode) {
-        _rotation.value = mode
-        withContext(Dispatchers.IO) { prefs.edit().putString(ROTATION, mode.name).apply() }
     }
 
     /** One more meal read by [p] today. Any thread; the write is asynchronous. */
@@ -206,6 +195,30 @@ class Settings(context: Context) {
             "glass" to listOf(200.0, 250.0, 350.0),
             "cup" to listOf(100.0, 150.0, 200.0),
         )
+
+        /** How far each container's slider goes, ml: wide, from a small steel katori to a soup bowl. */
+        val SIZE_RANGES = mapOf(
+            "katori" to 50.0..400.0,
+            "bowl" to 100.0..1000.0,
+            "glass" to 100.0..600.0,
+            "cup" to 50.0..400.0,
+        )
+
+        /** [ml] to a round number in [unit]'s range: the nearest 5 ml under 200, 10 under 500, 25 above. */
+        fun snapSize(unit: String, ml: Double): Double {
+            val step = stepAt(ml)
+            return (Math.round(ml / step) * step).coerceIn(SIZE_RANGES.getValue(unit))
+        }
+
+        /** One round number up or down from [ml] (the slider's − and +). */
+        fun nudgeSize(unit: String, ml: Double, up: Boolean): Double =
+            snapSize(unit, if (up) ml + stepAt(ml) else ml - stepAt(ml - 0.01))
+
+        private fun stepAt(ml: Double) = when {
+            ml < 200 -> 5.0
+            ml < 500 -> 10.0
+            else -> 25.0
+        }
         private const val SIZE = "size_"
         const val DEFAULT_TARGET_KCAL = 2000
         val TARGET_RANGE = 800..5000
@@ -223,6 +236,7 @@ class Settings(context: Context) {
         /** Read once to carry chunk 19's switches over; [MODEL_CHOICES] replaces it. */
         private const val MODELS_OFF = "models_off"
         private const val MODEL_CHOICES = "model_choices"
+        /** Removed on load: chunk 25 dropped the choice. */
         private const val ROTATION = "rotation"
         private const val USES_DAY = "uses_day"
         private const val USES = "uses"

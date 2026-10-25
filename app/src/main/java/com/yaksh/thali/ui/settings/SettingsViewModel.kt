@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.yaksh.thali.AppGraph
-import com.yaksh.thali.RotationMode
 import com.yaksh.thali.Settings
 import com.yaksh.thali.ThemeChoice
 import com.yaksh.thali.food.LabelForm
@@ -87,12 +86,6 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         val enabled: Boolean,
         val usesToday: Int,
     )
-
-    val rotation: StateFlow<RotationMode> = settings.rotation
-
-    fun setRotation(mode: RotationMode) {
-        viewModelScope.launch { settings.setRotation(mode) }
-    }
 
     fun setModelOn(m: CloudModel, on: Boolean) {
         graph.rotation.reset(m)

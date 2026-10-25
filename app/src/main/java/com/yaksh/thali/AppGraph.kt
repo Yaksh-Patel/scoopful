@@ -61,7 +61,6 @@ class AppGraph private constructor(context: Context) {
         parsers = clouds.values.toList(),
         hasKey = { cloudKeys.getValue(it).get() != null },
         enabled = { it in settings.modelsOn.value },
-        freeFirst = { settings.rotation.value == RotationMode.FREE_FIRST },
         onAnswered = settings::countUse,
         report = { Log.d("Thali", "cloud: $it") },
     )

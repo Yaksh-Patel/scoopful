@@ -26,7 +26,7 @@ enum class CloudProvider(
     val keyWhere: String,
     /** Shown before a key is pasted. */
     val terms: String,
-    /** No charge per call. Paid providers start switched off, and "Free first" asks them last. */
+    /** No charge per call. Paid providers start switched off, and are asked only after the free ones. */
     val free: Boolean,
 ) {
     GEMINI(

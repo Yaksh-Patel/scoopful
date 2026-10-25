@@ -104,7 +104,7 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
 > recipes; the add hub before photo logging and the widget). Chunks 25–30 of the earlier order
 > are kept below, renumbered.
 
-### Chunk 25 — Fixes and settings cleanup · `sonnet`
+### Chunk 25 — Fixes and settings cleanup · `sonnet` · ✅ DONE 2026-10-25
 - **Barcode "not found" screen glitches when the keyboard closes** (typing the product's name, then
   dismissing the keyboard). Reproduce on the AVD first, then fix; check every view in the Add sheet
   the same way (search, form, Open Food Facts results).

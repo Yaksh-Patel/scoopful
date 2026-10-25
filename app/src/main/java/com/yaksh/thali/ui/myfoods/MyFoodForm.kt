@@ -55,6 +55,7 @@ fun MyFoodForm(
     cancelLabel: String = "Back",
     /** Editing a saved food: offers Delete, after a confirmation. */
     onDelete: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     var form by remember { mutableStateOf(initial) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -64,7 +65,7 @@ fun MyFoodForm(
     // A new food's name usually came from the search box: start on the first empty field.
     LaunchedEffect(Unit) { if (initial.kcal.isEmpty()) focus.requestFocus() }
 
-    Column(Modifier.verticalScroll(rememberScrollState()).imePadding()) {
+    Column(modifier.verticalScroll(rememberScrollState()).imePadding()) {
         Text(title, style = MaterialTheme.typography.titleLarge)
         Text(
             if (link == null) "From the nutrition label. Numbers are saved on this phone and used every time you log it."

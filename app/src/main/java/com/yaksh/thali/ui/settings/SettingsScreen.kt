@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -66,7 +67,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.yaksh.thali.RotationMode
 import com.yaksh.thali.Settings
 import com.yaksh.thali.ThemeChoice
 import com.yaksh.thali.food.LabelForm
@@ -74,19 +74,19 @@ import com.yaksh.thali.food.MyFood
 import com.yaksh.thali.food.Portions
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.parse.ParserAvailability
-import com.yaksh.thali.ui.Choice
 import com.yaksh.thali.ui.IconBubble
 import com.yaksh.thali.ui.Pill
 import com.yaksh.thali.ui.RoundButton
 import com.yaksh.thali.ui.Segmented
 import com.yaksh.thali.ui.ThaliCard
 import com.yaksh.thali.ui.glow
+import com.yaksh.thali.ui.goals.ProteinDialog
+import com.yaksh.thali.ui.goals.TargetCalculatorCard
 import com.yaksh.thali.ui.myfoods.MyFoodForm
+import com.yaksh.thali.ui.portions.VesselSlider
 import com.yaksh.thali.ui.springClick
 import com.yaksh.thali.ui.theme.Thali
 import com.yaksh.thali.ui.today.TargetDialog
-import com.yaksh.thali.ui.goals.ProteinDialog
-import com.yaksh.thali.ui.goals.TargetCalculatorCard
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -196,7 +196,6 @@ private fun Home(vm: SettingsViewModel, open: (Page) -> Unit) {
     val sizes by vm.sizes.collectAsStateWithLifecycle()
     val myFoods by vm.myFoods.collectAsStateWithLifecycle()
     val rows by vm.cloudRows.collectAsStateWithLifecycle()
-    val rotation by vm.rotation.collectAsStateWithLifecycle()
 
     Group {
         Entry(Page.APPEARANCE, theme.label + if (theme == ThemeChoice.SYSTEM) " theme" else "", open)
@@ -206,7 +205,7 @@ private fun Home(vm: SettingsViewModel, open: (Page) -> Unit) {
     }
     Spacer(Modifier.padding(top = 14.dp))
     Group {
-        Entry(Page.MODELS, modelsSummary(rows, rotation), open, last = true)
+        Entry(Page.MODELS, modelsSummary(rows), open, last = true)
     }
     Spacer(Modifier.padding(top = 14.dp))
     Group {
@@ -215,12 +214,11 @@ private fun Home(vm: SettingsViewModel, open: (Page) -> Unit) {
     }
 }
 
-/** "Gemini ×3 · Groq · free first", or "None on · meals are read on this phone". */
-internal fun modelsSummary(rows: List<SettingsViewModel.CloudRow>, rotation: RotationMode): String {
+/** "Gemini ×3 · Groq · Claude", or "None on · meals are read on this phone". */
+internal fun modelsSummary(rows: List<SettingsViewModel.CloudRow>): String {
     val on = rows.filter { it.saved }.mapNotNull { r -> r.models.count { it.enabled }.takeIf { it > 0 }?.let { r.provider to it } }
     return if (on.isEmpty()) "None on · meals are read on this phone"
-    else on.joinToString(" · ") { (p, n) -> p.label + if (n > 1) " ×$n" else "" } +
-        if (on.sumOf { it.second } > 1) " · ${rotation.label.lowercase()}" else ""
+    else on.joinToString(" · ") { (p, n) -> p.label + if (n > 1) " ×$n" else "" }
 }
 
 @Composable
@@ -289,7 +287,7 @@ private fun Portions(vm: SettingsViewModel) {
     ThaliCard {
         Portions.HOUSEHOLD_CONTAINERS.forEachIndexed { i, unit ->
             if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Thali.surfaceEdge)
-            SizeRow(unit, sizes.getValue(unit)) { vm.setSize(unit, it) }
+            VesselSlider(unit, sizes.getValue(unit), { vm.setSize(unit, it) }, Modifier.padding(horizontal = 16.dp, vertical = 14.dp))
         }
     }
 }
@@ -315,29 +313,26 @@ private fun MyFoods(vm: SettingsViewModel, edit: (FoodForm) -> Unit) {
 }
 
 /**
- * Everything about who reads the meals: how they're shared out, then a card per provider (free or
- * paid, its key, and a row per model with its switch and how it's doing today), then the
- * on-device model.
+ * Everything about who reads the meals: a card per provider (free or paid, its key, and a row per
+ * model with its switch and how it's doing today), then the on-device model. Switches only: every
+ * model that's on takes turns, free ones before paid ones ([com.yaksh.thali.parse.CloudRotation]).
  */
 @Composable
 private fun Models(vm: SettingsViewModel) {
     val rows by vm.cloudRows.collectAsStateWithLifecycle()
-    val rotation by vm.rotation.collectAsStateWithLifecycle()
     val parser by vm.parser.collectAsStateWithLifecycle()
     Hint(
         "Models only turn what you say into food names and amounts; the numbers always come from the food list. " +
             "Only what you type or say about a meal is sent, nothing else from your log.",
         top = 0,
     )
-    Label("Sharing meals out")
-    Segmented(RotationMode.entries, rotation, { it.label }, vm::setRotation)
-    Hint(
-        when (rotation) {
-            RotationMode.FREE_FIRST -> "Free models take turns; a paid one is asked only when every free one is busy, out of its daily limit, or off. Each Gemini model has its own daily limit, so one key gives three."
-            RotationMode.TAKE_TURNS -> "Every model that's on takes its turn, paid ones included."
-        },
-    )
     Label("Cloud models")
+    Hint(
+        "Every model that's on takes turns, free ones first. A paid one is asked only when no free one can answer; " +
+            "when none can, the phone reads the meal itself. Each Gemini model has its own daily limit, so one key gives three.",
+        top = 0,
+    )
+    Spacer(Modifier.height(12.dp))
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         rows.forEach { row -> ModelCard(row, vm) }
     }
@@ -550,18 +545,6 @@ private fun modelStatus(row: SettingsViewModel.ModelRow): String {
     val rest = row.rest ?: return "Taking turns$today"
     val at = Instant.ofEpochMilli(rest.untilMs).atZone(ZoneId.systemDefault()).toLocalTime()
     return "Sitting out until ${at.format(DateTimeFormatter.ofPattern("h:mm a"))} (${rest.why})$today"
-}
-
-@Composable
-internal fun SizeRow(unit: String, ml: Double, onPick: (Double) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(unit.replaceFirstChar(Char::uppercase), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(64.dp))
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-            Settings.SIZE_CHOICES.getValue(unit).zip(listOf("Small", "Medium", "Large")).forEach { (choice, label) ->
-                Choice(selected = choice == ml, label = label, note = "${Amounts.grams(choice)} ml") { onPick(choice) }
-            }
-        }
-    }
 }
 
 private fun parserStatus(p: ParserAvailability?, cloud: Boolean): String {

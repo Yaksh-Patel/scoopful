@@ -1,5 +1,6 @@
 package com.yaksh.thali.ui.item
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -8,13 +9,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.ui.text.style.TextAlign
-import com.yaksh.thali.ui.CountUp
-import com.yaksh.thali.ui.RoundButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,13 +17,20 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,15 +52,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.yaksh.thali.Settings
 import com.yaksh.thali.food.Candidate
 import com.yaksh.thali.food.LabelForm
 import com.yaksh.thali.food.MyFood
@@ -71,12 +76,17 @@ import com.yaksh.thali.log.RecentFood
 import com.yaksh.thali.online.BarcodeLookup
 import com.yaksh.thali.online.OnlineSearch
 import com.yaksh.thali.scan.BarcodeScanner
-import com.yaksh.thali.ui.ThaliIcons
 import com.yaksh.thali.ui.Choice
+import com.yaksh.thali.ui.CountUp
+import com.yaksh.thali.ui.RoundButton
+import com.yaksh.thali.ui.ThaliIcons
 import com.yaksh.thali.ui.myfoods.MyFoodForm
+import com.yaksh.thali.ui.portions.VesselSlider
 import com.yaksh.thali.ui.theme.Thali
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** What the item sheet can do. Every change applies at once; there's no separate save. */
 interface ItemActions {
@@ -234,16 +244,7 @@ private fun Editor(item: DraftItem, meal: Meal?, deleteLabel: String, actions: I
             color = Thali.accentText,
             modifier = Modifier.padding(top = 10.dp).clickable { sizing = !sizing }.padding(vertical = 6.dp),
         )
-        if (sizing) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Settings.SIZE_CHOICES.getValue(item.unit).zip(listOf("Small", "Medium", "Large")).forEach { (choice, label) ->
-                    Choice(selected = choice == ml, label = label, note = "${Amounts.grams(choice)} ml") {
-                        actions.size(item.unit, choice)
-                        sizing = false
-                    }
-                }
-            }
-        }
+        if (sizing) VesselSlider(item.unit, ml, { actions.size(item.unit, it) }, Modifier.padding(top = 4.dp), drawingHeight = 88.dp, showName = false)
     }
 
     if (meal != null) {
@@ -345,15 +346,42 @@ private fun SearchOrCreate(
     var notice by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // Views with no text field wait for the keyboard to go first: a focused field leaving the screen
+    // makes the keyboard restart on nothing and flash another layout as it hides (chunk 25).
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime
+    fun keyboardGone(then: suspend () -> Unit) {
+        scope.launch {
+            keyboard?.hide()
+            withTimeoutOrNull(1_000) { snapshotFlow { ime.getBottom(density) }.first { it == 0 } }
+            focus.clearFocus()
+            then()
+        }
+    }
     val f = form
     val q = onlineQuery
     val b = barcode
+    // The system back steps back one view, like the Back buttons, rather than closing the sheet
+    // with what was typed in it.
+    BackHandler(enabled = f != null || q != null || b != null) {
+        when {
+            f != null -> form = null
+            b != null -> barcode = null
+            else -> onlineQuery = null
+        }
+    }
     when {
+        // Full height, so the sheet keeps its size as the keyboard opens and closes: the form is
+        // taller than the space above the keyboard, and a sheet sized to it re-anchors (drops)
+        // once the keyboard has gone (chunk 25).
         f != null -> MyFoodForm(
             initial = f,
             title = if (MyFood.sourceLink(f.source) != null) "Check and save" else "Add your own food",
             onSave = onCreate,
             onCancel = { form = null },
+            modifier = Modifier.fillMaxHeight(),
         )
         b != null -> {
             LaunchedEffect(b, lookupAttempt) {
@@ -391,11 +419,11 @@ private fun SearchOrCreate(
             SearchHooks(
                 query = query,
                 create = { typed -> query = typed; form = LabelForm(name = typed.trim().replaceFirstChar(Char::uppercase)) },
-                online = { typed -> query = typed; onlineQuery = typed.trim() },
+                online = { typed -> query = typed; keyboardGone { onlineQuery = typed.trim() } },
                 scan = { typed ->
                     query = typed
                     notice = null
-                    scope.launch {
+                    keyboardGone {
                         when (val r = BarcodeScanner.scan(context)) {
                             is BarcodeScanner.Result.Code -> barcode = r.value
                             BarcodeScanner.Result.Cancelled -> Unit

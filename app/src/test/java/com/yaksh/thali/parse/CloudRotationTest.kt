@@ -26,21 +26,18 @@ class CloudRotationTest {
     private val openAi = Fake(CloudModel.OPENAI, ok)
     private var keys = CloudProvider.entries.toSet()
     private var off = emptySet<CloudModel>()
-    private var freeFirst = false
     private val answered = mutableListOf<CloudModel>()
     private val rotation = CloudRotation(
         listOf(gemini, claude, openAi), hasKey = { it in keys }, now = { clock },
-        enabled = { it !in off }, freeFirst = { freeFirst }, onAnswered = { answered += it },
+        enabled = { it !in off }, onAnswered = { answered += it },
     )
 
     private fun parse() = runBlocking { rotation.parse("2 roti") }
 
-    @Test fun takesTurns() {
-        val used = (1..6).map { parse(); rotation.lastUsed.value }
-        assertEquals(
-            listOf(CloudModel.GEMINI, CloudModel.CLAUDE, CloudModel.OPENAI, CloudModel.GEMINI, CloudModel.CLAUDE, CloudModel.OPENAI),
-            used,
-        )
+    @Test fun paidOnesTakeTurnsWhenNoFreeOneIsOn() {
+        off = setOf(CloudModel.GEMINI)
+        val used = (1..4).map { parse(); rotation.lastUsed.value }
+        assertEquals(listOf(CloudModel.CLAUDE, CloudModel.OPENAI, CloudModel.CLAUDE, CloudModel.OPENAI), used)
     }
 
     @Test fun onlyProvidersWithKeys() {
@@ -61,11 +58,12 @@ class CloudRotationTest {
         // While it rests, Gemini isn't asked even on its turn.
         repeat(4) { parse() }
         assertEquals(1, gemini.calls)
-        // After the rest, it's back.
+        // After the rest, it's back, and first again: it's free.
         gemini.answer = ok
         clock = 31_000
         repeat(3) { parse() }
-        assertEquals(2, gemini.calls)
+        assertEquals(4, gemini.calls)
+        assertEquals(1 + 4, claude.calls + openAi.calls)
     }
 
     @Test fun everyoneFailingFallsThroughWithTheLastError() {
@@ -85,9 +83,9 @@ class CloudRotationTest {
         assertEquals(0, claude.calls)
         assertTrue(rotation.rests.value.isEmpty())  // the phone's network, not Gemini's fault
 
-        claude.answer = fail(ParseException.TooLong(900))
-        assertTrue(parse().exceptionOrNull() is ParseException.TooLong)  // Claude's turn
-        assertEquals(0, openAi.calls)
+        gemini.answer = fail(ParseException.TooLong(900))
+        assertTrue(parse().exceptionOrNull() is ParseException.TooLong)
+        assertEquals(0, claude.calls + openAi.calls)
     }
 
     @Test fun badOutputMovesOnWithoutResting() {
@@ -103,19 +101,18 @@ class CloudRotationTest {
     }
 
     @Test fun aSwitchedOffModelIsNeverAskedAndKeepsItsKey() {
-        off = setOf(CloudModel.CLAUDE)
+        off = setOf(CloudModel.GEMINI, CloudModel.CLAUDE)
         repeat(6) { parse() }
-        assertEquals(0, claude.calls)
-        assertEquals(6, gemini.calls + openAi.calls)
-        off = emptySet()
-        repeat(3) { parse() }
-        assertEquals(1, claude.calls)
+        assertEquals(0, claude.calls + gemini.calls)
+        assertEquals(6, openAi.calls)
+        off = setOf(CloudModel.GEMINI)
+        repeat(4) { parse() }
+        assertEquals(2, claude.calls)
         off = CloudModel.entries.toSet()
         assertFalse(rotation.ready())
     }
 
-    @Test fun freeFirstAsksPaidOnlyWhenFreeOnesCant() {
-        freeFirst = true
+    @Test fun paidOnesAreAskedOnlyWhenNoFreeOneCan() {
         repeat(4) { parse() }
         assertEquals(4, gemini.calls)  // Gemini is the only free one: every meal, whatever the turn
         assertEquals(0, claude.calls + openAi.calls)
@@ -126,8 +123,23 @@ class CloudRotationTest {
     }
 
     @Test fun answersAreCounted() {
-        repeat(3) { parse() }
-        assertEquals(listOf(CloudModel.GEMINI, CloudModel.CLAUDE, CloudModel.OPENAI), answered)
+        repeat(2) { parse() }
+        off = setOf(CloudModel.GEMINI)
+        parse()
+        assertEquals(listOf(CloudModel.GEMINI, CloudModel.GEMINI, CloudModel.CLAUDE), answered)
+    }
+
+    @Test fun freeOnesKeepEqualTurnsWithPaidOnesOn() {
+        val free = listOf(CloudModel.GEMINI, CloudModel.GROQ).associateWith { Fake(it, ok) }
+        val paid = listOf(CloudModel.CLAUDE, CloudModel.OPENAI).associateWith { Fake(it, ok) }
+        val r = CloudRotation((free + paid).values.toList(), hasKey = { true }, now = { clock })
+        repeat(8) { runBlocking { r.parse("2 roti") } }
+        assertEquals(listOf(4, 4), free.values.map { it.calls })
+        assertEquals(listOf(0, 0), paid.values.map { it.calls })
+        // Both free ones at their limit: the paid ones share the meals evenly.
+        free.values.forEach { it.answer = fail(ParseException.QuotaExhausted(IOException())) }
+        repeat(4) { runBlocking { r.parse("2 roti") } }
+        assertEquals(listOf(2, 2), paid.values.map { it.calls })
     }
 
     /** Three Gemini seats on one key, plus Groq: the setup the app ships. */

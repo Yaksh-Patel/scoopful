@@ -26,8 +26,8 @@ If you ever find yourself asking the model for a calorie count, the design has g
 - **Cloud parsers** (`parse/CloudParser.kt`): Gemini, Groq (`openai/gpt-oss-120b`), Claude (`claude-opus-5-5`),
   OpenAI (`gpt-6-luna`), plain HTTPS via `net/Http`, one prompt (`CloudVariants`) and `MealRules` for all.
   A key is per `CloudProvider`; a rotation seat is a `CloudModel` (3 Gemini models on one key, each its own
-  20/day). `CloudRotation` gives each meal to the next usable seat; one that's limited/out of credit/refusing
-  its key rests (Yaksh, 2026-10-23: "rotate so it never hits the limit"). Free seats start on, paid (Claude,
+  20/day). `CloudRotation` gives each meal to the next usable seat, free seats always before paid (no setting since
+  chunk 25; free and paid each keep their own turn); one that's limited/out of credit/refusing its key rests (Yaksh, 2026-10-23: "rotate so it never hits the limit"). Free seats start on, paid (Claude,
   ChatGPT) start **off** (Yaksh, 2026-10-24). `FallbackMealParser`: rotation when online, else Nano. Keys
   encrypted per provider (`CloudKey`); on the Mac `~/.thali/<provider>-key`. Groq free: 1,000 req/day but 200k tokens/day ≈ 150 meals, 8k tokens/min.
 - **No bundled model.** APK size is not a constraint for UI (Yaksh, 2026-10-23): fonts, the full
@@ -66,6 +66,8 @@ If you ever find yourself asking the model for a calorie count, the design has g
   `evals/db-audit.md` (generated). Yaksh's open questions: `evals/data-review.md`.
 - Numbers on screen: `Nutrition.estimate(food, qty, unit, sugar)` → grams via `Portions`
   (household volumes; a source serving only when it's one item) → per-100 g arithmetic.
+- Katori/bowl/glass/cup sizes: `ui/portions/VesselSlider.kt` (one control for Settings, onboarding and the item
+  sheet: vessel drawn to scale, ml slider + −/+, Small/Medium/Large ticks). Ranges and snapping: `Settings.SIZE_RANGES`/`snapSize`.
 - App: `AppGraph` (one of each service per process), `ui/ThaliApp.kt` (two tabs), `ui/today/` (any day's
   screen + `TodayViewModel`), `ui/history/` (week/month/year; numbers in `log/Trends.kt`), `ui/item/` (item sheet), `ui/settings/`, `log/` (`Draft` = chips and sheet edits,
   `MealLog` = the user's log DB with snapshotted numbers, `Days` = 04:00 day boundary + meals).
@@ -113,6 +115,8 @@ If you ever find yourself asking the model for a calorie count, the design has g
   Groq: ~150 meals/day (200k tokens/day), so `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=79 ./eval cloud next`.
 - UI look: AVD `Pixel_9` on this Mac (no Gemini Nano there). Seed it with `tools/seed_emulator.py`
   (usage in its header). Yaksh checks on the phone rarely: verify on the AVD, don't ask for installs.
+  Barcodes on the AVD: the scanner's "enter the code manually" (8909999991233 isn't on Open Food Facts).
+  Motion/keyboard glitches: animator scales at 10× and back-to-back `screencap` frames.
 
 ## Session discipline
 

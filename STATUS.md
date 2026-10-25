@@ -1,6 +1,6 @@
 # Status — Plan 2
 
-**Current chunk:** 25 — Fixes and settings cleanup (PLAN.md, re-planned 2026-10-25: 25–35). Chunks 18–24 done.
+**Current chunk:** 26 — New name (Scoopful) and icon (PLAN.md, re-planned 2026-10-25: 25–35). Chunks 18–25 done.
 **Decided 2026-10-25:** name **Scoopful** (26); nutrients **fibre + cholesterol** only (28).
 **Waiting on Yaksh for later chunks:** 3–5 photos of Indian packet labels (29).
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` (Gemini free tier: 20 calls/day/model).
@@ -8,11 +8,12 @@ Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
 (~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.
 **Waiting on Yaksh:** phone test of `thali-chunk24-debug.apk` (the only APK kept; older ones deleted 2026-10-25; installs over his data, so no onboarding); `evals/data-review.md` (not blocking).
+**Phone check for chunk 25:** the Add sheet with the real keyboard (form, Open Food Facts, scan); dragging the portion slider.
 **Push pending:** `gh` is logged in to the *work* account; he makes a **private** personal repo
 (INDB licence), then `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
 **Phone-only, still unseen:** Nano parsing, real latency, IME on a real keyboard, a real barcode scan, inline speech
 recognising words (the AVD can't), the row→sheet morph at full speed.
-**Last updated:** 2026-10-25 (chunk 24)
+**Last updated:** 2026-10-25 (chunk 25)
 
 ---
 
@@ -67,6 +68,36 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 
 ## Log
+
+### 2026-10-25 — chunk 25 DONE: fixes and settings cleanup
+- **Barcode not-found glitch, reproduced on the AVD** (scanner's manual entry, code 8909999991233; 10× animator
+  scale, back-to-back `screencap`): "Add it from the label" opens the form in the Add sheet; the form is taller than
+  the space above the keyboard, so the sheet sat full-height while the keyboard left, then **re-anchored and dropped
+  ~40 dp** once it had gone. Fix: the form fills the sheet's height (`MyFoodForm(modifier = fillMaxHeight)`), so the
+  sheet never changes size; the keyboard only shrinks the form's scroll area. Same fix covers "Not in the list? Add it".
+- **Second glitch found** checking the other views: search → Open Food Facts (or Scan) with the keyboard up flashed a
+  different keyboard layout (number row) as it hid: the focused field left the screen and the IME restarted on
+  nothing. Clearing focus wasn't enough; now the sheet hides the keyboard, waits for the IME inset to reach 0 (≤ 1 s),
+  then switches view. Search itself rides down with the keyboard: fine.
+- **System back** inside the Add/item sheet's search now steps back one view (form → search, results → search,
+  barcode → search) instead of closing the sheet and losing what was typed.
+- **Models page: switches only.** `RotationMode` gone; `CloudRotation` always asks free seats first, with separate
+  turns for free and paid (the old stable sort gave free seats uneven turns once paid ones were on: g1,g2,g1,g1).
+  The old `rotation` pref is removed on load (checked on the AVD: seeded `TAKE_TURNS` → gone). Home summary is
+  "Gemini ×3 · Groq". AVD: Groq key saved through the app, a meal → "GROQ answered". Paid keys not saved (would
+  spend); free → paid → Nano is covered by `CloudRotationTest` (rewritten for free-first, +1 test).
+- **Portion slider** (`ui/portions/VesselSlider.kt`), in Settings → Your portions, onboarding's katori step (large) and
+  the item sheet's "change": vessel drawn to scale (katori, bowl, glass of lassi, cup with handle; all against one
+  1 l reference so a 300 ml bowl never looks smaller than a 200 ml katori), Medium as a dashed outline, ml readout
+  with −/+ (a drag moves 5 ml in ~13 px), Small/Medium/Large as tick dots and tappable labels (spread apart when they'd
+  touch: the bowl's), haptic tick when passing one. Ranges katori/cup 50–400, glass 100–600, bowl 100–1000; snaps to
+  5 ml under 200, 10 under 500, 25 above. Saved when a drag ends, not per frame (a size change rewrites the open entry).
+  AVD: katori 175 ml via −/+ → "1 katori Mixed dal" logged as **175 g**, 108 kcal. Light and dark.
+- **AVD lessons:** (1) DNS on the emulator died after long uptime (`ping` → unknown host; Open Food Facts timed out
+  while the Mac reached it). Restart with `emulator -avd Pixel_9 -dns-server 8.8.8.8,1.1.1.1`. That cold start came
+  back without Thali (chunk-19 lesson) and the first `adb push` after boot left a **0-byte** file on the device, so the
+  "seeded" log was empty: check sizes on the device before copying. AVD now: seeded log (431 entries), Groq key, katori 175.
+- JVM 202 (+5: snapping/nudge, label spreading ×3, free/paid turns).
 
 ### 2026-10-25 — chunk 24 DONE: motion and voice
 - **Row → sheet morph** (`ui/Morph.kt`). A ModalBottomSheet is its own window, out of a shared element's reach, so

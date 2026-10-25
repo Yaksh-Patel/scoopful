@@ -8,8 +8,10 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Shares meals out between every cloud model whose provider has a key (Yaksh, 2026-10-23: "rotate
  * so it never hits the limit"). The turn is a model's ([CloudModel]), not a provider's: one Gemini
- * key fills several seats, each with its own daily limit. Each meal goes to the next usable model;
- * one that fails moves the meal on, and one that's rate-limited, out of credit or refusing its key
+ * key fills several seats, each with its own daily limit. Each meal goes to the next usable model,
+ * free ones first: a paid one is asked only when no free one can answer (Yaksh, 2026-10-25: the
+ * Models page is switches only, no "Free first / Take turns"). A model that fails moves the meal on,
+ * and one that's rate-limited, out of credit or refusing its key
  * **rests** for a while so later meals don't wait on it. Only when every model fails or rests does
  * [FallbackMealParser] fall back to Nano.
  *
@@ -20,8 +22,6 @@ class CloudRotation(
     private val hasKey: (CloudProvider) -> Boolean,
     /** The user's "Use in rotation" switch (Settings → Models). Off: never asked, key kept. */
     private val enabled: (CloudModel) -> Boolean = { true },
-    /** "Free first": paid providers only when every free one is resting or off. */
-    private val freeFirst: () -> Boolean = { false },
     /** Called after each answer, for "meals read today". */
     private val onAnswered: (CloudModel) -> Unit = {},
     private val now: () -> Long = System::currentTimeMillis,
@@ -34,7 +34,9 @@ class CloudRotation(
     data class Rest(val untilMs: Long, val why: String)
 
     private val lock = Any()
-    private var turn = 0
+    /** Whose turn it is among the free models, and among the paid ones. */
+    private var freeTurn = 0
+    private var paidTurn = 0
     private val _rests = MutableStateFlow<Map<CloudModel, Rest>>(emptyMap())
     /** Models sitting out, and until when. Settings shows it. */
     val rests: StateFlow<Map<CloudModel, Rest>> = _rests.asStateFlow()
@@ -51,24 +53,26 @@ class CloudRotation(
     fun reset(p: CloudProvider) = synchronized(lock) { _rests.value = _rests.value - p.models.toSet() }
 
     /**
-     * Usable models, starting with the one whose turn it is. Advances the turn. The turn counts
-     * usable models only, so each gets an equal share however many are off. With [freeFirst],
-     * the free ones come first; the sort is stable, so each group keeps its turns.
+     * Usable models: the free ones starting with the one whose turn it is, then the paid ones the
+     * same way. Each group has its own turn, counted over usable models only, so each gets an equal
+     * share however many are off. The free turn advances every meal; the paid turn only when a
+     * meal gets as far as a paid model ([parse]).
      */
     internal fun order(): List<CloudParser> = synchronized(lock) {
-        val usable = parsers.filter { usable(it.slot) }
-        if (usable.isEmpty()) return emptyList()
-        val start = turn++ % usable.size
-        val turned = usable.drop(start) + usable.take(start)
-        if (freeFirst()) turned.sortedBy { !it.slot.free } else turned
+        val (free, paid) = parsers.filter { usable(it.slot) }.partition { it.slot.free }
+        free.turned(freeTurn++) + paid.turned(paidTurn)
     }
+
+    private fun <T> List<T>.turned(n: Int): List<T> = if (isEmpty()) this else (n % size).let { drop(it) + take(it) }
 
     override suspend fun parse(input: String): Result<List<ParsedItem>> {
         val start = now()
         var last: Throwable? = null
+        var paidAsked = false
         for (p in order()) {
             if (last != null && now() - start > budgetMs) break
             if (!usable(p.slot)) continue  // its key was refused a moment ago, on another of its models
+            if (!p.slot.free && !paidAsked) { paidAsked = true; synchronized(lock) { paidTurn++ } }
             val r = p.parse(input)
             val e = r.exceptionOrNull()
             if (e == null) {

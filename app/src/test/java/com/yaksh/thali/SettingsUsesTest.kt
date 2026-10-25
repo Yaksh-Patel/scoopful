@@ -33,4 +33,21 @@ class SettingsUsesTest {
         assertEquals("done", Settings.onboardingStage("done", anyPrefs = true))
         assertEquals("skipped", Settings.onboardingStage("skipped", anyPrefs = true))
     }
+
+    @Test fun sizesSnapToRoundNumbersInRange() {
+        assertEquals(175.0, Settings.snapSize("katori", 173.4), 0.0)
+        assertEquals(175.0, Settings.snapSize("katori", 176.0), 0.0)
+        assertEquals(330.0, Settings.snapSize("bowl", 327.0), 0.0)
+        assertEquals(525.0, Settings.snapSize("bowl", 531.0), 0.0)
+        assertEquals(50.0, Settings.snapSize("cup", 12.0), 0.0)
+        assertEquals(1000.0, Settings.snapSize("bowl", 1200.0), 0.0)
+        assertEquals(175.0, Settings.nudgeSize("katori", 170.0, up = true), 0.0)
+        assertEquals(195.0, Settings.nudgeSize("katori", 200.0, up = false), 0.0)
+        assertEquals(210.0, Settings.nudgeSize("katori", 200.0, up = true), 0.0)
+        assertEquals(400.0, Settings.nudgeSize("katori", 400.0, up = true), 0.0)
+        // Every Small / Medium / Large is reachable on its slider.
+        Settings.SIZE_CHOICES.forEach { (unit, ticks) ->
+            ticks.forEach { assertEquals(it, Settings.snapSize(unit, it), 0.0) }
+        }
+    }
 }

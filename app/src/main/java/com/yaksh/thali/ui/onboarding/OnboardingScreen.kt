@@ -13,10 +13,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,13 +36,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.SoupKitchen
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -65,18 +62,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -92,18 +81,16 @@ import com.yaksh.thali.ui.RoundButton
 import com.yaksh.thali.ui.ThaliCard
 import com.yaksh.thali.ui.glow
 import com.yaksh.thali.ui.goals.TargetCalculatorCard
-import com.yaksh.thali.ui.pressScale
+import com.yaksh.thali.ui.portions.VesselSlider
 import com.yaksh.thali.ui.settings.ModelCard
 import com.yaksh.thali.ui.settings.OnPhoneCard
 import com.yaksh.thali.ui.settings.SettingsViewModel
-import com.yaksh.thali.ui.settings.SizeRow
 import com.yaksh.thali.ui.settings.modelsSummary
 import com.yaksh.thali.ui.springClick
 import com.yaksh.thali.ui.theme.Thali
 import com.yaksh.thali.ui.today.TargetDialog
 import com.yaksh.thali.ui.today.ThaliDrawing
 import kotlinx.coroutines.delay
-import kotlin.math.cbrt
 
 private enum class Step { WELCOME, GOAL, PORTIONS, MODELS, DONE }
 
@@ -314,7 +301,7 @@ private fun Goal(vm: SettingsViewModel, typeOwn: () -> Unit) {
     Small("An estimate to start from. If your weight moves differently over a few weeks, adjust it in Settings → Goals.", top = 8)
 }
 
-/** Three katoris drawn to scale, then the other containers as plain rows. */
+/** The katori on its own slider, drawn large; then the other containers the same way, smaller. */
 @Composable
 private fun Katori(vm: SettingsViewModel) {
     val sizes by vm.sizes.collectAsStateWithLifecycle()
@@ -322,74 +309,22 @@ private fun Katori(vm: SettingsViewModel) {
     Heading(
         Icons.Rounded.SoupKitchen,
         "How big is your katori?",
-        "When you say “1 katori dal”, this is how much Thali counts. Pick the one closest to yours.",
+        "When you say “1 katori dal”, this is how much Thali counts. Slide until it looks like yours.",
     )
-    val choices = Settings.SIZE_CHOICES.getValue("katori")
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        choices.zip(listOf("Small", "Medium", "Large")).forEach { (ml, label) ->
-            KatoriChoice(ml, choices.max(), label, selected = ml == katori, modifier = Modifier.weight(1f)) { vm.setSize("katori", ml) }
-        }
+    ThaliCard {
+        VesselSlider(
+            "katori", katori, { vm.setSize("katori", it) },
+            Modifier.padding(horizontal = 16.dp, vertical = 14.dp), drawingHeight = 136.dp, showName = false,
+        )
     }
     Small("Glass, bowl and cup")
     ThaliCard {
         Portions.HOUSEHOLD_CONTAINERS.filter { it != "katori" }.forEachIndexed { i, unit ->
             if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Thali.surfaceEdge)
-            SizeRow(unit, sizes.getValue(unit)) { vm.setSize(unit, it) }
+            VesselSlider(unit, sizes.getValue(unit), { vm.setSize(unit, it) }, Modifier.padding(horizontal = 16.dp, vertical = 14.dp), drawingHeight = 80.dp)
         }
     }
     Small("Meals you've saved keep their numbers if you change these later.", top = 8)
-}
-
-/**
- * A katori seen from the side, its width scaled by the cube root of its volume (so 200 ml looks
- * twice the volume of 100 ml, not twice the size), all three standing on one line.
- */
-@Composable
-private fun KatoriChoice(ml: Double, maxMl: Double, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    val fill by animateColorAsState(if (selected) Thali.accentWash else Thali.surfaceRaised, label = "katori fill")
-    val edge by animateColorAsState(if (selected) Thali.accent else Thali.surfaceEdge, label = "katori edge")
-    val ink by animateColorAsState(if (selected) Thali.accentText else Thali.textPrimary, label = "katori ink")
-    val dal = Thali.accentFill
-    val metal = Thali.textSecondary
-    val scale = cbrt(ml / maxMl).toFloat()
-    Surface(
-        onClick = onClick,
-        interactionSource = source,
-        modifier = modifier.pressScale(source).semantics { this.selected = selected; role = Role.RadioButton },
-        shape = RoundedCornerShape(20.dp),
-        color = fill,
-        border = BorderStroke(1.5.dp, edge),
-    ) {
-        Column(Modifier.padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Canvas(Modifier.fillMaxWidth().height(56.dp)) {
-                val w = size.width * 0.78f * scale
-                val depth = w * 0.42f
-                val left = (size.width - w) / 2
-                val rimY = size.height - depth - 4.dp.toPx()
-                val bowl = Path().apply {
-                    moveTo(left, rimY)
-                    cubicTo(left + w * 0.04f, rimY + depth * 1.25f, left + w * 0.96f, rimY + depth * 1.25f, left + w, rimY)
-                    close()
-                }
-                drawPath(bowl, metal.copy(alpha = 0.28f))
-                drawPath(bowl, metal.copy(alpha = 0.55f), style = Stroke(1.5.dp.toPx()))
-                // The dal's surface, just under the rim.
-                val rimH = w * 0.16f
-                drawOval(dal, Offset(left + w * 0.04f, rimY - rimH / 2 + 1.dp.toPx()), Size(w * 0.92f, rimH))
-                drawOval(metal.copy(alpha = 0.7f), Offset(left, rimY - rimH / 2), Size(w, rimH), style = Stroke(1.5.dp.toPx()))
-                // The foot.
-                drawRoundRect(
-                    metal.copy(alpha = 0.45f),
-                    Offset(size.width / 2 - w * 0.18f, size.height - 4.dp.toPx()),
-                    Size(w * 0.36f, 3.dp.toPx()),
-                    androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
-                )
-            }
-            Text(label, style = MaterialTheme.typography.labelLarge, color = ink, modifier = Modifier.padding(top = 8.dp))
-            Text("${Amounts.grams(ml)} ml", style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
-        }
-    }
 }
 
 /** Free providers' cards first; the paid ones fold away (and start off even with a key). */
@@ -439,7 +374,6 @@ private fun Done(vm: SettingsViewModel) {
     val protein by vm.proteinGoal.collectAsStateWithLifecycle()
     val sizes by vm.sizes.collectAsStateWithLifecycle()
     val rows by vm.cloudRows.collectAsStateWithLifecycle()
-    val rotation by vm.rotation.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         IconBubble(Icons.Rounded.CheckCircle, size = 88.dp)
         Text("You're set", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 16.dp))
@@ -458,7 +392,7 @@ private fun Done(vm: SettingsViewModel) {
             HorizontalDivider(Modifier.padding(start = 70.dp, end = 16.dp), color = Thali.surfaceEdge)
             Summary(Icons.Rounded.SoupKitchen, "Your portions", "Katori ${Amounts.grams(sizes.getValue("katori"))} ml · glass ${Amounts.grams(sizes.getValue("glass"))} ml")
             HorizontalDivider(Modifier.padding(start = 70.dp, end = 16.dp), color = Thali.surfaceEdge)
-            Summary(Icons.Rounded.AutoAwesome, "Models", modelsSummary(rows, rotation))
+            Summary(Icons.Rounded.AutoAwesome, "Models", modelsSummary(rows))
         }
     }
     Small("Try “2 roti, dal tadka” first.", top = 16)

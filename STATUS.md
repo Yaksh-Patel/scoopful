@@ -5,7 +5,7 @@
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
 (~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.
-**Waiting on Yaksh:** phone test of `thali-chunk24-debug.apk` (supersedes 17's, 20–23's; installs over his data, so no onboarding); `evals/data-review.md` (not blocking).
+**Waiting on Yaksh:** phone test of `thali-chunk24-debug.apk` (the only APK kept; older ones deleted 2026-10-25; installs over his data, so no onboarding); `evals/data-review.md` (not blocking).
 **Push pending:** `gh` is logged in to the *work* account; he makes a **private** personal repo
 (INDB licence), then `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
 **Phone-only, still unseen:** Nano parsing, real latency, IME on a real keyboard, a real barcode scan, inline speech

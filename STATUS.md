@@ -1,7 +1,8 @@
 # Status — Plan 2
 
 **Current chunk:** 25 — Fixes and settings cleanup (PLAN.md, re-planned 2026-10-25: 25–35). Chunks 18–24 done.
-**Waiting on Yaksh for later chunks:** the new name (26), which nutrients to add (28), 3–5 photos of Indian packet labels (29).
+**Decided 2026-10-25:** name **Scoopful** (26); nutrients **fibre + cholesterol** only (28).
+**Waiting on Yaksh for later chunks:** 3–5 photos of Indian packet labels (29).
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` (Gemini free tier: 20 calls/day/model).
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows

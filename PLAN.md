@@ -118,7 +118,10 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
 - **Done when:** AVD: barcode-not-found walked with the keyboard opened and closed, no glitch; a
   meal with Free first gone still goes free → paid → Nano; a 175 ml katori logs 175 ml.
 
-### Chunk 26 — New name and icon · `opus` · **needs Yaksh's pick of name**
+### Chunk 26 — New name (Scoopful) and icon · `opus`
+- **Name: Scoopful** (Yaksh, 2026-10-25). No app by that exact name on the stores (searched 2026-10-25);
+  close ones: "Spoonful: Diet & Food Scanner", "Scoop: Protein Tracker". Fine for personal use; a
+  trademark check before any public release.
 - Rename everywhere a person sees it (launcher label, screens, About, licences page, notifications
   later). **The package id `com.yaksh.thali` stays**: changing it makes a new app and loses the log.
 - A brighter adaptive icon (foreground + background layers, monochrome layer for themed icons),
@@ -137,12 +140,15 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
 - **Done when:** AVD: every way in reachable in ≤ 2 taps from any tab; tab switch with no dropped
   frames in `gfxinfo`; both themes.
 
-### Chunk 28 — More nutrients · `sonnet`, data check on `opus` · **needs Yaksh's nod on the list**
-- The food data (INDB, USDA) already carries far more than the big four; add the ones Yaksh picks.
+### Chunk 28 — Fibre and cholesterol · `sonnet`, data check on `opus`
+- **Fibre and cholesterol only, for now** (Yaksh, 2026-10-25). Coverage checked 2026-10-25: INDB has both
+  for all 1,014 rows (cholesterol 0 on 367, the plant dishes); USDA SR Legacy fibre 7,231 / cholesterol
+  7,394 of 7,793 foods. Fibre is already in the food DB, not shown; cholesterol needs adding.
+  Packets: FSSAI labels list cholesterol, fibre often missing ("–" then, never a guess).
   Food DB rebuild with the new columns; log DB **v4** snapshots them per entry (old entries show
   "–", never a guess); My foods form and Open Food Facts mapping gain the same fields.
 - Shown where they help: the item sheet, a "more" row on Today's hero, History's averages.
-  Optional goals for the ones that have a sensible daily figure (e.g. fibre to reach, sodium to stay under).
+  Optional goals: fibre to reach, cholesterol to stay under.
 - **Done when:** JVM: numbers for the new fields checked on real rows (FoodDataTest ranges); AVD:
   a logged meal shows them; old entries show "–".
 

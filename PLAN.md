@@ -13,6 +13,10 @@ Plan 2 starts from a working app (v1, chunk 17) and asked for, on 2026-10-24 (Ya
    models lives under one "Models" page.
 3. **The improvements listed on 2026-10-24**, UI and features, in chunks.
 4. Keep every plan and status file in the repo (archived, not deleted) and the `.gitignore` minimal.
+5. **Added 2026-10-25:** barcode gaps for Indian packets, one easy place to add a meal (barcode
+   and photo included), more tabs if they declutter, Settings from every tab, a smooth tab
+   switch, a simpler Models page, finer portion sizes, more nutrients, a new name and a brighter
+   icon. Chunks 25–35 below.
 
 The rules in CLAUDE.md don't change: the model is a translator, never a source of a number; every
 model call behind `MealParser`; no red; colour pairs through the dataviz validator.
@@ -93,32 +97,96 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
 - Respect the system "remove animations" setting.
 - **Done when:** AVD: transitions in both themes, speech with the emulator's mic or a fallback.
 
-### Chunk 25 — Home-screen widget · `sonnet`
-- Glance widget: today's ring and total; buttons for speak / type / usuals that open the app there.
-- **Done when:** widget placed on the AVD home screen, updates after a save.
+> **Re-planned 2026-10-25** after Yaksh's list (barcode gaps, an easier way in, settings
+> everywhere, laggy tab switch, simpler Models page, finer portions, more nutrients, a new name
+> and a brighter icon). Order: what he hits every day first, then what other chunks build on
+> (name before widget and notifications; nutrients before label scan, backup, Health Connect and
+> recipes; the add hub before photo logging and the widget). Chunks 25–30 of the earlier order
+> are kept below, renumbered.
 
-### Chunk 26 — Photo logging · `opus`
-- Camera or gallery → a vision model (Gemini, free tier) **names the dishes and amounts only**
-  → the same chips → numbers from the food DB. The rule holds: no number from the model.
+### Chunk 25 — Fixes and settings cleanup · `sonnet`
+- **Barcode "not found" screen glitches when the keyboard closes** (typing the product's name, then
+  dismissing the keyboard). Reproduce on the AVD first, then fix; check every view in the Add sheet
+  the same way (search, form, Open Food Facts results).
+- **Models page: switches only.** Drop "Free first / Take turns". Every switched-on model takes
+  turns, free ones before paid ones; when none can answer (offline, limits, a paid key failing),
+  Gemini Nano on the phone, as now. Migrate the old `rotation` setting away silently.
+- **Your portions: a slider, not three sizes.** Each vessel (katori, bowl, glass, cup) gets a slider
+  in ml over a wide range, snapping to round numbers, with the vessel drawn to scale as it moves
+  (the onboarding drawing) and the old Small / Medium / Large as tick marks. Same control in
+  onboarding's katori step and the item sheet's "change".
+- **Done when:** AVD: barcode-not-found walked with the keyboard opened and closed, no glitch; a
+  meal with Free first gone still goes free → paid → Nano; a 175 ml katori logs 175 ml.
+
+### Chunk 26 — New name and icon · `opus` · **needs Yaksh's pick of name**
+- Rename everywhere a person sees it (launcher label, screens, About, licences page, notifications
+  later). **The package id `com.yaksh.thali` stays**: changing it makes a new app and loses the log.
+- A brighter adaptive icon (foreground + background layers, monochrome layer for themed icons),
+  drawn as vectors in the app's own palette; two or three options shown as previews first.
+- **Done when:** AVD launcher shows the new name and icon in light, dark and themed-icon mode.
+
+### Chunk 27 — Navigation and the add hub · `opus` for the design, `sonnet` to build
+- **One place to add anything:** a prominent add button opening every way in at once: say, type,
+  scan a barcode, photo (placeholder until chunk 30), search the food list, usual foods, copy a
+  meal. The barcode moves out of the search box to here.
+- **Tabs to declutter:** propose 3–4 destinations (e.g. Today · History · My foods · Settings, or
+  Settings as a page reachable from every tab) with mockups for Yaksh **before** building.
+- **Settings reachable from every tab**, not just Today.
+- **Tab switch lag:** the Today ↔ History switch stutters (the pill's size animation and the
+  screen crossfade together). Measure it (frame timings), fix it in the rebuilt bar.
+- **Done when:** AVD: every way in reachable in ≤ 2 taps from any tab; tab switch with no dropped
+  frames in `gfxinfo`; both themes.
+
+### Chunk 28 — More nutrients · `sonnet`, data check on `opus` · **needs Yaksh's nod on the list**
+- The food data (INDB, USDA) already carries far more than the big four; add the ones Yaksh picks.
+  Food DB rebuild with the new columns; log DB **v4** snapshots them per entry (old entries show
+  "–", never a guess); My foods form and Open Food Facts mapping gain the same fields.
+- Shown where they help: the item sheet, a "more" row on Today's hero, History's averages.
+  Optional goals for the ones that have a sensible daily figure (e.g. fibre to reach, sodium to stay under).
+- **Done when:** JVM: numbers for the new fields checked on real rows (FoodDataTest ranges); AVD:
+  a logged meal shows them; old entries show "–".
+
+### Chunk 29 — Indian packets: label scan and more barcode sources · `opus`
+- Open Food Facts knows few Indian packets. **Every Indian packet prints a nutrition table**
+  (FSSAI rules), so: barcode not found → photograph the label → on-device text recognition (ML Kit,
+  free, offline) → the numbers read off the label fill the My foods form → Yaksh checks → saved
+  with its barcode, so the next scan finds it. The rule holds: numbers come from the label, never
+  from a model's memory; if a model helps map label text to fields, every number must appear
+  verbatim in the OCR text or it's rejected.
+- Look for further barcode sources first and note the findings here: product-name lookups (UPC
+  databases, a web search API) can fill the **name** when Open Food Facts can't; scraping search
+  pages is off the table (terms of use, breaks often). Offer to send a new product back to Open
+  Food Facts (optional, needs an account), so the next person finds it.
+- **Done when:** AVD with sample label photos (Yaksh to provide 3–5 real Indian packets): numbers
+  read correctly or flagged; a saved packet found on its next scan.
+
+### Chunk 30 — Photo logging · `opus`
+- Camera or gallery, from the add hub → a vision model (Gemini, free tier) **names the dishes and
+  amounts only** → the same chips → numbers from the food DB. The rule holds: no number from the model.
 - Says what is sent (the photo) before first use; nothing is stored off the phone.
 - **Done when:** eval on a small set of real thali photos Yaksh provides; AVD with a sample image.
 
-### Chunk 27 — Water and reminders · `haiku` → `sonnet`
+### Chunk 31 — Home-screen widget · `sonnet`
+- Glance widget: today's ring and total; buttons for the add hub's ways in (speak / type / scan /
+  photo / usuals) that open the app there. Uses the new name and icon.
+- **Done when:** widget placed on the AVD home screen, updates after a save.
+
+### Chunk 32 — Water and reminders · `haiku` → `sonnet`
 - Water: glasses counter on Today (tap to add, long-press to undo), daily total in History.
 - Optional reminders at meal times if nothing is logged yet (POST_NOTIFICATIONS on first use).
 
-### Chunk 28 — Backup and export · `sonnet`
-- Export the log as CSV (share sheet). Full backup / restore to a file the user picks (log DB +
-  My foods + settings; keys excluded).
+### Chunk 33 — Backup and export · `sonnet`
+- Export the log as CSV (share sheet), every tracked nutrient a column. Full backup / restore to a
+  file the user picks (log DB + My foods + settings; keys excluded).
 - **Done when:** round trip on the AVD: backup, wipe, restore, same numbers.
 
-### Chunk 29 — Health Connect · `sonnet`
-- Write each meal's nutrition to Health Connect; read weight into the weight log. Permissions
-  asked when switched on in Settings.
+### Chunk 34 — Health Connect · `sonnet`
+- Write each meal's nutrition (all tracked nutrients Health Connect has fields for) to Health
+  Connect; read weight into the weight log. Permissions asked when switched on in Settings.
 
-### Chunk 30 — Home recipes · `sonnet`
+### Chunk 35 — Home recipes · `sonnet`
 - Build a My food from ingredients (search the food list, amounts, servings), saved per 100 g and
-  per serving; uses the same arithmetic as composites.
+  per serving, every tracked nutrient; uses the same arithmetic as composites.
 
 ---
 

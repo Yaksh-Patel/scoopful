@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Saffron, the app's accent (UI-PLAN). -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#FFA424" />
-</shape>
+<!-- Launcher background (chunk 26): saffron, brightening to marigold at the top. Source and the other
+     options: docs/icon-options/preview.html. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M0,0 h108 v108 h-108 z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="43.2" android:endY="108">
+                <item android:offset="0" android:color="#FFFFC94F" />
+                <item android:offset="1" android:color="#FFFF8A1A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

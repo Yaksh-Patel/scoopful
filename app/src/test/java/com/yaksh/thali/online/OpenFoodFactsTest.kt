@@ -29,7 +29,7 @@ class OpenFoodFactsTest {
     }
 
     private fun off(http: Http, online: Boolean = true, clock: () -> Long = { 0L }) =
-        OpenFoodFacts("Thali/0.1 (personal)", online = { online }, http = http, io = Dispatchers.Unconfined, now = clock)
+        OpenFoodFacts("Scoopful/0.1 (personal)", online = { online }, http = http, io = Dispatchers.Unconfined, now = clock)
 
     private fun found(r: OnlineSearch) = r as? OnlineSearch.Found ?: error("expected Found, got $r")
 
@@ -130,7 +130,7 @@ class OpenFoodFactsTest {
         val r = found(off(http).search("  parle g  "))
         assertEquals(6, r.foods.size)
         assertTrue(http.urls.single().startsWith("https://search.openfoodfacts.org/search?q=parle+g&"))
-        assertEquals("Thali/0.1 (personal)", http.headers.single()["User-Agent"])
+        assertEquals("Scoopful/0.1 (personal)", http.headers.single()["User-Agent"])
     }
 
     @Test fun failuresAreMessagesNotExceptions() = runBlocking {

@@ -170,7 +170,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         }
         KeyCheck.Invalid -> "${p.company} didn't accept that key. Check it was copied whole."
         KeyCheck.Offline -> "No connection to ${p.company}. Try again when you're online."
-        KeyCheck.ModelMissing -> "The key works, but ${p.models.first().id} is no longer offered. Thali needs an update."
+        KeyCheck.ModelMissing -> "The key works, but ${p.models.first().id} is no longer offered. Scoopful needs an update."
         is KeyCheck.Failed -> "${p.company} answered with an error (HTTP ${r.code}). Try again later."
     }
 

@@ -86,7 +86,7 @@ class AppGraph private constructor(context: Context) {
 
     /** Packaged foods by name (Open Food Facts, no key). Picks are saved to My foods, not logged from here. */
     val onlineFoods: OnlineFoods = OpenFoodFacts(
-        userAgent = "Thali/${context.packageManager.getPackageInfo(context.packageName, 0).versionName} (personal)",
+        userAgent = "Scoopful/${context.packageManager.getPackageInfo(context.packageName, 0).versionName} (personal)",
         online = ::online,
     )
     /**

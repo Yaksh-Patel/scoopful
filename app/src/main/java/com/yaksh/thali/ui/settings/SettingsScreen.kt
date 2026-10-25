@@ -210,7 +210,7 @@ private fun Home(vm: SettingsViewModel, open: (Page) -> Unit) {
     Spacer(Modifier.padding(top = 14.dp))
     Group {
         Entry(Page.FOOD_DATA, "INDB · USDA · Open Food Facts · fonts", open)
-        Entry(Page.ABOUT, "Thali ${versionName()}", open, last = true)
+        Entry(Page.ABOUT, "Scoopful ${versionName()}", open, last = true)
     }
 }
 
@@ -484,7 +484,7 @@ private fun FoodData() {
 private fun About() {
     ThaliCard {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Credit("Thali ${versionName()}", "A diet log you can talk to, for Indian food.")
+            Credit("Scoopful ${versionName()}", "A diet log you can talk to, for Indian food.")
             Credit("How numbers are worked out", "Models only read what you said. Every number comes from the food list and plain arithmetic.")
             Credit("Your data", "Your log, foods and keys stay on this phone. Keys are encrypted and never backed up.")
         }

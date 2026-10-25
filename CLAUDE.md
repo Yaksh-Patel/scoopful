@@ -2,7 +2,9 @@
 
 > Under git since 2026-10-22 (local `main`). Stage explicit paths, never `git add -A`.
 
-Natural-language diet tracker for **Pixel 9 only**. You type or say
+Natural-language diet tracker for **Pixel 9 only**, shown to people as **Scoopful** (chunk 26); the project,
+package `com.yaksh.thali` (never change it: a new id is a new app, the log is lost) and code names stay Thali.
+Launcher icon: adaptive vectors in `res/drawable/ic_launcher_*` (source + rejected options: `docs/icon-options/`). You type or say
 *"2 roti, dal tadka, aadha katori sabzi"* and it logs it with real nutrition numbers.
 
 ## The one architectural rule
@@ -22,7 +24,7 @@ If you ever find yourself asking the model for a calorie count, the design has g
 - **ML Kit GenAI Prompt API** (`com.google.mlkit:genai-prompt`, beta) → on-device Gemini Nano.
   Structured output via `@Generable` / `@param:Guide` on Kotlin data classes.
 - Prompt/schema/model-setting combinations are **variants** (`parse/NanoVariants.kt`). Never
-  change one in place: add a new id, compare it in Thali Eval (debug only, no icon: `adb shell am start -n com.yaksh.thali/.eval.EvalActivity`), then switch `DEFAULT`.
+  change one in place: add a new id, compare it in Scoopful Eval (debug only, no icon: `adb shell am start -n com.yaksh.thali/.eval.EvalActivity`), then switch `DEFAULT`.
 - **Cloud parsers** (`parse/CloudParser.kt`): Gemini, Groq (`openai/gpt-oss-120b`), Claude (`claude-opus-5-5`),
   OpenAI (`gpt-6-luna`), plain HTTPS via `net/Http`, one prompt (`CloudVariants`) and `MealRules` for all.
   A key is per `CloudProvider`; a rotation seat is a `CloudModel` (3 Gemini models on one key, each its own

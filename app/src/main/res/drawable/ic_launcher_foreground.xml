@@ -1,9 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launcher foreground: a thali from above, in ink on saffron: the rim, a roti, three katoris around
-     the edge. Deliberately asymmetric: symmetric dot layouts read as a face or a paw print. -->
+<!-- Launcher foreground (chunk 26, "heaped katori"): a dark katori from the side, heaped with rice
+     and a coriander leaf. Everything sits inside the 66 dp safe circle. Source: docs/icon-options/preview.html. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:strokeColor="#1C1A17" android:strokeWidth="4" android:pathData="M27,54 a27,27 0 1,0 54,0 a27,27 0 1,0 -54,0 z" />
-    <path android:strokeColor="#1C1A17" android:strokeWidth="3" android:pathData="M57,41 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0 zM64,57 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0 zM53,72 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0 z" />
-    <path android:fillColor="#1C1A17" android:pathData="M34.5,60 a10.5,10.5 0 1,0 21.0,0 a10.5,10.5 0 1,0 -21.0,0 z" />
+    <group android:translateY="-4">
+        <!-- The heap, its highlight and a few grains. -->
+        <path android:fillColor="#FFF7EA" android:pathData="M33,61 C33,44 43,34 54,34 C65,34 75,44 75,61 Z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:strokeAlpha="0.9"
+            android:pathData="M40,52 C41,45 45,40 50,38" />
+        <path android:strokeColor="#EADBC0" android:strokeWidth="1.6" android:strokeLineCap="round"
+            android:pathData="M50,48 l3,-1.5 M58,44 l3,1 M62,53 l2.5,-1.8 M45,57 l3,0.6 M55,56 l2.6,1.4" />
+        <!-- Coriander leaf. -->
+        <path android:fillColor="#2E9E4F" android:pathData="M58,37 C61,31 67,30 70,31 C69,35 64,38 58,37 Z" />
+        <path android:strokeColor="#1F7A3A" android:strokeWidth="0.9" android:pathData="M58,37 C62,34 65,33 68,32" />
+        <!-- The katori: body, rim, a sheen, foot. -->
+        <path android:fillColor="#2B1B0C" android:pathData="M29,60 C30,76 41,82 54,82 C67,82 78,76 79,60 Z" />
+        <path android:fillColor="#5A3D1E" android:pathData="M29,60.5 a25,3.2 0 1,0 50,0 a25,3.2 0 1,0 -50,0 z" />
+        <path android:strokeColor="#6E4C26" android:strokeWidth="2.2" android:strokeLineCap="round"
+            android:pathData="M33,66 C35,72 40,76 46,78" />
+        <path android:fillColor="#2B1B0C" android:pathData="M47,81 h14 a2,2 0 0,1 0,4 h-14 a2,2 0 0,1 0,-4 z" />
+    </group>
 </vector>

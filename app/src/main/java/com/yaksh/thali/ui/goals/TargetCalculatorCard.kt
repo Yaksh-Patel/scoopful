@@ -158,7 +158,7 @@ private fun Working(w: TargetWorking) = Column {
     }
     if (w.raisedToBmr) {
         Text(
-            "Raised to your resting burn: Thali won't suggest eating less than that. A faster pace needs more activity.",
+            "Raised to your resting burn: Scoopful won't suggest eating less than that. A faster pace needs more activity.",
             style = MaterialTheme.typography.labelSmall,
             color = Thali.textSecondary,
             modifier = Modifier.padding(top = 4.dp),

@@ -318,7 +318,7 @@ class EvalRunner(app: Application) : AndroidViewModel(app) {
     /** Suspends while the eval screen isn't in front. Returns how long it waited. */
     private suspend fun awaitForeground(): Long {
         if (foreground.value) return 0
-        _state.update { it.copy(status = "Paused — come back to Thali Eval to continue") }
+        _state.update { it.copy(status = "Paused — come back to Scoopful Eval to continue") }
         val from = SystemClock.elapsedRealtime()
         foreground.first { it }
         _state.update { it.copy(status = "Running") }

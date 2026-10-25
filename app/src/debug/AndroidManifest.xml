@@ -7,7 +7,7 @@
         <activity
             android:name=".eval.EvalActivity"
             android:exported="true"
-            android:label="Thali Eval"
+            android:label="Scoopful Eval"
             android:theme="@style/Theme.Thali" />
 
         <provider

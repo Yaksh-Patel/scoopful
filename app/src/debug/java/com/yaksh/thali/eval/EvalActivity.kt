@@ -33,7 +33,7 @@ import androidx.core.content.FileProvider
 import com.yaksh.thali.parse.NanoVariants
 import java.io.File
 
-/** Debug-only screen ("Thali Eval", no launcher icon: start it with adb, see the debug manifest) that runs the golden set on device. */
+/** Debug-only screen ("Scoopful Eval", no launcher icon: start it with adb, see the debug manifest) that runs the golden set on device. */
 class EvalActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,7 +64,7 @@ private fun EvalScreen(runner: EvalRunner) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("Thali — eval", style = MaterialTheme.typography.titleLarge)
+        Text("Scoopful — eval", style = MaterialTheme.typography.titleLarge)
         Text("Model ${s.model ?: "—"}", style = MaterialTheme.typography.bodySmall)
 
         Text("Variant (dev and full runs)", style = MaterialTheme.typography.labelLarge)

@@ -1,6 +1,6 @@
 # Status — Plan 2
 
-**Current chunk:** 26 — New name (Scoopful) and icon (PLAN.md, re-planned 2026-10-25: 25–35). Chunks 18–25 done.
+**Current chunk:** 27 — Navigation and the add hub (PLAN.md, re-planned 2026-10-25: 25–35). Chunks 18–26 done.
 **Decided 2026-10-25:** name **Scoopful** (26); nutrients **fibre + cholesterol** only (28).
 **Waiting on Yaksh for later chunks:** 3–5 photos of Indian packet labels (29).
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` (Gemini free tier: 20 calls/day/model).
@@ -13,7 +13,7 @@ Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Contin
 (INDB licence), then `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
 **Phone-only, still unseen:** Nano parsing, real latency, IME on a real keyboard, a real barcode scan, inline speech
 recognising words (the AVD can't), the row→sheet morph at full speed.
-**Last updated:** 2026-10-25 (chunk 25)
+**Last updated:** 2026-10-25 (chunk 26)
 
 ---
 
@@ -68,6 +68,22 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 
 ## Log
+
+### 2026-10-25 — chunk 26 DONE: Scoopful, and a brighter icon
+- **Name:** everything a person sees says Scoopful: launcher label, onboarding welcome, About, messages that named
+  the app, Open Food Facts User-Agent (`Scoopful/<version> (personal)`), the debug eval screen. Package id, folder,
+  code names (`ThaliCard`, `Theme.Thali`, logcat tag `Thali`) unchanged on purpose.
+- **Icon:** three options drawn as SVG and previewed under launcher masks, light/dark wallpapers and themed mono
+  (`docs/icon-options/preview.html` → `options.png`). Yaksh picked **A · heaped katori**: a dark katori heaped with
+  rice and a coriander leaf on a saffron→marigold gradient. Adaptive vectors: background (gradient), foreground,
+  and its own monochrome layer (heap, leaf and bowl with a gap at the rim). Rejected: B spoonful (first draft read
+  as a magnifier, redrawn side-on), C bright thali.
+- AVD: drawer shows "Scoopful" + icon in light and dark; themed ("Minimal" in Wallpaper & style → Icons) applies on
+  the home screen only on this launcher: checked there, light and dark. Launcher set back to Default icons; a
+  Scoopful shortcut stays on the AVD home screen.
+- Not changed: the in-app thali drawings (Today's empty plate, onboarding welcome). They still fit the food;
+  say if they should become the katori.
+- JVM 202.
 
 ### 2026-10-25 — chunk 25 DONE: fixes and settings cleanup
 - **Barcode not-found glitch, reproduced on the AVD** (scanner's manual entry, code 8909999991233; 10× animator

@@ -118,7 +118,7 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
 - **Done when:** AVD: barcode-not-found walked with the keyboard opened and closed, no glitch; a
   meal with Free first gone still goes free → paid → Nano; a 175 ml katori logs 175 ml.
 
-### Chunk 26 — New name (Scoopful) and icon · `opus`
+### Chunk 26 — New name (Scoopful) and icon · `opus` · ✅ DONE 2026-10-25
 - **Name: Scoopful** (Yaksh, 2026-10-25). No app by that exact name on the stores (searched 2026-10-25);
   close ones: "Spoonful: Diet & Food Scanner", "Scoop: Protein Tracker". Fine for personal use; a
   trademark check before any public release.

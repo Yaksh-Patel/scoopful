@@ -1,0 +1,114 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Scoopful icon options</title>
+<style>
+  body { margin: 0; padding: 28px 32px; background: #f4f1ec; font: 15px/1.4 -apple-system, "Helvetica Neue", sans-serif; color: #1c1a17; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 20px; color: #6b665e; }
+  .opt { display: grid; grid-template-columns: 210px 1fr; gap: 18px; align-items: center; padding: 16px 0; border-top: 1px solid #e0d9cf; }
+  .opt h2 { font-size: 18px; margin: 0 0 4px; }
+  .opt p { margin: 0; color: #6b665e; font-size: 13px; }
+  .row { display: flex; gap: 14px; }
+  .tile { width: 150px; height: 150px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .tile span { font-size: 12px; }
+  .light { background: linear-gradient(160deg, #e9e3f5, #f6efe2); color: #1c1a17; }
+  .dark { background: linear-gradient(160deg, #1b1b22, #2a2420); color: #eeeae4; }
+  .themed-l { background: #eef0f7; color: #1c1a17; }
+  .themed-d { background: #15171d; color: #e6e8ef; }
+  svg { display: block; }
+</style></head>
+<body>
+<h1>Scoopful: launcher icon options</h1>
+<p class="sub">Each shown as the launcher crops it (the centre 72 of the 108 dp layers): squircle and circle masks, on light and dark wallpapers, and as a themed (monochrome) icon.</p>
+<div id="opts"></div>
+<script>
+// Each option: bg (defs + shapes), fg (shapes), mono (shapes, one colour). All in a 108×108 box.
+const OPTIONS = [
+  {
+    id: "A", name: "A · Heaped katori",
+    note: "A katori from the side, heaped full of rice with a coriander leaf, on a bright saffron gradient. Says “a full serving” at a glance.",
+    bg: `<defs><linearGradient id="gA" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#FFC94F"/><stop offset="1" stop-color="#FF8A1A"/></linearGradient></defs>
+         <rect width="108" height="108" fill="url(#gA)"/>`,
+    fg: `<g transform="translate(0,-4)">
+           <path d="M33,61 C33,44 43,34 54,34 C65,34 75,44 75,61 Z" fill="#FFF7EA"/>
+           <path d="M40,52 C41,45 45,40 50,38" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.9"/>
+           <path d="M50,48 l3,-1.5 M58,44 l3,1 M62,53 l2.5,-1.8 M45,57 l3,0.6 M55,56 l2.6,1.4" stroke="#EADBC0" stroke-width="1.6" stroke-linecap="round"/>
+           <path d="M58,37 C61,31 67,30 70,31 C69,35 64,38 58,37 Z" fill="#2E9E4F"/>
+           <path d="M58,37 C62,34 65,33 68,32" stroke="#1F7A3A" stroke-width="0.9" fill="none"/>
+           <path d="M29,60 C30,76 41,82 54,82 C67,82 78,76 79,60 Z" fill="#2B1B0C"/>
+           <ellipse cx="54" cy="60.5" rx="25" ry="3.2" fill="#5A3D1E"/>
+           <path d="M33,66 C35,72 40,76 46,78" stroke="#6E4C26" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+           <rect x="45" y="81" width="18" height="4" rx="2" fill="#2B1B0C"/>
+         </g>`,
+    mono: `<g transform="translate(0,-4)">
+           <path d="M33,58 C33,44 43,34 54,34 C65,34 75,44 75,58 Z"/>
+           <path d="M58,37 C61,31 67,30 70,31 C69,35 64,38 58,37 Z"/>
+           <path d="M29,61 C30,76 41,82 54,82 C67,82 78,76 79,61 Z"/>
+           <rect x="45" y="81" width="18" height="4" rx="2"/>
+         </g>`,
+  },
+  {
+    id: "B", name: "B · Spoonful",
+    note: "A saffron spoon holding a heaped scoop, on deep ink. The brightest colour pops hardest on dark; closest to the name.",
+    bg: `<defs><radialGradient id="gB" cx="0.35" cy="0.3" r="0.9"><stop offset="0" stop-color="#3A2A18"/><stop offset="1" stop-color="#14110D"/></radialGradient></defs>
+         <rect width="108" height="108" fill="url(#gB)"/>`,
+    fg: `<g transform="translate(54,54) scale(0.9) translate(-53,-56)">
+           <path d="M47,57 L25,71 C22.5,72.8 24,76.5 27.5,75 L50,61.5 Z" fill="#FF9A1F"/>
+           <path d="M50,40 C50,34 53,30 56,28 M62,38 C62,32 66,29 68,26" stroke="#FFE2B0" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.55"/>
+           <path d="M48,57 C48,47 55,41 64,41 C73,41 80,47 80,57 Z" fill="#FFF4E2"/>
+           <path d="M53,51 C54,47 57,44.5 61,43.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+           <circle cx="69" cy="47" r="2.4" fill="#2E9E4F"/><circle cx="62" cy="52" r="1.9" fill="#FFA424"/><circle cx="73" cy="53" r="1.6" fill="#E07A0C"/>
+           <path d="M45,56 C46,65 54,70 64,70 C74,70 82,65 83,56 Z" fill="#FFA424"/>
+           <ellipse cx="64" cy="56.3" rx="19" ry="2.4" fill="#FFC56A"/>
+           <path d="M49,61 C52,65 57,67 62,67.5" stroke="#E07A0C" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+         </g>`,
+    mono: `<g transform="translate(54,54) scale(0.9) translate(-53,-56)">
+           <path d="M47,57 L25,71 C22.5,72.8 24,76.5 27.5,75 L50,61.5 Z"/>
+           <path d="M48,55 C48,47 55,41 64,41 C73,41 80,47 80,55 Z"/>
+           <path d="M45,57 C46,65 54,70 64,70 C74,70 82,65 83,57 Z"/>
+         </g>`,
+  },
+  {
+    id: "C", name: "C · Bright thali",
+    note: "Today’s thali, redrawn in colour: a cream plate with a roti and three katoris in the app’s macro colours, on saffron. Keeps continuity with Thali.",
+    bg: `<defs><linearGradient id="gC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFBE45"/><stop offset="1" stop-color="#FF8F1F"/></linearGradient></defs>
+         <rect width="108" height="108" fill="url(#gC)"/>`,
+    fg: `<circle cx="54" cy="56" r="30" fill="#C76A08" opacity="0.35"/>
+         <circle cx="54" cy="54" r="30" fill="#FFF7EA"/>
+         <circle cx="54" cy="54" r="24.5" fill="none" stroke="#F0E2CC" stroke-width="2"/>
+         <circle cx="44" cy="59" r="11.5" fill="#E9B45A"/>
+         <circle cx="40" cy="56" r="1.4" fill="#B7802E"/><circle cx="47" cy="62" r="1.6" fill="#B7802E"/><circle cx="45" cy="54" r="1.1" fill="#B7802E"/>
+         <circle cx="63" cy="41" r="7.5" fill="#2E9E4F"/>
+         <circle cx="70" cy="57" r="7" fill="#8B7FE8"/>
+         <circle cx="59" cy="71" r="6" fill="#E0628F"/>`,
+    mono: `<path d="M54,24 a30,30 0 1,0 0.01,0 Z M54,29.5 a24.5,24.5 0 1,1 -0.01,0 Z" fill-rule="evenodd"/>
+           <circle cx="44" cy="59" r="11.5"/><circle cx="63" cy="41" r="7.5"/><circle cx="70" cy="57" r="7"/><circle cx="59" cy="71" r="6"/>`,
+  },
+];
+
+const SQUIRCLE = "M36,0 C8,0 0,8 0,36 C0,64 8,72 36,72 C64,72 72,64 72,36 C72,8 64,0 36,0 Z";
+let n = 0;
+function icon(o, size, mask, themed) {
+  const id = "m" + (n++);
+  const clip = mask === "circle" ? `<circle cx="54" cy="54" r="36"/>` : `<path transform="translate(18,18)" d="${SQUIRCLE}"/>`;
+  // Themed icons: the launcher tints the monochrome layer and draws its own pastel behind it.
+  const body = themed
+    ? `<rect width="108" height="108" fill="${themed.bg}"/><g fill="${themed.fg}" stroke="none">${o.mono}</g>`
+    : o.bg.replaceAll('id="g', `id="${id}g`).replaceAll('url(#g', `url(#${id}g`) + o.fg;
+  return `<svg width="${size}" height="${size}" viewBox="18 18 72 72"><defs><clipPath id="${id}">${clip}</clipPath></defs><g clip-path="url(#${id})">${body}</g></svg>`;
+}
+const out = document.getElementById("opts");
+for (const o of OPTIONS) {
+  out.insertAdjacentHTML("beforeend", `
+  <div class="opt">
+    <div><h2>${o.name}</h2><p>${o.note}</p></div>
+    <div class="row">
+      <div class="tile light">${icon(o, 96, "squircle")}<span>Scoopful</span></div>
+      <div class="tile dark">${icon(o, 96, "squircle")}<span>Scoopful</span></div>
+      <div class="tile light">${icon(o, 72, "circle")}<span>Scoopful</span></div>
+      <div class="tile themed-l">${icon(o, 72, "circle", {bg: "#D8E2FF", fg: "#22324F"})}<span>themed, light</span></div>
+      <div class="tile themed-d">${icon(o, 72, "circle", {bg: "#2E3A52", fg: "#D8E2FF"})}<span>themed, dark</span></div>
+    </div>
+  </div>`);
+}
+</script>
+</body></html>

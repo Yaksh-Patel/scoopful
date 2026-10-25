@@ -24,7 +24,7 @@ import java.net.URLEncoder
  * Data is ODbL: attribution in Settings. **Main-safe:** every call hops to [io].
  */
 class OpenFoodFacts(
-    /** `Thali/<version> (personal)`: OFF asks every app to name itself. */
+    /** `Scoopful/<version> (personal)`: OFF asks every app to name itself. */
     private val userAgent: String,
     /** Checked first, so offline costs no timeout. */
     private val online: () -> Boolean = { true },

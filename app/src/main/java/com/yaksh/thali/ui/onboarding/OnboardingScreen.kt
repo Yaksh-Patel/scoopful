@@ -189,7 +189,7 @@ private fun TopBar(step: Step, back: () -> Unit, skip: () -> Unit) {
 private fun Welcome() {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         ThaliDrawing(Modifier.size(170.dp).clearAndSetSemantics { })
-        Text("Thali", style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(top = 4.dp))
+        Text("Scoopful", style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(top = 4.dp))
         Text(
             "Tell it what you ate, the way you'd tell a friend.",
             style = MaterialTheme.typography.bodyLarge,
@@ -309,7 +309,7 @@ private fun Katori(vm: SettingsViewModel) {
     Heading(
         Icons.Rounded.SoupKitchen,
         "How big is your katori?",
-        "When you say “1 katori dal”, this is how much Thali counts. Slide until it looks like yours.",
+        "When you say “1 katori dal”, this is how much Scoopful counts. Slide until it looks like yours.",
     )
     ThaliCard {
         VesselSlider(

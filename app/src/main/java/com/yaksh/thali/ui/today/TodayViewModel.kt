@@ -512,7 +512,7 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
     private fun describe(e: Throwable): String = when (e) {
         is ParseException.Busy -> "The on-device model is busy. Try again in a few seconds."
         is ParseException.QuotaExhausted -> "The on-device model has hit its limit for now. Try again later."
-        is ParseException.NotInForeground -> "Keep Thali open while it reads your meal."
+        is ParseException.NotInForeground -> "Keep Scoopful open while it reads your meal."
         is ParseException.Unavailable -> "Gemini Nano isn't available on this phone right now."
         is ParseException.TooLong -> "That's longer than a meal (${e.length} characters). Try it in parts."
         is ParseException.TimedOut, is ParseException.BadOutput -> "Couldn't read that. Try again, or say it differently."

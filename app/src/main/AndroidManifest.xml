@@ -4,6 +4,15 @@
     <!-- The cloud parser (chunk 14): meal text only, and only with a key the user saved. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Speech in the input bar (chunk 24): asked on the first tap of the mic; refused, the system dialog is used. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Android 11+: SpeechRecognizer can only see a recognition service the app declares it looks for. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="true"

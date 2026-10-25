@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import com.yaksh.thali.ui.CountUp
 import com.yaksh.thali.ui.IconBubble
+import com.yaksh.thali.ui.LocalReduceMotion
 import com.yaksh.thali.ui.Motion
 import com.yaksh.thali.ui.pressScale
 import kotlinx.coroutines.delay
@@ -150,10 +151,11 @@ fun ConfirmationStrip(
 
 private val widths = listOf(110.dp, 150.dp, 90.dp)
 
-/** Fades and springs up into place, [index] steps after the strip appears. */
+/** Fades and springs up into place, [index] steps after the strip appears; already there with animations removed. */
 @Composable
 private fun Arriving(index: Int, content: @Composable () -> Unit) {
-    val state = remember { MutableTransitionState(false) }
+    val still = LocalReduceMotion.current
+    val state = remember { MutableTransitionState(still) }
     LaunchedEffect(Unit) {
         delay(index * 60L)
         state.targetState = true

@@ -18,6 +18,7 @@ import com.yaksh.thali.ui.RoundButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -124,27 +125,43 @@ fun ItemSheet(
         contentColor = Thali.textPrimary,
     ) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
-            when {
-                searching -> SearchOrCreate(
-                    item?.parsed?.name ?: name,
-                    onCreate = actions::create,
-                    onPick = actions::pick,
-                    searchOnline = actions::searchOnline,
-                    lookupBarcode = actions::lookupBarcode,
-                ) { hooks ->
-                    FoodSearch(
-                        hooks = hooks,
-                        search = actions::search,
-                        onPick = actions::pick,
-                        onCancel = if (item?.food != null) ({ actions.searching(false) }) else null,
-                        onDelete = actions::delete,
-                        deleteLabel = deleteLabel,
-                    )
-                }
-                item == null -> CircularProgressIndicator(Modifier.padding(24.dp).align(Alignment.CenterHorizontally), color = Thali.accent)
-                else -> Editor(item, meal, deleteLabel, actions)
-            }
+            ItemSheetBody(item, name, meal, searching, deleteLabel, actions)
         }
+    }
+}
+
+/**
+ * What's in the item sheet, whichever container holds it: [ItemSheet] for a chip, a [com.yaksh.thali.ui.MorphSheet]
+ * grown out of a logged row.
+ */
+@Composable
+fun ColumnScope.ItemSheetBody(
+    item: DraftItem?,
+    name: String,
+    meal: Meal?,
+    searching: Boolean,
+    deleteLabel: String,
+    actions: ItemActions,
+) {
+    when {
+        searching -> SearchOrCreate(
+            item?.parsed?.name ?: name,
+            onCreate = actions::create,
+            onPick = actions::pick,
+            searchOnline = actions::searchOnline,
+            lookupBarcode = actions::lookupBarcode,
+        ) { hooks ->
+            FoodSearch(
+                hooks = hooks,
+                search = actions::search,
+                onPick = actions::pick,
+                onCancel = if (item?.food != null) ({ actions.searching(false) }) else null,
+                onDelete = actions::delete,
+                deleteLabel = deleteLabel,
+            )
+        }
+        item == null -> CircularProgressIndicator(Modifier.padding(24.dp).align(Alignment.CenterHorizontally), color = Thali.accent)
+        else -> Editor(item, meal, deleteLabel, actions)
     }
 }
 

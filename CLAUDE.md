@@ -90,6 +90,13 @@ If you ever find yourself asking the model for a calorie count, the design has g
   (text), both with tabular figures, OFL licences in `assets/licenses/`. Shared pieces in `ui/Kit.kt`
   (`Motion` springs, `CountUp`, `pressScale`/`springClick`, `ThaliCard`, `IconBubble`, `Segmented`,
   `Track`, `glow`): screens use these, not their own styling. Icons: material-icons-extended (Rounded).
+- Motion (chunk 24): `ui/Morph.kt`: ThaliApp is one `SharedTransitionLayout` with an overlay above the tab bar;
+  a logged row (`MorphSource`) grows into its item sheet (`MorphSheet`, in the app's window, not a
+  ModalBottomSheet). Hand the overlay data (`InOverlay(value) { }`), never a lambda that captures changing state.
+  `LocalReduceMotion` = system "Remove animations": Compose snaps its own animations; loops and `delay` sequences check it.
+- Speech: `speech/SpeechInput.kt` (SpeechRecognizer, en-IN, partials + RMS waveform in the input bar); RECORD_AUDIO on
+  first mic tap; refused, no recogniser, or a service error → the system dialog. The AVD can't recognise (no network
+  speech, no offline en-IN pack): it shows the bar and waveform, then falls back.
 - `API-NOTES.md` — verified ML Kit GenAI signatures. Read in parser chunks (6, 7) instead of
   re-deriving them; the published docs are incomplete.
 - Background research: `../brainstorming/on-device-llm-apps/` — **don't load these unless a

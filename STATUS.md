@@ -1,15 +1,16 @@
 # Status — Plan 2
 
-**Current chunk:** 24 — Motion and voice (PLAN.md). Chunks 18–23 done.
+**Current chunk:** 25 — Home-screen widget (PLAN.md). Chunks 18–24 done.
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` (Gemini free tier: 20 calls/day/model).
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
 (~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.
-**Waiting on Yaksh:** phone test of `thali-chunk23-debug.apk` (supersedes 17's, 20–22's; installs over his data, so no onboarding); `evals/data-review.md` (not blocking).
+**Waiting on Yaksh:** phone test of `thali-chunk24-debug.apk` (supersedes 17's, 20–23's; installs over his data, so no onboarding); `evals/data-review.md` (not blocking).
 **Push pending:** `gh` is logged in to the *work* account; he makes a **private** personal repo
 (INDB licence), then `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
-**Phone-only, still unseen:** Nano parsing, real latency, IME on a real keyboard, a real barcode scan.
-**Last updated:** 2026-10-24 (chunk 23)
+**Phone-only, still unseen:** Nano parsing, real latency, IME on a real keyboard, a real barcode scan, inline speech
+recognising words (the AVD can't), the row→sheet morph at full speed.
+**Last updated:** 2026-10-25 (chunk 24)
 
 ---
 
@@ -64,6 +65,38 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 
 ## Log
+
+### 2026-10-25 — chunk 24 DONE: motion and voice
+- **Row → sheet morph** (`ui/Morph.kt`). A ModalBottomSheet is its own window, out of a shared element's reach, so
+  a logged entry's sheet is now a `MorphSheet` drawn in an overlay above everything in ThaliApp (one
+  `SharedTransitionLayout`); scrim tap, back, or a drag down on the handle (> 120 dp or a fling) close it. The row
+  (`MorphSource`) keeps its height while hidden, so the list doesn't close up underneath. Chips and Add keep their
+  ModalBottomSheet. `ItemSheetBody` is the shared content of both containers.
+- **Lessons (AVD, at 8–20× animator scale, raw `screencap` frames):** (1) a composable lambda handed to another
+  composition through State never looks changed (Compose keeps one wrapper, swaps its body) → the sheet stuck
+  on its spinner; `InOverlay(value) { }` passes data instead. Casting composable lambdas crashes (ClassCastException).
+  (2) An `AnimatedVisibility` first composed visible doesn't animate → the first open popped; `MutableTransitionState(false)`.
+  (3) Both sides at the default fade looked see-through mid-way (dark); arriving side 120 ms, leaving 380 ms, the
+  sheet's own exit 160 ms, and the row's swipe box filled with `surfaceRaised`. (4) Damping 0.9 overshot; now 1.
+  Name/kcal travelling on their own (nested shared bounds) lagged then popped: dropped. Making the sheet opaque with
+  `EnterTransition.None` broke the close geometry (bounds shot to the top): reverted.
+- **Seen, not fixed:** slowed 12×, the closing sheet's contents trail faintly outside the shrinking bounds for ~1
+  frame (~200 ms real). Worth a look on the phone.
+- **Inline speech** (`speech/SpeechInput.kt`): bar becomes "Listening…" / the words so far (start-ellipsised), a
+  28-bar waveform from `onRmsChanged`, Cancel, Stop with a halo that swells with the voice. Final result (or the last
+  partial) is sent, as the dialog's was. RECORD_AUDIO on first tap; refused → system dialog. Errors: nothing heard →
+  "Didn't catch that"; network → "Speech needs a connection right now"; anything else → system dialog. Cancelled on
+  ON_STOP. Manifest: `<queries>` for `RecognitionService` (Android 11+ can't see it otherwise).
+- AVD: permission prompt on first tap; bar + waveform in light and dark, bars rising with `say` through the host mic
+  (`adb emu avd hostmicon`); recognition itself fails there (network recogniser error, no offline en-IN pack) →
+  fallback dialog / connection message. Morph open/close in light and dark, drag-to-close, delete from the sheet
+  (fades, no row to return to).
+- **Reduce motion** (`ui/ReduceMotion.kt`, provided in MainActivity, follows the setting live): Compose already reads
+  the animator scale (checked in ui 1.9.4's `WindowRecomposer`), so springs and the morph snap. Shimmer → still
+  wash, steam → still, onboarding demo → finished example, draft chips → already in place. AVD at scale 0: sheet
+  snaps open/shut, steam still, no crash.
+- AVD data: a test delete was re-added by hand (Chapati ×3, yesterday evening): same numbers, new id and time.
+- JVM 197 (no new tests: all of it is UI and framework callbacks).
 
 ### 2026-10-24 — chunk 23 DONE: first-run onboarding
 - `ui/onboarding/OnboardingScreen.kt`: Welcome (thali drawing, a sentence typing itself into three food

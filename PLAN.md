@@ -86,7 +86,7 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
   → done. Skippable; never shown again once finished or skipped.
 - **Done when:** fresh install on the AVD walks through; existing installs never see it.
 
-### Chunk 24 — Motion and voice · `opus` for the transitions, `sonnet` for the rest
+### Chunk 24 — Motion and voice · `opus` for the transitions, `sonnet` for the rest · ✅ DONE 2026-10-25
 - Shared-element transition: a logged row grows into its item sheet and back.
 - Inline speech: `SpeechRecognizer` with a live waveform in the input bar instead of the system
   dialog (RECORD_AUDIO asked on first use; the system dialog stays as the fallback).

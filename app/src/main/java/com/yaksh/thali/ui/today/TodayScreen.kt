@@ -120,6 +120,10 @@ import com.yaksh.thali.ui.glow
 import com.yaksh.thali.ui.item.AddFoodSheet
 import com.yaksh.thali.ui.item.ItemActions
 import com.yaksh.thali.ui.item.ItemSheet
+import com.yaksh.thali.ui.item.ItemSheetBody
+import com.yaksh.thali.ui.InOverlay
+import com.yaksh.thali.ui.MorphSheet
+import com.yaksh.thali.ui.MorphSource
 import com.yaksh.thali.ui.springClick
 import com.yaksh.thali.ui.theme.Thali
 import java.time.LocalDate
@@ -246,13 +250,16 @@ fun TodayScreen(vm: TodayViewModel, onBack: (() -> Unit)? = null, onSettings: ((
                         onTargetTap = if (d == today) ({ editingTarget = true }) else null,
                         contentPadding = padding,
                         parserReady = ui.parser == null || ui.parser == ParserAvailability.Ready,
+                        openEntryId = (ui.sheet as? Sheet.OfEntry)?.entry?.id,
                     )
                 }
             }
         }
     }
 
-    ui.sheet?.let { sheet -> SheetFor(sheet, ui, vm) }
+    val itemActions = rememberItemActions(vm)
+    ui.sheet?.let { sheet -> SheetFor(sheet, ui, vm, itemActions) }
+    EntrySheet(ui.sheet as? Sheet.OfEntry, itemActions)
 
     if (editingTarget) {
         TargetDialog(ui.targetKcal, onDone = { t -> t?.let(vm::setTarget); editingTarget = false })
@@ -271,6 +278,7 @@ private fun DayPage(
     onTargetTap: (() -> Unit)?,
     contentPadding: PaddingValues,
     parserReady: Boolean,
+    openEntryId: Long?,
 ) {
     val entries by remember(day) { vm.entriesOn(day) }.collectAsStateWithLifecycle(null)
     val target by remember(day) { vm.targetOn(day) }.collectAsStateWithLifecycle(targetFallback)
@@ -285,6 +293,7 @@ private fun DayPage(
         contentPadding = contentPadding,
         parserReady = parserReady,
         onSuggestion = vm::onInput,
+        openEntryId = openEntryId,
     )
 }
 
@@ -307,6 +316,8 @@ fun DayLog(
     onSuggestion: (String) -> Unit = {},
     /** Grams; 0 = no goal. */
     proteinGoal: Int = 0,
+    /** The entry whose sheet is open: its row has grown into the sheet, so it isn't drawn. */
+    openEntryId: Long? = null,
 ) {
     val total = remember(entries) { Days.total(entries.orEmpty()) }
     val meals = remember(entries) { Days.byMeal(entries.orEmpty()) }
@@ -321,7 +332,8 @@ fun DayLog(
         meals.forEach { (meal, items) ->
             item(key = "meal-$meal") { MealHeader(meal, items, Modifier.padding(top = 22.dp).animateItem()) }
             itemsIndexed(items, key = { _, e -> "entry-${e.id}" }) { i, e ->
-                EntryRow(e, first = i == 0, last = i == items.lastIndex, onTap = onEntryTap, onDelete = onEntryDelete, modifier = Modifier.animateItem())
+                EntryRow(e, first = i == 0, last = i == items.lastIndex, open = e.id == openEntryId, onTap = onEntryTap, onDelete = onEntryDelete,
+                    modifier = Modifier.animateItem())
             }
         }
     }
@@ -504,10 +516,19 @@ private fun MealHeader(meal: Meal, entries: List<LogEntry>, modifier: Modifier =
 
 /**
  * One logged food, as a row of its meal's grouped list: the amount in a badge, the name, the
- * grams, the kcal. Rounded only at the group's top and bottom.
+ * grams, the kcal. Rounded only at the group's top and bottom. Tapped, it grows into its item
+ * sheet ([open]: the sheet is up, so the row keeps its place but isn't drawn).
  */
 @Composable
-private fun EntryRow(e: LogEntry, first: Boolean, last: Boolean, onTap: (LogEntry) -> Unit, onDelete: (LogEntry) -> Unit, modifier: Modifier = Modifier) {
+private fun EntryRow(
+    e: LogEntry,
+    first: Boolean,
+    last: Boolean,
+    open: Boolean,
+    onTap: (LogEntry) -> Unit,
+    onDelete: (LogEntry) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val big = 22.dp
     val small = 6.dp
     val shape = RoundedCornerShape(
@@ -515,17 +536,19 @@ private fun EntryRow(e: LogEntry, first: Boolean, last: Boolean, onTap: (LogEntr
         bottomStart = if (last) big else small, bottomEnd = if (last) big else small,
     )
     val haptics = LocalHapticFeedback.current
-    val swipe = rememberSwipeToDismissBoxState()
-    val scope = rememberCoroutineScope()
-    // A tick as the swipe crosses the point where letting go acts, either way.
-    LaunchedEffect(swipe) {
-        snapshotFlow { swipe.targetValue }.drop(1).collect { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) }
-    }
-    Column(modifier.padding(bottom = if (last) 0.dp else 2.dp)) {
+    MorphSource(entryKey(e.id), hidden = open, shape = shape, modifier = modifier.padding(bottom = if (last) 0.dp else 2.dp)) { grows ->
+        // Inside the morph: a row that comes back from its sheet starts unswiped.
+        val swipe = rememberSwipeToDismissBoxState()
+        val scope = rememberCoroutineScope()
+        // A tick as the swipe crosses the point where letting go acts, either way.
+        LaunchedEffect(swipe) {
+            snapshotFlow { swipe.targetValue }.drop(1).collect { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) }
+        }
         SwipeToDismissBox(
             swipe,
             backgroundContent = { SwipeBackground(swipe.dismissDirection, shape) },
-            modifier = Modifier.clip(shape),
+            // Filled, not just clipped: shrinking back from the sheet, the bounds are taller than the row for a while.
+            modifier = grows.clip(shape).background(Thali.surfaceRaised),
             onDismiss = { value ->
                 when (value) {
                     // Right: the item sheet. The row slides back; nothing was removed.
@@ -536,23 +559,26 @@ private fun EntryRow(e: LogEntry, first: Boolean, last: Boolean, onTap: (LogEntr
                 }
             },
         ) {
-        Surface(shape = shape, color = Thali.surfaceRaised, contentColor = Thali.textPrimary, modifier = Modifier.fillMaxWidth().springClick(role = null) { onTap(e) }) {
-            Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                AmountBadge(e.quantity, e.unit)
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(Amounts.foodLabel(e.foodName), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text("${Amounts.grams(e.grams)} g", style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
-                }
-                Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 12.dp)) {
-                    Text(Amounts.kcal(e.nutrients.kcal), style = MaterialTheme.typography.titleMedium)
-                    Text("kcal", style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
+            Surface(shape = shape, color = Thali.surfaceRaised, contentColor = Thali.textPrimary, modifier = Modifier.fillMaxWidth().springClick(role = null) { onTap(e) }) {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AmountBadge(e.quantity, e.unit)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(Amounts.foodLabel(e.foodName), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("${Amounts.grams(e.grams)} g", style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+                    }
+                    Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 12.dp)) {
+                        Text(Amounts.kcal(e.nutrients.kcal), style = MaterialTheme.typography.titleMedium)
+                        Text("kcal", style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
+                    }
                 }
             }
         }
-        }
     }
 }
+
+/** The key a logged row and its sheet share. */
+private fun entryKey(id: Long) = "entry-$id"
 
 /**
  * Under a swiped row: saffron wash with "Edit" when swiping right, a quiet grey with "Delete" when
@@ -603,36 +629,53 @@ private fun AmountBadge(quantity: Double, unit: String) {
     }
 }
 
-/** The item sheet for whatever it's open on: a chip (edits the draft) or a saved entry (edits the log). */
 @Composable
-private fun SheetFor(sheet: Sheet, ui: TodayUi, vm: TodayViewModel) {
-    val actions = remember(vm) {
-        object : ItemActions {
-            override fun step(up: Boolean) = vm.sheetStep(up)
-            override fun unit(unit: String) = vm.sheetUnit(unit)
-            override fun pick(candidate: Candidate) = vm.sheetPick(candidate)
-            override fun meal(meal: Meal) = vm.sheetMeal(meal)
-            override fun size(unit: String, ml: Double) = vm.setSize(unit, ml)
-            override fun searching(on: Boolean) = vm.setSearching(on)
-            override fun delete() = vm.sheetDelete()
-            override fun close() = vm.closeSheet()
-            override suspend fun search(query: String) = vm.search(query)
-            override fun create(form: LabelForm) = vm.createFood(form, vm::sheetPick)
-            override suspend fun searchOnline(query: String) = vm.searchOnline(query)
-            override suspend fun lookupBarcode(code: String) = vm.lookupBarcode(code)
-        }
+private fun rememberItemActions(vm: TodayViewModel): ItemActions = remember(vm) {
+    object : ItemActions {
+        override fun step(up: Boolean) = vm.sheetStep(up)
+        override fun unit(unit: String) = vm.sheetUnit(unit)
+        override fun pick(candidate: Candidate) = vm.sheetPick(candidate)
+        override fun meal(meal: Meal) = vm.sheetMeal(meal)
+        override fun size(unit: String, ml: Double) = vm.setSize(unit, ml)
+        override fun searching(on: Boolean) = vm.setSearching(on)
+        override fun delete() = vm.sheetDelete()
+        override fun close() = vm.closeSheet()
+        override suspend fun search(query: String) = vm.search(query)
+        override fun create(form: LabelForm) = vm.createFood(form, vm::sheetPick)
+        override suspend fun searchOnline(query: String) = vm.searchOnline(query)
+        override suspend fun lookupBarcode(code: String) = vm.lookupBarcode(code)
     }
+}
+
+/** The sheets in their own window: a chip's item sheet and Add. A logged entry's is [EntrySheet]. */
+@Composable
+private fun SheetFor(sheet: Sheet, ui: TodayUi, vm: TodayViewModel, actions: ItemActions) {
     when (sheet) {
         is Sheet.OfDraft -> {
             val item = ui.draft.items.firstOrNull { it.key == sheet.key } ?: return
             ItemSheet(item, item.parsed.name, meal = null, searching = sheet.searching || item.food == null,
                 deleteLabel = "Remove", actions = actions)
         }
-        is Sheet.OfEntry -> ItemSheet(sheet.item, sheet.entry.foodName, sheet.entry.meal, sheet.searching,
-            deleteLabel = "Delete", actions = actions)
+        is Sheet.OfEntry -> Unit
         is Sheet.Add -> AddFoodSheet(sheet.recent, sheet.query, search = vm::search, onPick = vm::addFood, onRecent = vm::addRecent,
             onCreate = { form -> vm.createFood(form, vm::addFood) }, searchOnline = vm::searchOnline,
             lookupBarcode = vm::lookupBarcode, onClose = vm::closeSheet)
+    }
+}
+
+/**
+ * A logged entry's item sheet, grown out of its row and shrunk back into it. Drawn above the whole
+ * app. The last entry shown is kept after closing, so there's a sheet to shrink back.
+ */
+@Composable
+private fun EntrySheet(sheet: Sheet.OfEntry?, actions: ItemActions) {
+    val last = remember { arrayOfNulls<Sheet.OfEntry>(1) }
+    if (sheet != null) last[0] = sheet
+    val shown = last[0] ?: return
+    InOverlay((sheet != null) to shown) { (open, s) ->
+        MorphSheet(open = open, key = entryKey(s.entry.id), onClose = actions::close) {
+            ItemSheetBody(s.item, s.entry.foodName, s.entry.meal, s.searching, deleteLabel = "Delete", actions = actions)
+        }
     }
 }
 

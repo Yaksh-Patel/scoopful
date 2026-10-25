@@ -2,6 +2,11 @@ package com.yaksh.thali.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
@@ -67,6 +72,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
  * inside the History tab, in Today's layout; today itself goes to the Today tab. Settings
  * opens inside the Today tab, from the gear in its header.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun ThaliApp() {
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
@@ -80,52 +86,60 @@ fun ThaliApp() {
     }
     BackHandler(enabled = tab == Tab.TODAY && settingsOpen) { settingsOpen = false }
 
-    Scaffold(
-        containerColor = Thali.surface,
-        bottomBar = {
-            NavPill(tab) { t ->
-                // Tapping a tab again goes back to its top: the month, or today from Settings.
-                if (t == tab) when (t) {
-                    Tab.TODAY -> if (settingsOpen) settingsOpen = false else todayVm.showToday()
-                    Tab.HISTORY -> openDay = null
-                }
-                tab = t
-            }
-        },
-    ) { padding ->
-        // Only the bottom: screens draw under the status bar themselves. Consuming it lets the
-        // input bar sit on the keyboard rather than a nav bar's height above it.
-        val bottom = PaddingValues(bottom = padding.calculateBottomPadding())
-        Box(Modifier.padding(bottom).consumeWindowInsets(bottom)) {
-            val screen = when {
-                tab == Tab.TODAY && settingsOpen -> "settings"
-                tab == Tab.TODAY -> "today"
-                openDay != null -> "day"
-                else -> "history"
-            }
-            AnimatedContent(
-                screen,
-                transitionSpec = {
-                    (fadeIn(tween(260)) + scaleIn(Motion.soft(), initialScale = 0.97f)) togetherWith fadeOut(tween(160))
-                },
-                label = "screen",
-            ) { s ->
-                when (s) {
-                    "settings" -> SettingsScreen(onBack = { settingsOpen = false })
-                    "today" -> TodayScreen(todayVm, onSettings = { settingsOpen = true })
-                    "day" -> openDay?.let { day ->
-                        val vm = viewModel(key = "past-day") { TodayViewModel(this[APPLICATION_KEY]!!, pastDay = day) }
-                        LaunchedEffect(vm, day) { vm.open(day) }
-                        TodayScreen(vm, onBack = { openDay = null })
+    // Rows grow into their sheets (chunk 24): every screen shares one transition scope, and sheets
+    // that grow are drawn in the overlay, above the tab bar.
+    val overlay = remember { OverlayLayer() }
+    SharedTransitionLayout(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalSharedTransition provides this, LocalOverlay provides overlay) {
+            Scaffold(
+                containerColor = Thali.surface,
+                bottomBar = {
+                    NavPill(tab) { t ->
+                        // Tapping a tab again goes back to its top: the month, or today from Settings.
+                        if (t == tab) when (t) {
+                            Tab.TODAY -> if (settingsOpen) settingsOpen = false else todayVm.showToday()
+                            Tab.HISTORY -> openDay = null
+                        }
+                        tab = t
                     }
-                    else -> HistoryScreen(onDay = { d ->
-                        if (d == Days.logDay(LocalDateTime.now())) {
-                            todayVm.showToday()
-                            tab = Tab.TODAY
-                        } else openDay = d
-                    })
+                },
+            ) { padding ->
+                // Only the bottom: screens draw under the status bar themselves. Consuming it lets the
+                // input bar sit on the keyboard rather than a nav bar's height above it.
+                val bottom = PaddingValues(bottom = padding.calculateBottomPadding())
+                Box(Modifier.padding(bottom).consumeWindowInsets(bottom)) {
+                    val screen = when {
+                        tab == Tab.TODAY && settingsOpen -> "settings"
+                        tab == Tab.TODAY -> "today"
+                        openDay != null -> "day"
+                        else -> "history"
+                    }
+                    AnimatedContent(
+                        screen,
+                        transitionSpec = {
+                            (fadeIn(tween(260)) + scaleIn(Motion.soft(), initialScale = 0.97f)) togetherWith fadeOut(tween(160))
+                        },
+                        label = "screen",
+                    ) { s ->
+                        when (s) {
+                            "settings" -> SettingsScreen(onBack = { settingsOpen = false })
+                            "today" -> TodayScreen(todayVm, onSettings = { settingsOpen = true })
+                            "day" -> openDay?.let { day ->
+                                val vm = viewModel(key = "past-day") { TodayViewModel(this[APPLICATION_KEY]!!, pastDay = day) }
+                                LaunchedEffect(vm, day) { vm.open(day) }
+                                TodayScreen(vm, onBack = { openDay = null })
+                            }
+                            else -> HistoryScreen(onDay = { d ->
+                                if (d == Days.logDay(LocalDateTime.now())) {
+                                    todayVm.showToday()
+                                    tab = Tab.TODAY
+                                } else openDay = d
+                            })
+                        }
+                    }
                 }
             }
+            overlay.Show()
         }
     }
 }

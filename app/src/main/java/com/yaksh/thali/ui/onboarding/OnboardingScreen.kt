@@ -86,6 +86,7 @@ import com.yaksh.thali.food.Portions
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.ui.CountUp
 import com.yaksh.thali.ui.IconBubble
+import com.yaksh.thali.ui.LocalReduceMotion
 import com.yaksh.thali.ui.Motion
 import com.yaksh.thali.ui.RoundButton
 import com.yaksh.thali.ui.ThaliCard
@@ -232,9 +233,16 @@ private fun Welcome() {
 private fun Demo() {
     val sentence = "2 roti, dal tadka, aadha katori sabzi"
     val foods = listOf("2 roti", "Dal tadka", "½ katori sabzi")
+    // Animations removed (system setting): the finished example, still.
+    val still = LocalReduceMotion.current
     var typed by remember { mutableIntStateOf(0) }
     var shown by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(still) {
+        if (still) {
+            typed = sentence.length
+            shown = foods.size
+            return@LaunchedEffect
+        }
         while (true) {
             typed = 0
             shown = 0

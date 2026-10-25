@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.yaksh.thali.ui.Pill
+import com.yaksh.thali.ui.LocalReduceMotion
 import com.yaksh.thali.ui.springClick
 import com.yaksh.thali.ui.theme.Thali
 import kotlin.math.sin
@@ -79,8 +80,11 @@ fun EmptyPlate(parserReady: Boolean, onSuggestion: (String) -> Unit, modifier: M
 /** The thali: a rimmed plate, three katoris, a roti and rice, steam drifting up. Decoration only. */
 @Composable
 internal fun ThaliDrawing(modifier: Modifier) {
+    // Animations removed (system setting): the steam holds still, mid-rise.
+    val still = LocalReduceMotion.current
     val t = rememberInfiniteTransition(label = "steam")
-    val phase by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart), label = "phase")
+    val drift by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart), label = "phase")
+    val phase = if (still) 0.35f else drift
     val plate = Thali.surfaceRaised
     val rim = Thali.surfaceEdge
     val ink = Thali.textSecondary

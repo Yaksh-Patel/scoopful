@@ -48,6 +48,8 @@ data class OnlineFood(
     val fatG: Double?,
     /** Added sugar only; total sugars are not free sugar, so they're not used. */
     val addedSugarG: Double?,
+    val fibreG: Double? = null,
+    val cholesterolMg: Double? = null,
     /** One of [MyFood.SERVING_UNITS], only when the product page names one ("1 bar (50 g)"). */
     val servingUnit: String? = null,
     val servingGrams: Double? = null,
@@ -76,6 +78,8 @@ data class OnlineFood(
         carbs = carbG?.let(LabelForm::plain).orEmpty(),
         fat = fatG?.let(LabelForm::plain).orEmpty(),
         sugar = addedSugarG?.let(LabelForm::plain).orEmpty(),
+        fibre = fibreG?.let(LabelForm::plain).orEmpty(),
+        cholesterol = cholesterolMg?.let(LabelForm::plain).orEmpty(),
         servingGrams = servingGrams?.let(LabelForm::plain).orEmpty(),
         servingUnit = servingUnit ?: MyFood.SERVING_UNITS.first(),
         source = source,

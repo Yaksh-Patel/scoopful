@@ -105,6 +105,42 @@ class FoodDataTest {
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
 
+    private fun estimate(code: String, quantity: Double, unit: String): Nutrients =
+        Nutrition.estimate(loader.food(code)!!, quantity, unit)!!.nutrients
+
+    @Test fun `fibre and cholesterol come out realistic`() {
+        fun assertIn(range: ClosedFloatingPointRange<Double>, value: Double?, what: String) =
+            assertTrue("$what: $value, expected $range", value != null && value in range)
+        assertIn(1.0..5.0, estimate("ASC096", 1.0, "piece").fibreG, "1 roti fibre g")
+        assertIn(5.0..20.0, estimate("ASC165", 1.0, "katori").fibreG, "1 katori rajma fibre g")
+        assertIn(0.0..0.01, estimate("ASC165", 1.0, "katori").cholesterolMg, "rajma cholesterol mg")
+        assertIn(150.0..230.0, estimate("USDA:173424", 1.0, "piece").cholesterolMg, "1 boiled egg cholesterol mg")   // USDA: 186
+        assertIn(250.0..500.0, estimate("ASC061", 2.0, "egg").cholesterolMg, "2-egg omelette cholesterol mg")
+        assertIn(20.0..150.0, estimate("ASC240", 1.0, "katori").cholesterolMg, "1 katori chicken curry cholesterol mg")
+        assertIn(15.0..40.0, estimate("USDA:171265", 1.0, "glass").cholesterolMg, "1 glass whole milk cholesterol mg")
+    }
+
+    @Test fun `cholesterol INDB undercounts is unknown, never a number`() {
+        // tools/cholesterol_gaps.csv: INDB leaves the paneer, milk and mutton out of these.
+        for (code in listOf("ASC195", "ASC215", "ASC282", "BFP194", "BFP392", "ASC051")) {
+            assertEquals("$code cholesterol", null, loader.food(code)!!.per100g!!.cholesterolMg)
+        }
+        assertNotNull(estimate("ASC195", 1.0, "katori").fibreG)   // fibre is still known
+    }
+
+    @Test fun `every bundled food has fibre, and cholesterol unless decided unknown`() {
+        val noFibre = rows("SELECT food_code FROM foods WHERE fibre_g IS NULL AND dataset != 'composite'")
+        assertTrue("no fibre: $noFibre", noFibre.isEmpty())
+        val unknown = rows("SELECT count(*) FROM foods WHERE cholesterol_mg IS NULL AND dataset != 'composite'").single()[0] as Int
+        assertTrue("$unknown unknown", unknown in 90..130)   // the decided rows only
+        // Every composite's parts are known, so the plate is too (one unknown part would make it unknown).
+        for ((code) in rows("SELECT food_code FROM foods WHERE dataset = 'composite'")) {
+            val n = loader.food(code as String)!!.per100g!!
+            assertNotNull("$code fibre", n.fibreG)
+            assertNotNull("$code cholesterol", n.cholesterolMg)
+        }
+    }
+
     @Test fun `non-dishes are never offered`() {
         val offered = FoodMatcherGoldenTest.loadNames(DB).map { it.code }.toSet()
         for (code in listOf("BFP557", "BFP004", "ASC070", "ASC056", "USDA:173647")) {

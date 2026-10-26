@@ -17,6 +17,7 @@ foods, names, roles and which correction applies; they never carry a nutrient va
   fried_classes.csv    the USDA analog whose measured fat replaces counted frying oil
   portions.csv         per-food unit overrides (a handful of nuts, one coconut's water)
   composites.csv       plates and drinks made of other foods (chole bhature...)
+  cholesterol_gaps.csv INDB rows whose cholesterol leaves out milk, paneer or mutton: stored NULL
 Corrections keep INDB's original values in food_corrections. Each build writes
 evals/db-audit.md (generated; don't edit) and fails on any implausible row nobody decided on.
 """
@@ -24,7 +25,7 @@ import csv, datetime, io, os, re, sqlite3, sys, zipfile
 from xml.etree.ElementTree import iterparse
 
 NS = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
-HEADLINE = ['energy_kcal', 'protein_g', 'carb_g', 'fat_g', 'fibre_g', 'freesugar_g']
+HEADLINE = ['energy_kcal', 'protein_g', 'carb_g', 'fat_g', 'fibre_g', 'freesugar_g', 'cholesterol_mg']
 META = {'food_code', 'food_name', 'primarysource', 'servings_unit', 'energy_kj'}
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 AUDIT = os.path.join(TOOLS, '..', 'evals', 'db-audit.md')
@@ -37,6 +38,14 @@ ATWATER_GATE = 0.25
 FAT_BORNE = {'sfa_mg', 'mufa_mg', 'pufa_mg', 'vite_mg', 'vitk1_ug'}
 ROLES = {'dish', 'component', 'infant', 'hidden'}
 # Units a composite part may use: the parser's vocabulary (evals/CONVENTIONS.md).
+# Dishes whose name says dairy or meat. Under CHOL_GATE mg/100 g, INDB has usually left that part
+# out of the cholesterol (tools/cholesterol_gaps.csv), so each one needs a decision.
+DAIRY_MEAT = re.compile(r'paneer|milk|\bkheer\b|payas|rabri|rabdi|shake|kulfi|malai|kho[y]?a|mawa|basundi|rasmalai|'
+                        r'rasgulla|sandesh|\bpeda|barfi|burfi|kalakand|halwa|mutton|lamb|goat|gosht|rog[h]?an|\bchops?\b|'
+                        r'\bboti\b|chh?enn?a|cottage|doodh|custard|porridge|cocoa|chocolate|thandai|coffee|\btea\b|'
+                        r'\bchai\b|\bmeat\b|jamun|tukr|phirni|firni', re.I)
+CHOL_GATE = 15
+CHOL_DECISIONS = {'unknown', 'ok'}
 PART_UNITS = {'piece', 'katori', 'bowl', 'plate', 'glass', 'cup', 'slice', 'tablespoon', 'teaspoon',
               'gram', 'millilitre', 'handful', 'egg'}
 
@@ -162,9 +171,9 @@ def add_terms(db, code, terms, kind):
 
 
 USDA_ROOT = 'FoodData_Central_sr_legacy_food_csv_2018-04/'
-# SR Legacy nutrient ids. Fibre and sugar may be absent for some foods; energy and macros may not.
+# SR Legacy nutrient ids. Fibre, sugar and cholesterol may be absent for some foods; energy and macros may not.
 USDA_NUTRIENTS = {'1008': 'energy_kcal', '1003': 'protein_g', '1005': 'carb_g', '1004': 'fat_g',
-                  '1079': 'fibre_g', '2000': 'totalsugar_g'}
+                  '1079': 'fibre_g', '2000': 'totalsugar_g', '1253': 'cholesterol_mg'}
 
 
 class Usda:
@@ -198,8 +207,8 @@ class Usda:
 
 
 def insert_food(db, code, name, dataset, source, unit, grams, per100, serving, role='dish'):
-    db.execute('INSERT INTO foods VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-               [code, name, dataset, source, unit, grams, *per100, *serving, role, None])
+    values = [code, name, dataset, source, unit, grams, *per100, *serving, role, None]
+    db.execute(f'INSERT INTO foods VALUES ({",".join("?" * len(values))})', values)
 
 
 def ingest_usda(db, usda, staples):
@@ -214,7 +223,7 @@ def ingest_usda(db, usda, staples):
         # Free sugar stays NULL unless all the food's sugar is added: USDA reports TOTAL sugars,
         # and fruit's or milk's sugar is not free sugar.
         free = n.get('totalsugar_g') if s['freesugar'] == 'total' else None
-        per100 = [n.get(h) for h in ('energy_kcal', 'protein_g', 'carb_g', 'fat_g', 'fibre_g')] + [free]
+        per100 = [n.get(h) for h in ('energy_kcal', 'protein_g', 'carb_g', 'fat_g', 'fibre_g')] + [free, n.get('cholesterol_mg')]
         serving = [None if v is None else round(v * grams / 100, 2) for v in per100]
         code = 'USDA:' + fdc
         insert_food(db, code, s['name'], 'USDA-SR-Legacy-2018', None, s['unit'], round(grams, 1),
@@ -234,7 +243,7 @@ def headline(db, code):
 
 
 def save_correction(db, code, method, detail, before):
-    db.execute('INSERT INTO food_corrections VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+    db.execute(f'INSERT INTO food_corrections VALUES ({",".join("?" * (len(HEADLINE) + 5))})',
                (code, method, detail, *[before[h] for h in HEADLINE],
                 before['serving_grams'], before['serving_energy_kcal']))
     db.execute('UPDATE foods SET correction = ? WHERE food_code = ?', (method, code))
@@ -268,7 +277,7 @@ def correct_fried(db, code, cls, fat_fraction, analog):
     # removed fat from INDB's figure goes negative on rows where it already sits below Atwater.
     protein, carb = b['protein_g'] * s, b['carb_g'] * s
     per100 = [4 * protein + 4 * carb + 9 * 100 * f, protein, carb, 100 * f] + \
-             [None if b[h] is None else b[h] * s for h in ('fibre_g', 'freesugar_g')]
+             [None if b[h] is None else b[h] * s for h in ('fibre_g', 'freesugar_g', 'cholesterol_mg')]
     grams = None if b['serving_grams'] is None else b['serving_grams'] * (100 - F) / 100 / (1 - f)
     rewrite(db, code, per100, grams, lambda n: k if n in FAT_BORNE else s)
     save_correction(db, code, 'fried:' + cls, f'fat {F:.1f}% -> {100 * f:.1f}% (USDA {analog})', b)
@@ -324,6 +333,28 @@ def apply_row_fixes(db, fixes, classes, usda, original_fat):
         sys.exit(f'{len(off)} dish(es) miss Atwater by >{ATWATER_GATE:.0%}; decide in row_fixes.csv: {off}')
 
 
+def apply_cholesterol_gaps(db, gaps):
+    """Unknown where INDB left the dairy or meat out; fails on a gated dish nobody decided on."""
+    for g in gaps:
+        code = g['food_code']
+        row = db.execute('SELECT name, dataset FROM foods WHERE food_code = ?', (code,)).fetchone()
+        if row is None or row[1] != 'INDB-2024.11':
+            sys.exit(f'cholesterol_gaps.csv: {code!r} is not an INDB food')
+        if row[0] != g['name']:
+            sys.exit(f'cholesterol_gaps.csv: {code} is {row[0]!r}, not {g["name"]!r}')
+        if g['decision'] not in CHOL_DECISIONS:
+            sys.exit(f'cholesterol_gaps.csv: {code}: decision must be one of {sorted(CHOL_DECISIONS)}')
+        if g['decision'] == 'unknown':
+            db.execute('UPDATE foods SET cholesterol_mg = NULL, serving_cholesterol_mg = NULL WHERE food_code = ?', (code,))
+    decided = {g['food_code'] for g in gaps}
+    undecided = [f'{c} {n} ({v} mg)' for c, n, v in db.execute(
+        "SELECT food_code, name, cholesterol_mg FROM foods WHERE dataset = 'INDB-2024.11' AND role = 'dish' "
+        "AND cholesterol_mg < ?", (CHOL_GATE,)) if DAIRY_MEAT.search(n) and c not in decided]
+    if undecided:
+        sys.exit(f'{len(undecided)} dairy or meat dish(es) under {CHOL_GATE} mg cholesterol and no decision in '
+                 f'cholesterol_gaps.csv: {undecided}')
+
+
 def add_portions(db, portions, usda):
     for p in portions:
         code, unit = p['food_code'], p['unit']
@@ -350,7 +381,7 @@ def add_composites(db, rows):
         if r['name']:
             if db.execute('SELECT 1 FROM foods WHERE food_code = ?', (code,)).fetchone():
                 sys.exit(f'composites.csv: {code} defined twice')
-            insert_food(db, code, r['name'], 'composite', None, r['unit'], None, [None] * 6, [None] * 6)
+            insert_food(db, code, r['name'], 'composite', None, r['unit'], None, [None] * len(HEADLINE), [None] * len(HEADLINE))
             add_terms(db, code, [r['name']] + r['synonyms'].split(';'), 'composite')
             current, seq = code, 0
         elif code != current:
@@ -392,6 +423,12 @@ def write_audit(db):
             'Energy and 4P + 4C + 9F were >25% apart. `energy`: macros scaled (soups: realistic kcal, ~10x macros). '
             '`macros`: energy recomputed.', '', '| code | food | kept | change |', '|---|---|---|---|']
     out += [f'| {c} | {n} | {m[8:]} | {d} |' for c, n, m, d in atw]
+    gaps = q("""SELECT f.food_code, f.name FROM foods f WHERE f.dataset = 'INDB-2024.11' AND f.cholesterol_mg IS NULL
+                 ORDER BY f.name""")
+    out += ['', f'## Cholesterol left unknown ({len(gaps)})', '',
+            'INDB left out the milk, paneer, khoa or mutton (tools/cholesterol_gaps.csv). The app shows "-".', '',
+            '| code | food |', '|---|---|']
+    out += [f'| {c} | {n} |' for c, n in gaps]
     out += ['', '## Not offered by the matcher', '', '| code | food | role |', '|---|---|---|']
     out += [f'| {c} | {n} | {r} |' for c, n, r in q("SELECT food_code, name, role FROM foods WHERE role != 'dish' ORDER BY role, name")]
     out += ['', '## Still worth a look (report only, nothing fails)', '',
@@ -419,8 +456,9 @@ SCHEMA = '''
         serving_unit TEXT,          -- household measure from INDB, e.g. 'bowl'; may be NULL
         serving_grams REAL,         -- derived: serving kcal / per-100g kcal * 100. NULL for composites
         energy_kcal REAL, protein_g REAL, carb_g REAL, fat_g REAL, fibre_g REAL, freesugar_g REAL,
+        cholesterol_mg REAL,        -- NULL = unknown (tools/cholesterol_gaps.csv), never a guess
         serving_energy_kcal REAL, serving_protein_g REAL, serving_carb_g REAL,
-        serving_fat_g REAL, serving_fibre_g REAL, serving_freesugar_g REAL,
+        serving_fat_g REAL, serving_fibre_g REAL, serving_freesugar_g REAL, serving_cholesterol_mg REAL,
         role TEXT NOT NULL,         -- dish | component | infant | hidden. The matcher offers dishes only
         correction TEXT             -- NULL, or the method in food_corrections
     );
@@ -443,7 +481,7 @@ SCHEMA = '''
         method TEXT NOT NULL,        -- fried:<class> | atwater:energy | atwater:macros
         detail TEXT NOT NULL,
         energy_kcal REAL, protein_g REAL, carb_g REAL, fat_g REAL, fibre_g REAL, freesugar_g REAL,
-        serving_grams REAL, serving_energy_kcal REAL
+        cholesterol_mg REAL, serving_grams REAL, serving_energy_kcal REAL
     );
     CREATE TABLE food_portions (     -- per-food unit overrides (tools/portions.csv)
         food_code TEXT NOT NULL REFERENCES foods(food_code),
@@ -520,6 +558,7 @@ def build(xlsx, db_path, usda_zip):
 
     usda_n = ingest_usda(db, usda, staples)
     apply_row_fixes(db, fixes, classes, usda, original_fat)
+    apply_cholesterol_gaps(db, read_csv('cholesterol_gaps.csv'))
     add_portions(db, portions, usda)
     composite_n = add_composites(db, composites)
 

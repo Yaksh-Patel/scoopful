@@ -18,7 +18,7 @@ class FoodCatalogTest {
     private val base = listOf(FoodNames("B1", "Lassi (salted)", listOf("Lassi")), FoodNames("B2", "Plain roti", listOf("roti")))
     private val loader = FoodLoader { sql, args ->
         when {
-            "FROM foods" in sql && args[0] == "B2" -> listOf(listOf<Any?>("B2", "Plain roti", "INDB", "roti", 40.0, 300.0, 10.0, 50.0, 5.0, null))
+            "FROM foods" in sql && args[0] == "B2" -> listOf(listOf<Any?>("B2", "Plain roti", "INDB", "roti", 40.0, 300.0, 10.0, 50.0, 5.0, null, 6.3, 6.8))
             else -> emptyList()
         }
     }

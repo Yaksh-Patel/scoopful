@@ -1,20 +1,22 @@
 # Status — Plan 2
 
-**Current chunk:** 28 — Fibre and cholesterol (PLAN.md, re-planned 2026-10-25: 25–35). Chunks 18–27 done.
+**Current chunk:** 29 — Indian packets: label scan and more barcode sources (PLAN.md). Chunks 18–28 done.
 **Decided 2026-10-25:** name **Scoopful** (26); nutrients **fibre + cholesterol** only (28).
-**Waiting on Yaksh for later chunks:** 3–5 photos of Indian packet labels (29).
+**Waiting on Yaksh for chunk 29:** 3–5 photos of Indian packet labels.
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` (Gemini free tier: 20 calls/day/model).
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
 (~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.
-**Waiting on Yaksh:** phone test of `scoopful-chunk27-debug.apk` (the only APK kept; chunk 24's and the stale release build deleted 2026-10-26; same package, so it installs over his data and skips onboarding); `evals/data-review.md` (not blocking).
-**Phone check for chunks 25–27:** the Add sheet with the real keyboard (form, Open Food Facts, scan); dragging the portion slider;
-the tab switch (fixed on the AVD, the stutter was reported on the phone); the + hub's Say it and Scan.
+**Waiting on Yaksh:** phone test of `scoopful-chunk28-debug.apk` (the only APK kept: chunk 27 + 28; same package, so
+it installs over his data, and its log DB v4 migration then runs on his real log); `evals/data-review.md` (not blocking);
+a look at `tools/cholesterol_gaps.csv` (105 dishes left unknown; my calls, see chunk 28 below).
+**Phone check for chunks 25–28:** the Add sheet with the real keyboard (form, Open Food Facts, scan); dragging the portion slider;
+the tab switch (fixed on the AVD, the stutter was reported on the phone); the + hub's Say it and Scan; Today's fibre/cholesterol row.
 **Push pending:** `gh` is logged in to the *work* account; he makes a **private** personal repo
 (INDB licence), then `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
 **Phone-only, still unseen:** Nano parsing, real latency, IME on a real keyboard, a real barcode scan, inline speech
 recognising words (the AVD can't), the row→sheet morph at full speed.
-**Last updated:** 2026-10-26 (chunk 27)
+**Last updated:** 2026-10-26 (chunk 28)
 
 ---
 
@@ -69,6 +71,36 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 
 ## Log
+
+### 2026-10-26 — chunk 28 DONE: fibre and cholesterol
+- **Data check (the finding):** INDB's cholesterol counts egg, chicken, fish, curd, butter, ghee and cheese but **not
+  milk, paneer, chhena, khoa, and some mutton** (other recipes in the same sheet do count mutton/khoa: mutton do piaza
+  77.9 mg, plain burfi 38.1). 25 of 30 paneer dishes were < 10 mg/100 g, 32 of 42 milk dishes < 3. The 2026-10-25
+  coverage note ("0 on 367, the plant dishes") was wrong: many of those zeros mean "not counted". An undercount that
+  looks real is the worst failure for a "stay under" limit, so: `tools/cholesterol_gaps.csv`, 126 decisions,
+  **105 unknown** (stored NULL → "–"), 21 ok (tea/instant coffee: a splash of milk ≈ 3 mg a cup; savoury porridges;
+  broths). Rule: unknown when the missing part adds ≥ 10 mg to a usual portion; in doubt, unknown. Gate: a dish whose
+  name says dairy/meat (`DAIRY_MEAT`) with < 15 mg and no row fails the build (checked: 112 undecided without the file).
+  Unnamed ones found by calcium (cereal-in-milk ASC051–055, rasgulla family, likely-paneer koftas/seekh kebab).
+  Fibre: sound (INDB carbs exclude fibre, so fibre > carbs on some vegetables is expected). USDA staples: all 38 have both.
+- **Food DB:** `cholesterol_mg` is now a headline column (INDB sheet + USDA 1253); fried corrections scale it with the
+  non-fat part, as before. Diffed against the old DB: every other number identical, cholesterol identical to the mg
+  on every kept row. `FoodDatabase.VERSION` 5. A composite with an unknown part is unknown (none today).
+- **Log DB v4:** `fibre_g`, `cholesterol_mg` on entries and my_foods, NULL for everything before. AVD: 431 seeded
+  entries migrated, all "–". An old entry's sheet shows its snapshot ("fibre – · cholesterol –"); editing it rewrites
+  the snapshot from the food, as kcal always did.
+- **Screens:** Today's hero row under the macros (value, "N items unknown", with a goal a grey track and "18 g to go" /
+  "295 mg to spare" / "40 mg over"; contrast 5:1 on the track both themes). Item sheet line. History: fibre/cholesterol
+  tiles average **only counted days where every item has the figure** ("9.8 g · 1 of 20 days"); a first version
+  averaged known items over all days and showed 0.5 g, an undercount, so it was changed. Free sugar keeps "% known".
+  My foods form + Open Food Facts (`fiber_100g`; `cholesterol_100g` is grams → ×1000). Label hint above 1,200 mg/100 g.
+- **Goals:** `goal/Goal.kt` (protein, fibre, cholesterol limit), each a `TargetHistory` (protein's prefs key kept).
+  You → Goals "Other goals" card; one `GoalDialog` (was `ProteinDialog`). Suggestions: fibre 14 g/1,000 kcal of the
+  target (US AI), cholesterol 300 mg ("the long-used daily limit": US guidelines until 2015).
+- AVD: "2 roti, dal tadka, paneer curry" via Groq → fibre 9.8 g, cholesterol 5 mg, "1 item unknown"; goals set; old
+  day "–"; History; dark mode; form. AVD now has those 3 entries today and both goals on (test data; backup of the
+  log before this chunk is not kept).
+- JVM 212 (+10).
 
 ### 2026-10-26 — chunk 27 DONE: navigation and the add hub
 - **Design first:** three layouts mocked in the app's palette (`docs/nav-options/preview.html` → `options.png`);

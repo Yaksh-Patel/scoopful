@@ -52,7 +52,7 @@ class FoodLoader(private val sql: SqlReader) {
             servingUnit = r[3] as String?,
             servingGrams = (r[4] as Number?)?.toDouble(),
             per100g = (r[5] as Number?)?.let {
-                Nutrients(it.toDouble(), r[6].dbl(), r[7].dbl(), r[8].dbl(), (r[9] as Number?)?.toDouble())
+                Nutrients(it.toDouble(), r[6].dbl(), r[7].dbl(), r[8].dbl(), r[9].orNull(), r[10].orNull(), r[11].orNull())
             },
             unitGrams = units,
         )
@@ -69,16 +69,23 @@ class FoodLoader(private val sql: SqlReader) {
         val estimates = parts.map { Nutrition.estimate(it.food, it.quantity, it.unit) }
         if (estimates.any { it == null }) return shell.copy(parts = parts)
         val grams = estimates.sumOf { it!!.grams }
-        val total = estimates.fold(Nutrients.ZERO) { acc, e -> acc + e!!.nutrients }
+        val sum = estimates.fold(Nutrients.ZERO) { acc, e -> acc + e!!.nutrients }
+        // One part without a figure makes the whole plate's unknown: a sum of the rest would undercount it.
+        val total = sum.copy(
+            fibreG = sum.fibreG.takeIf { estimates.all { it!!.nutrients.fibreG != null } },
+            cholesterolMg = sum.cholesterolMg.takeIf { estimates.all { it!!.nutrients.cholesterolMg != null } },
+        )
         return shell.copy(servingGrams = grams, per100g = total * (100 / grams), parts = parts)
     }
 
     private fun Any?.dbl() = (this as Number?)?.toDouble() ?: 0.0
 
+    private fun Any?.orNull() = (this as Number?)?.toDouble()
+
     companion object {
         private const val FOOD_SQL =
             "SELECT food_code, name, dataset, serving_unit, serving_grams, " +
-                "energy_kcal, protein_g, carb_g, fat_g, freesugar_g FROM foods WHERE food_code = ?"
+                "energy_kcal, protein_g, carb_g, fat_g, freesugar_g, fibre_g, cholesterol_mg FROM foods WHERE food_code = ?"
     }
 }
 
@@ -148,7 +155,7 @@ class FoodDatabase(
 
     companion object {
         private const val ASSET = "thali-foods.db"
-        private const val VERSION = 4
+        private const val VERSION = 5
 
         /** Must stay identical to `norm()` in tools/build_db.py, or lookups silently miss. */
         fun normalise(term: String) = term.lowercase().replace(Regex("[^a-z0-9]"), "")

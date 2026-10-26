@@ -86,6 +86,7 @@ import com.yaksh.thali.ui.portions.VesselSlider
 import com.yaksh.thali.ui.settings.ModelCard
 import com.yaksh.thali.ui.settings.OnPhoneCard
 import com.yaksh.thali.ui.settings.SettingsViewModel
+import com.yaksh.thali.ui.settings.goalsSummary
 import com.yaksh.thali.ui.settings.modelsSummary
 import com.yaksh.thali.ui.springClick
 import com.yaksh.thali.ui.theme.Thali
@@ -371,7 +372,7 @@ private fun Models(vm: SettingsViewModel) {
 @Composable
 private fun Done(vm: SettingsViewModel) {
     val target by vm.targetKcal.collectAsStateWithLifecycle()
-    val protein by vm.proteinGoal.collectAsStateWithLifecycle()
+    val goals by vm.goals.collectAsStateWithLifecycle()
     val sizes by vm.sizes.collectAsStateWithLifecycle()
     val rows by vm.cloudRows.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -388,7 +389,7 @@ private fun Done(vm: SettingsViewModel) {
     Spacer(Modifier.height(24.dp))
     ThaliCard {
         Column(Modifier.padding(vertical = 4.dp)) {
-            Summary(Icons.Rounded.Flag, "Daily target", "${Amounts.kcal(target.toDouble())} kcal" + if (protein > 0) " · $protein g protein" else "")
+            Summary(Icons.Rounded.Flag, "Daily target", "${Amounts.kcal(target.toDouble())} kcal" + goalsSummary(goals))
             HorizontalDivider(Modifier.padding(start = 70.dp, end = 16.dp), color = Thali.surfaceEdge)
             Summary(Icons.Rounded.SoupKitchen, "Your portions", "Katori ${Amounts.grams(sizes.getValue("katori"))} ml · glass ${Amounts.grams(sizes.getValue("glass"))} ml")
             HorizontalDivider(Modifier.padding(start = 70.dp, end = 16.dp), color = Thali.surfaceEdge)

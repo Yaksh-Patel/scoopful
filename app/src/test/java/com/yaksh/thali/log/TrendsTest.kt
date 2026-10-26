@@ -16,12 +16,15 @@ class TrendsTest {
     private fun d(s: String) = LocalDate.parse(s)
 
     private var id = 0L
-    private fun e(at: String, kcal: Double, code: String = "F", name: String = code, sugar: Double? = null): LogEntry {
+    private fun e(
+        at: String, kcal: Double, code: String = "F", name: String = code, sugar: Double? = null,
+        fibre: Double? = null, cholesterol: Double? = null,
+    ): LogEntry {
         val t = LocalDateTime.parse(at)
         return LogEntry(
             id = ++id, day = Days.logDay(t), loggedAt = t, foodCode = code, foodName = name, said = name,
             quantity = 1.0, unit = "piece", sugar = null, grams = 100.0,
-            nutrients = Nutrients(kcal, kcal / 40, kcal / 8, kcal / 90, sugar), input = "",
+            nutrients = Nutrients(kcal, kcal / 40, kcal / 8, kcal / 90, sugar, fibre, cholesterol), input = "",
         )
     }
 
@@ -120,8 +123,31 @@ class TrendsTest {
         assertEquals(mapOf(Meal.MORNING to 43, Meal.AFTERNOON to 17, Meal.EVENING to 40), t.mealShares)
         assertEquals(1500.0, t.weekdays.getValue(DayOfWeek.MONDAY), 1e-9)   // 5th and 12th are Mondays
         assertEquals(setOf(DayOfWeek.MONDAY), t.weekdays.keys)
-        assertEquals(10.0, t.freeSugarG!!, 1e-9)   // (10 + 6 + 4 + 0) / 2 counted days
-        assertEquals(80, t.sugarKnownPercent)      // 4 of 5 items
+        assertEquals(10.0, t.freeSugar!!.perDay, 1e-9)   // (10 + 6 + 4 + 0) / 2 counted days
+        assertEquals(80, t.freeSugar!!.knownPercent)     // 4 of 5 items
+    }
+
+    @Test fun `fibre and cholesterol average only the days where every item has a figure`() {
+        val entries = listOf(
+            e("2026-10-05T08:00", 300.0, fibre = 4.0, cholesterol = 200.0), e("2026-10-05T20:00", 500.0),  // logged before chunk 28
+            e("2026-10-12T08:00", 400.0, fibre = 6.0, cholesterol = 0.0), e("2026-10-12T20:00", 600.0, fibre = 10.0),
+            e("2026-10-13T08:00", 400.0, fibre = 2.0, cholesterol = 50.0), e("2026-10-13T20:00", 600.0, fibre = 4.0, cholesterol = 10.0),
+        )
+        val t = Trends.of(Span.of(Period.MONTH, d("2026-10-01")), entries, today = d("2026-10-22"), targetOn = flat)
+        // The 5th would undercount (one item unknown): left out, not averaged in at 4 g.
+        assertEquals(WholeDaysAverage(11.0, 2, 3), t.fibre)           // (16 + 6) / 2 whole days
+        assertEquals(WholeDaysAverage(60.0, 1, 3), t.cholesterol)     // only the 13th is whole
+        val old = Trends.of(Span.of(Period.MONTH, d("2026-10-01")), day("2026-10-05", 1800.0), today = d("2026-10-22"), targetOn = flat)
+        assertNull(old.fibre)                               // nothing known: no figure at all, not 0
+    }
+
+    @Test fun `a day's sum counts the items that have a figure, and says how many don't`() {
+        val es = listOf(e("2026-10-05T08:00", 300.0, fibre = 4.0), e("2026-10-05T13:00", 500.0, fibre = 2.5, cholesterol = 30.0), e("2026-10-05T20:00", 200.0))
+        val total = Days.total(es)
+        assertEquals(6.5, total.fibreG!!, 1e-9)
+        assertEquals(30.0, total.cholesterolMg!!, 1e-9)
+        assertEquals(Unknowns(items = 3, fibre = 1, cholesterol = 2), Days.unknowns(es))
+        assertNull(Days.total(listOf(e("2026-10-05T08:00", 300.0))).fibreG)
     }
 
     @Test fun `a year is twelve monthly averages`() {

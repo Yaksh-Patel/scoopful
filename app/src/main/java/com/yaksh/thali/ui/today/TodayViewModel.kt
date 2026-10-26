@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.yaksh.thali.AppGraph
+import com.yaksh.thali.goal.Goal
 import com.yaksh.thali.Settings
 import com.yaksh.thali.food.Candidate
 import com.yaksh.thali.food.FoodDatabase
@@ -145,7 +146,8 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
     fun targetOn(d: LocalDate): Flow<Int> = settings.targetHistory.map { it.on(d) }
 
     /** The protein goal [d] had; 0 = none. */
-    fun proteinOn(d: LocalDate): Flow<Int> = settings.proteinHistory.map { it.on(d) }
+    /** The goals [d] had ([Goal]; 0 = none), so a past page shows its own. */
+    fun goalsOn(d: LocalDate): Flow<Map<Goal, Int>> = settings.goals.map { m -> m.mapValues { it.value.on(d) } }
 
     /** The user's own foods, newest first: the add hub lists them. */
     val myFoods: StateFlow<List<MyFood>> = log.myFoodList().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

@@ -127,9 +127,19 @@ fun MyFoodForm(
             NumberField(form.fat, "Fat", "g", Modifier.weight(1f)) { form = form.copy(fat = it) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
-            NumberField(form.sugar, "Added sugar", "g", Modifier.weight(1f), last = true) { form = form.copy(sugar = it) }
+            NumberField(form.sugar, "Added sugar", "g", Modifier.weight(1f)) { form = form.copy(sugar = it) }
+            NumberField(form.fibre, "Fibre", "g", Modifier.weight(1f)) { form = form.copy(fibre = it) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
+            NumberField(form.cholesterol, "Cholesterol", "mg", Modifier.weight(1f), last = true) { form = form.copy(cholesterol = it) }
             Spacer(Modifier.weight(1f))
         }
+        Text(
+            "Sugar, fibre and cholesterol are optional: left empty, they show as –.",
+            style = MaterialTheme.typography.labelSmall,
+            color = Thali.textSecondary,
+            modifier = Modifier.padding(top = 6.dp),
+        )
 
         val per100 = form.per100g()
         if (form.perServing && per100 != null) {

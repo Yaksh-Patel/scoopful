@@ -65,11 +65,26 @@ data class Trend(
     /** Average kcal per counted day, by weekday; weekdays with no counted day are absent. */
     val weekdays: Map<DayOfWeek, Double>,
     /** Free sugar per counted day, from the items that have a figure (USDA rows don't). */
-    val freeSugarG: Double?,
-    /** Of the items on counted days, the percentage that have a free sugar figure. */
-    val sugarKnownPercent: Int?,
+    val freeSugar: PartialAverage?,
+    /** Fibre (g) per whole day: see [WholeDaysAverage]. None before chunk 28. */
+    val fibre: WholeDaysAverage?,
+    /** Cholesterol (mg) per whole day; INDB dishes missing their milk or paneer have none. */
+    val cholesterol: WholeDaysAverage?,
     val bars: List<Bar>,
 )
+
+/**
+ * An optional figure per counted day, summed over the items that have one, and the percentage of
+ * the counted days' items that do. Null when no day counts or no item has the figure.
+ */
+data class PartialAverage(val perDay: Double, val knownPercent: Int)
+
+/**
+ * An optional figure per day, over only the counted days on which every item had it ([days] of
+ * [countedDays]). Unlike free sugar, a missing fibre or cholesterol figure is truly unknown, so a
+ * day with one would be undercounted: it's left out instead. Null when no day is whole.
+ */
+data class WholeDaysAverage(val perDay: Double, val days: Int, val countedDays: Int)
 
 object Trends {
     const val TOP_FOODS = 5
@@ -108,7 +123,17 @@ object Trends {
             FoodStat(es.maxBy { it.loggedAt }.foodName, es.size, es.sumOf { it.nutrients.kcal })
         }
 
-        val known = countedEntries.filter { it.nutrients.freeSugarG != null }
+        fun partial(figure: (Nutrients) -> Double?): PartialAverage? {
+            val known = countedEntries.mapNotNull { figure(it.nutrients) }
+            if (counted.isEmpty() || known.isEmpty()) return null
+            return PartialAverage(known.sum() / counted.size, known.size * 100 / countedEntries.size)
+        }
+
+        fun wholeDays(figure: (Nutrients) -> Double?): WholeDaysAverage? {
+            val whole = counted.values.filter { es -> es.all { figure(it.nutrients) != null } }
+            if (whole.isEmpty()) return null
+            return WholeDaysAverage(whole.sumOf { es -> es.sumOf { figure(it.nutrients)!! } } / whole.size, whole.size, counted.size)
+        }
 
         return Trend(
             span = span,
@@ -127,8 +152,9 @@ object Trends {
             mealShares = Meal.entries.map { m -> countedEntries.filter { it.meal == m }.sumOf { it.nutrients.kcal } }
                 .let(::percentages)?.let { Meal.entries.zip(it).toMap() },
             weekdays = dayTotals.entries.groupBy({ it.key.dayOfWeek }, { it.value.kcal }).mapValues { it.value.average() },
-            freeSugarG = if (counted.isEmpty() || known.isEmpty()) null else known.sumOf { it.nutrients.freeSugarG!! } / counted.size,
-            sugarKnownPercent = if (countedEntries.isEmpty()) null else known.size * 100 / countedEntries.size,
+            freeSugar = partial { it.freeSugarG },
+            fibre = wholeDays { it.fibreG },
+            cholesterol = wholeDays { it.cholesterolMg },
             bars = bars(span, byDay, dayTotals, targetOn),
         )
     }

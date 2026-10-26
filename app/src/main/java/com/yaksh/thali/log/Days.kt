@@ -41,6 +41,13 @@ object Days {
 
     fun total(entries: List<LogEntry>): Nutrients = entries.fold(Nutrients.ZERO) { acc, e -> acc + e.nutrients }
 
+    /** How many of [entries] have no fibre or cholesterol figure: [total] leaves them out of those sums. */
+    fun unknowns(entries: List<LogEntry>) = Unknowns(
+        items = entries.size,
+        fibre = entries.count { it.nutrients.fibreG == null },
+        cholesterol = entries.count { it.nutrients.cholesterolMg == null },
+    )
+
     /**
      * When something saved [now] while looking at [day] was eaten. Today: now. A past day: the same
      * meal's time on that day, so it can't land on another day; the item sheet moves it in one tap.
@@ -69,3 +76,10 @@ object Days {
 }
 
 data class DaySummary(val day: LocalDate, val items: Int, val total: Nutrients)
+
+/** Of [items] logged, how many have no figure for fibre and for cholesterol ([Days.unknowns]). */
+data class Unknowns(val items: Int, val fibre: Int, val cholesterol: Int) {
+    companion object {
+        val NONE = Unknowns(0, 0, 0)
+    }
+}

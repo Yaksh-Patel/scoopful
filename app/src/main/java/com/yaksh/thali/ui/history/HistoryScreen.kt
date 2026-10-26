@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yaksh.thali.log.Amounts
+import com.yaksh.thali.log.Amounts.plural
+import com.yaksh.thali.log.WholeDaysAverage
 import com.yaksh.thali.log.Days
 import com.yaksh.thali.log.FoodStat
 import com.yaksh.thali.log.Meal
@@ -227,22 +229,30 @@ private fun Summary(t: Trend) = Card {
                 else -> "Same" to vs
             }
         },
-        t.freeSugarG?.let { g -> "${Amounts.grams(g)} g" to "free sugar · ${t.sugarKnownPercent}% known" },
+        t.freeSugar?.let { "${Amounts.grams(it.perDay)} g" to "free sugar · ${it.knownPercent}% known" },
+        t.fibre?.let { "${Amounts.grams(it.perDay)} g" to "fibre · ${wholeDays(it)}" },
+        t.cholesterol?.let { "${Amounts.mg(it.perDay)} mg" to "cholesterol · ${wholeDays(it)}" },
     )
-    if (stats.isNotEmpty()) {
-        Spacer(Modifier.height(16.dp))
+    // Two to a row: four side by side don't fit their labels.
+    stats.chunked(2).forEachIndexed { i, pair ->
+        Spacer(Modifier.height(if (i == 0) 16.dp else 10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            stats.forEach { (value, label) ->
+            pair.forEach { (value, label) ->
                 Column(Modifier.weight(1f).background(Thali.surfaceEdge, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
                     Text(value, style = MaterialTheme.typography.titleLarge)
                     Text(label, style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
                 }
             }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
         }
     }
     Spacer(Modifier.height(20.dp))
     MacroTiles(average)
 }
+
+/** "20 days", or "3 of 20 days" when some counted days had an item without the figure. */
+private fun wholeDays(a: WholeDaysAverage) =
+    if (a.days == a.countedDays) plural(a.days, "day") else "${a.days} of ${plural(a.countedDays, "day")}"
 
 /**
  * The days behind the average, as one bar: counted, partial (left out), not logged. Proportional,
@@ -342,5 +352,3 @@ private fun Patterns(t: Trend) = Card {
 private fun Card(content: @Composable () -> Unit) = ThaliCard {
     Column(Modifier.padding(18.dp)) { content() }
 }
-
-private fun plural(n: Int, word: String) = "$n $word" + if (n == 1) "" else "s"

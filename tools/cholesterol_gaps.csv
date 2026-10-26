@@ -1,0 +1,136 @@
+# Chunk 28 data check. INDB's cholesterol leaves out milk, paneer, chhena, khoa and some mutton
+# (another ingredient code in the same recipe sheet does count mutton do piaza, plain burfi), while
+# egg, chicken, fish, curd, butter, ghee and cheese are counted. So a dairy or meat dish under 15 mg
+# per 100 g has usually lost an ingredient, and 0 there means "not counted", not "none".
+#   unknown  the missing part would add 10 mg or more to a usual portion (a katori, a glass, a piece):
+#            cholesterol is stored NULL and the app shows "-". Never estimated: no number of ours.
+#   ok       the gap is a few mg a portion, or the dish has no dairy or meat: INDB's figure stands.
+# build_db.py fails on any dish whose name says dairy or meat (DAIRY_MEAT) with under 15 mg and no
+# row here. Rows it doesn't gate (no telling name) are decided from calcium and the recipe.
+food_code,name,decision,why
+ASC001,Hot tea (Garam Chai),ok,a splash of milk: ~3 mg a cup
+ASC002,Instant coffee,ok,calcium 21 mg: little milk
+ASC003,Espreso coffee,unknown,milk (calcium 58 mg)
+ASC004,Iced tea,ok,no milk
+ASC014,Hot cocoa,unknown,milk
+ASC015,Cold coffee with ice cream,unknown,milk
+ASC016,Banana milkshake (Kele milkshake),unknown,milk
+ASC017,Mango milkshake (Aam milkshake),unknown,milk
+ASC018,Pineapple milkshake (Ananas milkshake),unknown,milk
+ASC019,Orange milkshake (Narangi milkshake),unknown,milk
+ASC042,Paneer pea sandwich (toasted) (Paneer matar ka sandwich),unknown,paneer
+ASC047,Cracked wheat porridge (Meetha daliya),unknown,milk
+ASC048,Semolina porridge (Suji/Rava daliya),unknown,milk
+ASC050,Oatmeal Porridge,unknown,milk
+ASC051,Cornflakes with milk,unknown,milk
+ASC052,Rice flakes (Chiwda/Aval),unknown,"served in milk, as ASC051 (calcium 103 mg)"
+ASC053,Wheat flakes,unknown,"served in milk, as ASC051 (calcium 103 mg)"
+ASC054,Murmura (Puffed rice),unknown,"served in milk, as ASC051 (calcium 104 mg)"
+ASC055,Puffed wheat (Murmure/Moori),unknown,"served in milk, as ASC051 (calcium 104 mg)"
+ASC090,Chinese cabbage and meat ball soup,ok,meat counted (11.7 mg in a thin soup)
+ASC105,Paneer parantha/paratha,unknown,paneer
+ASC118,Paneer pulao,unknown,paneer
+ASC122,Mutton biryani/biriyani,unknown,mutton
+ASC191,Pea paneer curry (Matar paneer),unknown,paneer
+ASC195,Paneer curry,unknown,paneer
+ASC200,Paneer kofta curry,unknown,paneer
+ASC206,Spinach paneer kofta curry (Palak paneer kofta curry),unknown,paneer
+ASC207,Vegetarian egg kofta curry,unknown,"paneer, most likely (calcium 76 mg)"
+ASC215,Spinach paneer (Palak paneer),unknown,paneer
+ASC222,Paneer in butter sauce,unknown,paneer (only the butter counted)
+ASC223,Methi malai paneer,unknown,paneer
+ASC224,Chilli paneer,unknown,paneer
+ASC225,Paneer makhana korma,unknown,paneer
+ASC226,Kadhai Paneer,unknown,paneer
+ASC227,Roghan josh,unknown,mutton
+ASC228,Spinach mutton (Palak mutton),unknown,mutton
+ASC232,Mutton yakhni,unknown,mutton
+ASC253,"Paneer, apple and pineapple salad",unknown,paneer
+ASC280,Gunjia,unknown,khoa filling (calcium 132 mg)
+ASC282,Rice kheer (Chawal ki kheer),unknown,milk
+ASC283,Makhana kheer,unknown,milk
+ASC285,Vermicelli kheer (Semiya/Seviyan ki kheer),unknown,milk
+ASC286,Semolina kheer (Suji/Rava kheer),unknown,milk
+ASC287,Paneer kheer,unknown,paneer and milk
+ASC288,Cabbage kheer (Pattagobhi ki kheer),unknown,milk
+ASC289,Carrot kheer (Gajar ki kheer),unknown,milk
+ASC290,Cauliflower kheer (Phoolgobhi ki kheer),unknown,milk
+ASC291,Moong dal kheer,unknown,milk
+ASC292,Phirni,unknown,milk
+ASC295,Carrot halwa (Gajar ka halwa),unknown,milk (only the ghee counted)
+ASC297,Potato halwa (Aloo ka halwa),ok,calcium 14 mg: no milk
+ASC298,Pumpkin halwa (Kaddu ka halwa),ok,calcium 24 mg: little milk
+ASC321,Kulfi,unknown,milk
+ASC330,Stewed apple with custard,unknown,custard (milk)
+ASC338,Chocolate burfi,unknown,khoa
+ASC345,Chenna murki,unknown,chhena
+ASC346,Milk cake,unknown,milk (only the ghee counted)
+ASC348,Gulab Jamun with khoya,unknown,khoa
+ASC350,Shahi tukre,unknown,rabri
+ASC359,Paneer pakora/pakoda,unknown,paneer
+ASC363,Paneer and pea samosa (Paneer matar ka samosa),unknown,paneer
+ASC377,Vegetable seekh kebab,unknown,"paneer, most likely (calcium 106 mg)"
+ASC381,Paneer shaslik/tikka,unknown,paneer
+ASC459,Peanut burfi (Moongfali ki burfi),ok,no dairy
+ASC466,Spinach burfi (Palak burfi),ok,spinach explains the calcium
+ASC468,Sprouted moong daliya,ok,"savoury, calcium 23 mg"
+ASC479,Spinach soup in milk,unknown,milk
+ASC481,Mashed banana with milk,unknown,milk
+ASC486,Sweet wheat porridge (Sweet dalia),unknown,milk
+BFP007,Kashmiri tea (Kehwa),ok,no milk
+BFP008,Steeped hot coffee,ok,calcium 10 mg: little milk
+BFP011,Hot chocolate,unknown,milk
+BFP013,Cold coffee (with cream),unknown,milk
+BFP015,Banana milkshake with ice cream (Kele ka milkshake ice cream ke saath),unknown,milk
+BFP019,Flavoured milkshake,unknown,milk
+BFP036,Vermicelli porridge (Semiya/Seviyan porridge),unknown,milk
+BFP047,Paneer stuffed cheela/chilla,unknown,paneer
+BFP065,Meat consomme (with mutton),ok,a clear broth: little meat eaten
+BFP091,Veg paneer stew,unknown,paneer
+BFP141,Mutton pulao,unknown,mutton
+BFP151,Masala dosa paneer fillings,unknown,paneer
+BFP157,Meat and macaroni casserole,unknown,"meat (protein 9 g, cholesterol 2 mg)"
+BFP159,Spaghetti with paneer balls and tomato sauce,unknown,paneer
+BFP161,Lasagne with meat sauce,ok,little meat (protein 2.9 g); cheese counted
+BFP190,Dry masala chops,unknown,mutton chops
+BFP194,Mutton korma,unknown,mutton
+BFP198,Boti kebab,unknown,mutton
+BFP199,Mutton seekh kebab,unknown,mutton
+BFP210,Vegetarian nargisi kofta curry,unknown,"paneer, most likely (calcium 61 mg)"
+BFP334,Bottle gourd kheer (Ghiya/Lauki kheer),unknown,milk
+BFP336,Pumpkin kheer (Kaddu ki kheer),unknown,milk
+BFP338,Apple kheer (Seb ki kheer),unknown,milk
+BFP386,Gulab jamun with milk powder,unknown,milk powder
+BFP388,Chum chum,unknown,chhena
+BFP389,Dil bahar,unknown,chhena
+BFP390,Rasbhari,unknown,chhena
+BFP391,Rajbogh,unknown,chhena
+BFP392,Rasgulla,unknown,chhena
+BFP393,Rasmalai,unknown,chhena and milk
+BFP396,Khoa coconut burfi,unknown,khoa
+BFP397,Danedar burfi,unknown,khoa
+BFP403,Pumpkin coconut burfi (Kaddu aur nariyal ki burfi),ok,calcium 22 mg: no khoa
+BFP404,Khoa ladoo,unknown,khoa
+BFP424,Paneer cutlet,unknown,paneer
+BFP554,Rice dal porridge (Chawal dal ki khichdi/khichri),ok,"savoury, no milk"
+BFP555,Lentils and semolina porridge (Dal suji porridge/daliya),ok,"savoury, no milk"
+BFP558,Lentils and wheat porridge (Dal wheat porridge/daliya ),ok,"savoury, no milk"
+BFP559,Maize porridge,ok,calcium 17 mg: no milk
+BFP560,Spinach peanut burfi (Palak aur mungfali ki burfi),ok,no dairy
+BFP577,Namkeen daliya,ok,"savoury, no milk"
+BFP607,Mango milkshake with ice cream (Aam milkshake ice cream ke saath),unknown,milk
+BFP608,Pineapple milkshake with ice cream (Ananas milkshake ice cream ke saath),unknown,milk
+BFP609,Orange milkshake with ice cream (Narangi milkshake ice cream ke saath),unknown,milk
+OSR005,Thandai,unknown,milk
+OSR009,Semolina milk drink (Thari kanji),ok,calcium 8 mg: little or no milk
+OSR010,Saffron milk (Kesariya doodh),unknown,milk
+OSR011,Black rice kheer (Chak-hao kheer),unknown,milk
+OSR012,Coconut kheer (Nariyal ki kheer),unknown,milk
+OSR013,Apple sago payasam (Seb aur sabudana ki kheer),unknown,milk
+OSR017,Mango vanilla custard,unknown,custard (milk)
+OSR019,Oats burfi,unknown,milk powder or khoa (calcium 129 mg)
+OSR022,Chhena poda,unknown,chhena
+OSR025,Thickened sweetened milk (Rabri),unknown,milk
+OSR030,Kidney bean sandwich with cottage cheese,unknown,cottage cheese (paneer)
+OSR077,Paneer lababdar,unknown,paneer
+OSR134,Paneer soup,unknown,paneer

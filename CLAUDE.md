@@ -69,6 +69,10 @@ If you ever find yourself asking the model for a calorie count, the design has g
   `evals/db-audit.md` (generated). Yaksh's open questions: `evals/data-review.md`.
 - Numbers on screen: `Nutrition.estimate(food, qty, unit, sugar)` → grams via `Portions`
   (household volumes; a source serving only when it's one item) → per-100 g arithmetic.
+- Fibre (g) and cholesterol (mg) (chunk 28): nullable in `Nutrients`, null = unknown, shown "–", never 0 or a guess.
+  INDB's cholesterol leaves out milk, paneer, khoa and some mutton: those dishes are NULL by decision
+  (`tools/cholesterol_gaps.csv`; the build fails on an undecided dairy/meat dish). A day sums the items that have a
+  figure and says how many don't (`Days.unknowns`); History averages only days where every item has it.
 - Katori/bowl/glass/cup sizes: `ui/portions/VesselSlider.kt` (one control for Settings, onboarding and the item
   sheet: vessel drawn to scale, ml slider + −/+, Small/Medium/Large ticks). Ranges and snapping: `Settings.SIZE_RANGES`/`snapSize`.
 - App: `AppGraph` (one of each service per process), `ui/ThaliApp.kt` (Today · History · You tabs + the +
@@ -76,8 +80,8 @@ If you ever find yourself asking the model for a calorie count, the design has g
   the hub drives it: food added anywhere lands on today's strip), `ui/history/` (week/month/year; numbers in `log/Trends.kt`), `ui/item/` (item sheet), `ui/settings/`, `log/` (`Draft` = chips and sheet edits,
   `MealLog` = the user's log DB with snapshotted numbers, `Days` = 04:00 day boundary + meals).
 - Goals: `goal/TargetCalculator.kt` (Mifflin–St Jeor × activity ± pace, never below resting burn; JVM-tested
-  on worked examples), UI in `ui/goals/` (calculator card, protein and weight dialogs; reused by onboarding).
-  Protein goal = a second `TargetHistory` in Settings (0 = off). Weigh-ins: `weights` table (log DB v3, one per
+  on worked examples), UI in `ui/goals/` (calculator card, goal and weight dialogs; reused by onboarding).
+  Protein, fibre and a cholesterol limit = `goal/Goal.kt`, one `TargetHistory` each in Settings (0 = off). Weigh-ins: `weights` table (log DB v3, one per
   day), `log/Weights.kt` (7-day trailing mean), History's `WeightCard`.
 - First run: `ui/onboarding/` (welcome → target → katori → keys → done), gated in `MainActivity` on
   `Settings.onboarding`; reuses Settings' pieces through `SettingsViewModel`. Pre-chunk-23 installs = "existing", never shown.

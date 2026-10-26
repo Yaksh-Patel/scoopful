@@ -2,21 +2,36 @@ package com.yaksh.thali.food
 
 import com.yaksh.thali.parse.Sugar
 
-/** Energy and macros for some amount of food. [freeSugarG] is null when the source has none
- *  (USDA reports total sugar; fruit's and milk's sugar isn't free sugar). */
+/**
+ * Energy and macros for some amount of food. [freeSugarG] is null when the source has none
+ * (USDA reports total sugar; fruit's and milk's sugar isn't free sugar). [fibreG] and
+ * [cholesterolMg] are null when unknown: logged before chunk 28, a label without them, or an INDB
+ * dish whose cholesterol left out its milk, paneer or mutton (tools/cholesterol_gaps.csv).
+ */
 data class Nutrients(
     val kcal: Double,
     val proteinG: Double,
     val carbG: Double,
     val fatG: Double,
     val freeSugarG: Double?,
+    val fibreG: Double? = null,
+    val cholesterolMg: Double? = null,
 ) {
-    operator fun times(k: Double) = Nutrients(kcal * k, proteinG * k, carbG * k, fatG * k, freeSugarG?.times(k))
+    operator fun times(k: Double) = Nutrients(
+        kcal * k, proteinG * k, carbG * k, fatG * k, freeSugarG?.times(k), fibreG?.times(k), cholesterolMg?.times(k),
+    )
 
+    /**
+     * A sum over items: the optional figures add up the items that have one, so a day's fibre is
+     * what's known of it ([com.yaksh.thali.log.Days.unknowns] says how many items had none).
+     * A food made of parts must not be summed this way: see [FoodLoader]'s composites.
+     */
     operator fun plus(o: Nutrients) = Nutrients(
         kcal + o.kcal, proteinG + o.proteinG, carbG + o.carbG, fatG + o.fatG,
-        if (freeSugarG == null && o.freeSugarG == null) null else (freeSugarG ?: 0.0) + (o.freeSugarG ?: 0.0),
+        known(freeSugarG, o.freeSugarG), known(fibreG, o.fibreG), known(cholesterolMg, o.cholesterolMg),
     )
+
+    private fun known(a: Double?, b: Double?) = if (a == null && b == null) null else (a ?: 0.0) + (b ?: 0.0)
 
     /**
      * Where the energy comes from: protein, carbs, fat as whole percentages summing to 100, or null
@@ -27,6 +42,7 @@ data class Nutrients(
 
     companion object {
         val ZERO = Nutrients(0.0, 0.0, 0.0, 0.0, null)
+        const val MG_PER_G = 1000.0
     }
 }
 

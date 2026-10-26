@@ -41,6 +41,12 @@ class LogSchemaTest {
         )
     }
 
+    /** Version 3 as shipped in chunk 22: version 2 plus weights. */
+    private fun Connection.version3() {
+        version2()
+        exec("CREATE TABLE weights (day TEXT PRIMARY KEY, kg REAL NOT NULL, logged_at TEXT NOT NULL)")
+    }
+
     @Test
     fun `upgrading from version 1 keeps every entry and adds my_foods`() {
         db().use { c ->
@@ -54,7 +60,10 @@ class LogSchemaTest {
 
             LogSchema.upgrade(1) { c.exec(it) }
 
-            assertEquals(before, c.rows("SELECT * FROM entries"))
+            // Every v1 column as it was; the columns added since (fibre, cholesterol) are unknown.
+            val after = c.rows("SELECT * FROM entries")
+            assertEquals(before, after.map { it.take(before[0].size) })
+            assertEquals(listOf(listOf(null, null)), after.map { it.drop(before[0].size) })
             c.exec(
                 "INSERT INTO my_foods (name, kcal, protein_g, carb_g, fat_g, free_sugar_g, serving_unit, serving_grams, source, created) " +
                     "VALUES ('Chips', 500, 7, 50, 30, NULL, 'packet', 30, 'label', '2026-10-22')",
@@ -88,6 +97,24 @@ class LogSchemaTest {
             c.exec("INSERT OR REPLACE INTO weights (day, kg, logged_at) VALUES ('2026-10-24', 72.6, '2026-10-24T07:00')")
             c.exec("INSERT OR REPLACE INTO weights (day, kg, logged_at) VALUES ('2026-10-24', 72.2, '2026-10-24T08:00')")
             assertEquals(listOf(listOf<Any?>("2026-10-24", 72.2)), c.rows("SELECT day, kg FROM weights"))
+        }
+    }
+
+    @Test
+    fun `upgrading from version 3 leaves old numbers unknown, not zero`() {
+        db().use { c ->
+            c.version3()
+            c.exec(
+                "INSERT INTO entries (day, logged_at, food_code, food_name, said, quantity, unit, sugar, grams, kcal, protein_g, " +
+                    "carb_g, fat_g, free_sugar_g, input) VALUES ('2026-10-21', '2026-10-21T13:30', 'ASC096', 'Chapati', " +
+                    "'roti', 2, 'piece', NULL, 72, 210, 6, 33, 5, NULL, '2 roti')",
+            )
+            c.exec("INSERT INTO my_foods (name, kcal, protein_g, carb_g, fat_g, source, created) VALUES ('x', 1, 0, 0, 0, 'label', '2026-10-22')")
+
+            LogSchema.upgrade(3) { c.exec(it) }
+
+            assertEquals(listOf(listOf<Any?>(210.0, null, null)), c.rows("SELECT kcal, fibre_g, cholesterol_mg FROM entries"))
+            assertEquals(listOf(listOf<Any?>(null, null)), c.rows("SELECT fibre_g, cholesterol_mg FROM my_foods"))
         }
     }
 

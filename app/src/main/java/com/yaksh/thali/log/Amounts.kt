@@ -39,4 +39,18 @@ object Amounts {
     fun kcal(kcal: Double): String = "%,d".format(kcal.roundToLong())
 
     fun grams(g: Double): String = if (g < 10) "%.1f".format(g) else "%,d".format(g.roundToLong())
+
+    /** Whole milligrams: cholesterol. */
+    fun mg(mg: Double): String = "%,d".format(mg.roundToLong())
+
+    /** "4.2 g", or "–" when unknown: never a guess. */
+    fun fibre(g: Double?): String = g?.let { "${if (it < 0.05) "0" else grams(it)} g" } ?: UNKNOWN
+
+    /** "120 mg", or "–" when unknown. */
+    fun cholesterol(mg: Double?): String = mg?.let { "${mg(it)} mg" } ?: UNKNOWN
+
+    const val UNKNOWN = "–"
+
+    /** "1 item", "3 items". */
+    fun plural(n: Int, word: String) = "$n $word" + if (n == 1) "" else "s"
 }

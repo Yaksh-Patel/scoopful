@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.yaksh.thali.AppGraph
+import com.yaksh.thali.goal.Goal
 import com.yaksh.thali.Settings
 import com.yaksh.thali.ThemeChoice
 import com.yaksh.thali.food.LabelForm
@@ -39,8 +40,12 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val parser: StateFlow<ParserAvailability?> = graph.nanoAvailability
     val profile: StateFlow<Profile> = settings.profile
 
+    /** Today's goals ([Goal]); 0 = none. */
+    val goals: StateFlow<Map<Goal, Int>> = settings.goals.map { m -> m.mapValues { it.value.on(Days.logDay(LocalDateTime.now())) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Goal.entries.associateWith { 0 })
+
     /** Today's protein goal in grams; 0 = none. */
-    val proteinGoal: StateFlow<Int> = settings.proteinHistory.map { it.on(Days.logDay(LocalDateTime.now())) }
+    val proteinGoal: StateFlow<Int> = goals.map { it.getValue(Goal.PROTEIN) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /** The last weigh-in, for the calculator's weight and the protein suggestion. */
@@ -62,8 +67,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { settings.finishOnboarding(skipped) }
     }
 
-    fun setProteinGoal(grams: Int) {
-        viewModelScope.launch { settings.setProteinGoal(if (grams == 0) 0 else grams.coerceIn(Settings.PROTEIN_RANGE)) }
+    fun setGoal(goal: Goal, amount: Int) {
+        viewModelScope.launch { settings.setGoal(goal, if (amount == 0) 0 else amount.coerceIn(goal.range)) }
     }
 
     /** One card per provider (its key), in the order Settings lists them. */

@@ -109,6 +109,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yaksh.thali.Settings
 import com.yaksh.thali.food.Candidate
 import com.yaksh.thali.food.LabelForm
+import com.yaksh.thali.goal.Goal
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.log.Days
 import com.yaksh.thali.log.LogEntry
@@ -293,11 +294,11 @@ private fun DayPage(
 ) {
     val entries by remember(day) { vm.entriesOn(day) }.collectAsStateWithLifecycle(null)
     val target by remember(day) { vm.targetOn(day) }.collectAsStateWithLifecycle(targetFallback)
-    val protein by remember(day) { vm.proteinOn(day) }.collectAsStateWithLifecycle(0)
+    val goals by remember(day) { vm.goalsOn(day) }.collectAsStateWithLifecycle(emptyMap())
     DayLog(
         entries = entries,
         targetKcal = target,
-        proteinGoal = protein,
+        goals = goals,
         onTargetTap = onTargetTap,
         onEntryTap = vm::openEntry,
         onEntryDelete = vm::delete,
@@ -326,20 +327,21 @@ fun DayLog(
     /** False: typing searches the food list, so the empty day says that instead. */
     parserReady: Boolean = true,
     onSuggestion: (String) -> Unit = {},
-    /** Grams; 0 = no goal. */
-    proteinGoal: Int = 0,
+    /** The day's own goals; 0 or absent = none. */
+    goals: Map<Goal, Int> = emptyMap(),
     /** The entry whose sheet is open: its row has grown into the sheet, so it isn't drawn. */
     openEntryId: Long? = null,
     /** A past day: each meal's header offers "Copy to today". */
     onCopyMeal: ((List<LogEntry>) -> Unit)? = null,
 ) {
     val total = remember(entries) { Days.total(entries.orEmpty()) }
+    val unknowns = remember(entries) { Days.unknowns(entries.orEmpty()) }
     val meals = remember(entries) { Days.byMeal(entries.orEmpty()) }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = contentPadding.calculateBottomPadding() + 20.dp),
     ) {
-        item(key = "hero") { DayHero(total, targetKcal, onTargetTap, Modifier.padding(top = 14.dp).animateItem(), proteinGoal) }
+        item(key = "hero") { DayHero(total, targetKcal, onTargetTap, Modifier.padding(top = 14.dp).animateItem(), goals, unknowns) }
         if (entries?.isEmpty() == true) {
             item(key = "empty") { EmptyPlate(parserReady, onSuggestion, Modifier.padding(top = 24.dp).animateItem()) }
         }
@@ -694,7 +696,7 @@ private fun EntrySheet(sheet: Sheet.OfEntry?, actions: ItemActions) {
     val shown = last[0] ?: return
     InOverlay((sheet != null) to shown) { (open, s) ->
         MorphSheet(open = open, key = entryKey(s.entry.id), onClose = actions::close) {
-            ItemSheetBody(s.item, s.entry.foodName, s.entry.meal, s.searching, deleteLabel = "Delete", actions = actions)
+            ItemSheetBody(s.item, s.entry.foodName, s.entry.meal, s.searching, deleteLabel = "Delete", actions = actions, saved = s.entry.nutrients)
         }
     }
 }

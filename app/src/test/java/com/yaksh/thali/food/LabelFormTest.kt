@@ -36,6 +36,24 @@ class LabelFormTest {
     }
 
     @Test
+    fun `fibre and cholesterol are optional, converted like the rest, and blank is unknown`() {
+        // A 50 g bar: 4 g fibre, 2 mg cholesterol → 8 g and 4 mg per 100 g.
+        val form = LabelForm(name = "Bar", perServing = true, servingGrams = "50", kcal = "180", protein = "10",
+            carbs = "27", fat = "4.4", fibre = "4", cholesterol = "2")
+        val f = form.toMyFood()!!
+        assertEquals(8.0, f.per100g.fibreG!!, 1e-9)
+        assertEquals(4.0, f.per100g.cholesterolMg!!, 1e-9)
+        assertEquals("8", LabelForm.of(f).fibre)   // back in the form per 100 g
+        val blank = biscuit.toMyFood()!!.per100g
+        assertNull(blank.fibreG)
+        assertNull(blank.cholesterolMg)
+        assertEquals(listOf("a number for fibre"), biscuit.copy(fibre = "x").missing())
+        // Grams typed where mg belong: more than egg yolk.
+        assertTrue(biscuit.copy(cholesterol = "1500").hints().any { "mg" in it })
+        assertTrue(biscuit.copy(cholesterol = "40").hints().none { "mg" in it })
+    }
+
+    @Test
     fun `a serving given with per 100 g numbers is kept, not used to convert`() {
         val f = biscuit.copy(servingGrams = "8", servingUnit = "piece").toMyFood()!!
         assertEquals(445.0, f.per100g.kcal, 1e-9)

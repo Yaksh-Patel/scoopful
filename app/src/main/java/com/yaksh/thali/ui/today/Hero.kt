@@ -37,7 +37,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yaksh.thali.food.Nutrients
+import com.yaksh.thali.goal.Goal
 import com.yaksh.thali.log.Amounts
+import com.yaksh.thali.log.Amounts.plural
+import com.yaksh.thali.log.Unknowns
 import com.yaksh.thali.ui.CountUp
 import com.yaksh.thali.ui.Pill
 import com.yaksh.thali.ui.ThaliCard
@@ -53,7 +56,16 @@ import kotlin.math.sin
  * red past the target: a full ring and "over" in plain text (UI-PLAN).
  */
 @Composable
-fun DayHero(total: Nutrients, targetKcal: Int, onTargetTap: (() -> Unit)?, modifier: Modifier = Modifier, proteinGoal: Int = 0) {
+fun DayHero(
+    total: Nutrients,
+    targetKcal: Int,
+    onTargetTap: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    /** The day's own goals; 0 or absent = none. */
+    goals: Map<Goal, Int> = emptyMap(),
+    unknowns: Unknowns = Unknowns.NONE,
+) {
+    val proteinGoal = goals[Goal.PROTEIN] ?: 0
     ThaliCard(modifier) {
         Column(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 20.dp, start = 20.dp, end = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val description = "${Amounts.kcal(total.kcal)} of ${Amounts.kcal(targetKcal.toDouble())} kcal"
@@ -83,7 +95,60 @@ fun DayHero(total: Nutrients, targetKcal: Int, onTargetTap: (() -> Unit)?, modif
                 Spacer(Modifier.height(18.dp))
                 ProteinGoal(total.proteinG, proteinGoal)
             }
+            Spacer(Modifier.height(18.dp))
+            MoreRow(total, goals, unknowns)
         }
+    }
+}
+
+/**
+ * Fibre and cholesterol, under the macros. Plain figures; with a goal, a track in quiet ink and
+ * how far there is to go (cholesterol: how much is left under the limit). Items without a figure
+ * are left out of the sum and counted underneath, so a partial number never passes as whole.
+ */
+@Composable
+private fun MoreRow(total: Nutrients, goals: Map<Goal, Int>, unknowns: Unknowns) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        listOf(
+            Triple(Goal.FIBRE, total.fibreG, unknowns.fibre),
+            Triple(Goal.CHOLESTEROL, total.cholesterolMg, unknowns.cholesterol),
+        ).forEach { (goal, amount, missing) ->
+            // An empty day has nothing unknown: it's 0, like the macros.
+            val value = amount ?: 0.0.takeIf { unknowns.items == 0 }
+            val shown = when {
+                value == null -> Amounts.UNKNOWN
+                goal == Goal.FIBRE -> Amounts.fibre(value)
+                else -> Amounts.cholesterol(value)
+            }
+            val target = goals[goal] ?: 0
+            val status = if (target > 0 && value != null) goalStatus(goal, value, target) else null
+            val note = if (value != null && missing > 0) "${plural(missing, "item")} unknown" else null
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {
+                contentDescription = listOfNotNull("${goal.label} $shown", status, note).joinToString(", ")
+            }) {
+                Text(goal.label, style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+                Text(shown, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 2.dp))
+                if (status != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Track((value!! / target).toFloat(), Thali.textSecondary)
+                    Text(status, style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary, modifier = Modifier.padding(top = 4.dp))
+                }
+                note?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary, modifier = Modifier.padding(top = 2.dp)) }
+            }
+        }
+    }
+}
+
+/** "12 g to go" / "Goal met"; for a limit, "120 mg to spare" / "40 mg over": the same quiet ink either way. */
+private fun goalStatus(goal: Goal, value: Double, target: Int): String {
+    val left = target - value
+    val fmt = { x: Double -> if (goal.unit == "mg") Amounts.mg(x) else Amounts.grams(x) }
+    return when {
+        goal.limit && left >= 0.5 -> "${fmt(left)} ${goal.unit} to spare"
+        goal.limit && left <= -0.5 -> "${fmt(-left)} ${goal.unit} over"
+        goal.limit -> "Right at the limit"
+        left >= 0.5 -> "${fmt(left)} ${goal.unit} to go"
+        else -> "Goal met"
     }
 }
 

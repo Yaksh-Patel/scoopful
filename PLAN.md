@@ -140,7 +140,7 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
 - **Done when:** AVD: every way in reachable in ≤ 2 taps from any tab; tab switch with no dropped
   frames in `gfxinfo`; both themes.
 
-### Chunk 28 — Fibre and cholesterol · `sonnet`, data check on `opus`
+### Chunk 28 — Fibre and cholesterol · `sonnet`, data check on `opus` · ✅ DONE 2026-10-26
 - **Fibre and cholesterol only, for now** (Yaksh, 2026-10-25). Coverage checked 2026-10-25: INDB has both
   for all 1,014 rows (cholesterol 0 on 367, the plant dishes); USDA SR Legacy fibre 7,231 / cholesterol
   7,394 of 7,793 foods. Fibre is already in the food DB, not shown; cholesterol needs adding.

@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import com.yaksh.thali.food.Candidate
 import com.yaksh.thali.food.LabelForm
 import com.yaksh.thali.food.MyFood
+import com.yaksh.thali.food.Nutrients
 import com.yaksh.thali.food.Portions
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.log.DraftItem
@@ -152,6 +153,8 @@ fun ColumnScope.ItemSheetBody(
     searching: Boolean,
     deleteLabel: String,
     actions: ItemActions,
+    /** A saved entry's own numbers: its fibre and cholesterol are shown as logged ("–" from before chunk 28). */
+    saved: Nutrients? = null,
 ) {
     when {
         searching -> SearchOrCreate(
@@ -171,13 +174,13 @@ fun ColumnScope.ItemSheetBody(
             )
         }
         item == null -> CircularProgressIndicator(Modifier.padding(24.dp).align(Alignment.CenterHorizontally), color = Thali.accent)
-        else -> Editor(item, meal, deleteLabel, actions)
+        else -> Editor(item, meal, deleteLabel, actions, saved)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Editor(item: DraftItem, meal: Meal?, deleteLabel: String, actions: ItemActions) {
+private fun Editor(item: DraftItem, meal: Meal?, deleteLabel: String, actions: ItemActions, saved: Nutrients?) {
     val food = item.food ?: return
     val est = item.estimate
     var sizing by remember { mutableStateOf(false) }
@@ -200,6 +203,14 @@ private fun Editor(item: DraftItem, meal: Meal?, deleteLabel: String, actions: I
         color = if (est == null) Thali.accentText else Thali.textSecondary,
         modifier = Modifier.padding(top = 4.dp),
     )
+    if (est != null) {
+        val n = saved ?: est.nutrients
+        Text(
+            "fibre ${Amounts.fibre(n.fibreG)} · cholesterol ${Amounts.cholesterol(n.cholesterolMg)}",
+            style = MaterialTheme.typography.labelMedium,
+            color = Thali.textSecondary,
+        )
+    }
     if (!item.parsed.name.equals(food.name, ignoreCase = true)) {
         Text("You said “${item.parsed.name}”", style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
     }

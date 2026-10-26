@@ -23,44 +23,42 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import com.yaksh.thali.Settings
 import com.yaksh.thali.food.LabelForm
+import com.yaksh.thali.goal.Goal
 import com.yaksh.thali.goal.TargetCalculator
 import com.yaksh.thali.log.Weights
 import com.yaksh.thali.ui.Choice
 import com.yaksh.thali.ui.theme.Thali
 
 /**
- * The protein goal in grams a day. [onDone]: null = cancelled, 0 = turned off. With a weight
- * known, one tap fills in [TargetCalculator.PROTEIN_G_PER_KG] g per kg.
+ * One [Goal] a day. [onDone]: null = cancelled, 0 = turned off. [suggestions] fill the field in one
+ * tap: (amount, where it comes from), e.g. protein at 1.2 g per kg of the last weigh-in.
  */
 @Composable
-fun ProteinDialog(current: Int, weightKg: Double?, onDone: (Int?) -> Unit) {
+fun GoalDialog(goal: Goal, current: Int, suggestions: List<Pair<Int, String>>, onDone: (Int?) -> Unit) {
     var text by remember { mutableStateOf(if (current > 0) current.toString() else "") }
-    val value = text.toIntOrNull()?.takeIf { it in Settings.PROTEIN_RANGE }
+    val value = text.toIntOrNull()?.takeIf { it in goal.range }
     AlertDialog(
         onDismissRequest = { onDone(null) },
         containerColor = Thali.surfaceRaised,
-        title = { Text("Protein goal") },
+        title = { Text(if (goal.limit) "${goal.label} limit" else "${goal.label} goal") },
         text = {
             Column {
                 OutlinedTextField(
                     value = text,
-                    onValueChange = { text = it.filter(Char::isDigit).take(3) },
-                    suffix = { Text("g a day") },
+                    onValueChange = { text = it.filter(Char::isDigit).take(goal.range.last.toString().length) },
+                    prefix = if (goal.limit) ({ Text("under ") }) else null,
+                    suffix = { Text("${goal.unit} a day") },
                     singleLine = true,
                     isError = text.isNotEmpty() && value == null,
                     supportingText = {
-                        Text("${Settings.PROTEIN_RANGE.first}–${Settings.PROTEIN_RANGE.last} g", color = Thali.textSecondary)
+                        Text("${goal.range.first}–${goal.range.last} ${goal.unit}", color = Thali.textSecondary)
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
-                weightKg?.let { kg ->
-                    val g = TargetCalculator.protein(kg)
+                suggestions.forEach { (amount, why) ->
                     Row(Modifier.padding(top = 4.dp)) {
-                        Choice(text == g.toString(), "$g g", "${plain(TargetCalculator.PROTEIN_G_PER_KG)} g per kg at ${Weights.kg(kg)} kg") {
-                            text = g.toString()
-                        }
+                        Choice(text == amount.toString(), "$amount ${goal.unit}", why) { text = amount.toString() }
                     }
                 }
             }
@@ -73,6 +71,15 @@ fun ProteinDialog(current: Int, weightKg: Double?, onDone: (Int?) -> Unit) {
             }
         },
     )
+}
+
+/** What [GoalDialog] offers for [goal]: protein from the last weigh-in, fibre from the kcal target. */
+fun goalSuggestions(goal: Goal, weightKg: Double?, targetKcal: Int): List<Pair<Int, String>> = when (goal) {
+    Goal.PROTEIN -> listOfNotNull(weightKg?.let { kg ->
+        TargetCalculator.protein(kg) to "${plain(TargetCalculator.PROTEIN_G_PER_KG)} g per kg at ${Weights.kg(kg)} kg"
+    })
+    Goal.FIBRE -> listOf(Goal.fibre(targetKcal) to "${plain(Goal.FIBRE_G_PER_1000_KCAL)} g per 1,000 kcal of your target")
+    Goal.CHOLESTEROL -> listOf(Goal.CHOLESTEROL_LIMIT_MG to "the long-used daily limit")
 }
 
 /**

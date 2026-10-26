@@ -1,6 +1,7 @@
 package com.yaksh.thali.online
 
 import com.yaksh.thali.food.MyFood
+import com.yaksh.thali.food.Nutrients
 import com.yaksh.thali.net.Http
 import com.yaksh.thali.net.HttpResponse
 import com.yaksh.thali.net.UrlConnectionHttp
@@ -128,6 +129,8 @@ class OpenFoodFacts(
         private const val KJ_PER_KCAL = 4.184
         /** Fat is 9 kcal/g, so nothing has more per 100 g: above it, the field holds something else. */
         private const val MAX_KCAL = 900.0
+        /** 3,000 mg: well above egg yolk (~1,100), so a figure past it is a unit mix-up. */
+        private const val MAX_CHOLESTEROL_G = 3.0
         /** A serving bigger than this is a whole pack or a typo, not "one". */
         private const val MAX_SERVING_G = 1000.0
         const val OFFLINE = "You're offline. Search the food list, or add the food from its label."
@@ -209,6 +212,9 @@ class OpenFoodFacts(
                 carbG = c,
                 fatG = f,
                 addedSugarG = num("added-sugars_100g", 100.0),
+                fibreG = num("fiber_100g", 100.0),
+                // OFF keeps every _100g figure in grams; labels and the app say mg.
+                cholesterolMg = num("cholesterol_100g", MAX_CHOLESTEROL_G)?.times(Nutrients.MG_PER_G),
             )
         }
 

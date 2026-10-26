@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import com.yaksh.thali.food.Portions
 import com.yaksh.thali.goal.Activity
+import com.yaksh.thali.goal.Goal
 import com.yaksh.thali.goal.Pace
 import com.yaksh.thali.goal.Profile
 import com.yaksh.thali.goal.Sex
@@ -39,9 +40,9 @@ class Settings(context: Context) {
     private val _targetHistory = MutableStateFlow(TargetHistory.decode(null, DEFAULT_TARGET_KCAL, SINCE_ALWAYS))
     val targetHistory: StateFlow<TargetHistory> = _targetHistory.asStateFlow()
 
-    /** Grams of protein a day; 0 = no goal. Kept per day like the target, so past days keep theirs. */
-    private val _proteinHistory = MutableStateFlow(TargetHistory.decode(null, 0, SINCE_ALWAYS))
-    val proteinHistory: StateFlow<TargetHistory> = _proteinHistory.asStateFlow()
+    /** Protein, fibre and cholesterol goals ([Goal]); 0 = none. Kept per day like the target, so past days keep theirs. */
+    private val _goals = MutableStateFlow(Goal.entries.associateWith { TargetHistory.decode(null, 0, SINCE_ALWAYS) })
+    val goals: StateFlow<Map<Goal, TargetHistory>> = _goals.asStateFlow()
 
     /** The target calculator's inputs, as last used (Settings → Goals). */
     private val _profile = MutableStateFlow(Profile())
@@ -86,7 +87,7 @@ class Settings(context: Context) {
         _targetHistory.value = TargetHistory.decode(stored, _targetKcal.value, SINCE_ALWAYS)
         // The first run with history: the target so far has held since always.
         if (stored == null) prefs.edit().putString(TARGET_HISTORY, _targetHistory.value.encode()).apply()
-        _proteinHistory.value = TargetHistory.decode(prefs.getString(PROTEIN_HISTORY, null), 0, SINCE_ALWAYS)
+        _goals.value = Goal.entries.associateWith { TargetHistory.decode(prefs.getString(it.prefsKey, null), 0, SINCE_ALWAYS) }
         _profile.value = Profile(
             sex = prefs.getString(SEX, null)?.let { n -> Sex.entries.firstOrNull { it.name == n } } ?: Sex.AVERAGE,
             ageYears = prefs.getInt(AGE, 0).takeIf { it > 0 },
@@ -142,10 +143,10 @@ class Settings(context: Context) {
     }
 
     /** 0 turns the goal off from today; past days keep theirs. */
-    suspend fun setProteinGoal(grams: Int) {
-        val history = _proteinHistory.value.with(Days.logDay(LocalDateTime.now()), grams)
-        _proteinHistory.value = history
-        withContext(Dispatchers.IO) { prefs.edit().putString(PROTEIN_HISTORY, history.encode()).apply() }
+    suspend fun setGoal(goal: Goal, amount: Int) {
+        val history = _goals.value.getValue(goal).with(Days.logDay(LocalDateTime.now()), amount)
+        _goals.update { it + (goal to history) }
+        withContext(Dispatchers.IO) { prefs.edit().putString(goal.prefsKey, history.encode()).apply() }
     }
 
     suspend fun setProfile(p: Profile) {
@@ -224,8 +225,6 @@ class Settings(context: Context) {
         val TARGET_RANGE = 800..5000
         private const val TARGET_KCAL = "target_kcal"
         private const val TARGET_HISTORY = "target_history"
-        val PROTEIN_RANGE = 20..400
-        private const val PROTEIN_HISTORY = "protein_history"
         private const val SEX = "body_sex"
         private const val AGE = "body_age"
         private const val HEIGHT_CM = "body_height_cm"

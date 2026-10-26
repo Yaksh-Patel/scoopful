@@ -160,12 +160,19 @@ class OpenFoodFactsTest {
         assertEquals("piece", food.servingUnit)
         assertEquals(50.0, food.servingGrams!!, 0.0)
         assertEquals("8904335602385", MyFood.barcodeOf(food.source))
+        // OFF keeps cholesterol in grams (0.0042): the form gets mg, as labels print it.
+        assertEquals(8.0, bar.fibreG!!, 0.0)
+        assertEquals(4.2, bar.cholesterolMg!!, 1e-9)
+        assertEquals(4.2, food.per100g.cholesterolMg!!, 1e-9)
     }
 
     @Test fun productWithoutUsableServing() {
         // serving_size "70" with no unit word and no serving_quantity: no serving guessed.
         val maggi = (OpenFoodFacts.readProduct("8901058851304", recordedProduct("maggi")) as BarcodeLookup.Found).food
         assertNull(maggi.servingUnit)
+        assertEquals(3.6, maggi.fibreG!!, 0.0)
+        assertNull(maggi.cholesterolMg)               // not on the page: unknown, never 0
+        assertEquals("", maggi.toForm().cholesterol)
         assertNull(maggi.servingGrams)
         assertEquals("Maggi Noodles Masala 140Grm Pc", maggi.displayName)  // brand already in the name
         assertEquals("", maggi.toForm().servingGrams)

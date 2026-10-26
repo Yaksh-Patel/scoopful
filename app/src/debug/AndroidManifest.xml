@@ -10,6 +10,12 @@
             android:label="Scoopful Eval"
             android:theme="@style/Theme.Thali" />
 
+        <!-- Chunk 29: runs label photos through the app's text recognition; see LabelOcrActivity. -->
+        <activity
+            android:name=".eval.LabelOcrActivity"
+            android:exported="true"
+            android:label="Scoopful Label OCR" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.evalfiles"

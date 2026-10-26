@@ -1,13 +1,14 @@
 # Status — Plan 2
 
-**Current chunk:** 29 — Indian packets (needs Yaksh's 3–5 label photos), then 30 — photo logging (needs real thali photos). Chunks 18–28 and 31–35 done.
+**Current chunk:** 30 — Photo logging (PLAN.md): build on web photos, score on Yaksh's own meals later. Chunks 18–29 and 31–35 done; then the backlog (PLAN.md).
 **Decided 2026-10-25:** name **Scoopful** (26); nutrients **fibre + cholesterol** only (28).
-**Waiting on Yaksh:** 3–5 photos of Indian packet labels (29); a few real thali photos (30, the eval set).
+**Waiting on Yaksh (not blocking):** a few of his own packet labels to add to `evals/labels/` (29 was built on 19 Open Food
+Facts photos); 5–10 of his own meals with what was in them, to score chunk 30.
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` (Gemini free tier: 20 calls/day/model).
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
 (~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.
-**Waiting on Yaksh:** phone test of `scoopful-chunk35-debug.apk` (the only APK kept: chunks 27–35; same package, so
+**Waiting on Yaksh:** phone test of `scoopful-chunk29-35-debug.apk` (the only APK kept: chunks 27–35 and 29; same package, so
 it installs over his data; log DB v3 → v6 then runs on his real log: **make a backup first in You → Backup & export
 once installed, before anything else**); `evals/data-review.md` (not blocking); a look at `tools/cholesterol_gaps.csv`
 (105 dishes left unknown; my calls, see chunk 28).
@@ -20,7 +21,7 @@ differ from the AVD); Health Connect with Fit; cold start time of the **release*
 (INDB licence), then `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
 **Phone-only, still unseen:** Nano parsing, real latency, IME on a real keyboard, a real barcode scan, inline speech
 recognising words (the AVD can't), the row→sheet morph at full speed.
-**Last updated:** 2026-10-26 (chunk 35)
+**Last updated:** 2026-10-26 (chunk 29)
 
 ---
 
@@ -75,6 +76,30 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 
 ## Log
+
+### 2026-10-26 — chunk 29 DONE: Indian packets, label photos
+- **Test set without waiting on photos:** 19 nutrition-table photos of Indian packets from Open Food Facts (CC BY-SA,
+  `evals/labels/ATTRIBUTION.md`), from clean tables to glare, crumpled packs, 300 px thumbnails, US-style panels, run-on
+  prose and two Balaji layouts that print every figure half a row above its name. Answer key read by eye
+  (`evals/labels/key.tsv`), not from OFF's typed numbers.
+- **Reading:** ML Kit text recognition, bundled Latin model (`label/LabelReader.kt`, offline, nothing sent). The real
+  phone readings are recorded for JVM tests: `tools/label_ocr.sh` pushes the photos into the debug `LabelOcrActivity`
+  and pulls `app/src/test/resources/labels/*.json` (pushes into Android/data aren't visible to the app on 11+).
+- **Parsing** (`label/LabelParser.kt`, pure): table mode (name column, figure columns, per-100 column from its header,
+  kcal and mg figures as anchors so a shifted or gappy table can't silently mis-pair) and inline mode ("Protein-4.7g",
+  "4.2g of Protein", "includes Og Added Sugars"). Checks turn figures into **doubts**, never guesses: range, leading zero
+  ("079"), a 9 where a g should be, letters glued on ("8Ag"), added sugar > carbs, P+C+F > 100, Atwater ±25%, and an
+  unclean table makes all its figures doubts (a dropped digit, "45kcal" for 445, looks fine alone).
+  `LabelParserTest` (+ `build/reports/labels.md`): **58 of 114 figures filled, 56 left for the user, 0 wrong**. The gate
+  is 0 wrong. Clean tables, US panels and prose fill fully; glare/crumpled/thumbnail photos mostly fall to doubts.
+- **App:** the add-a-food form has "Fill from a photo of the label" (camera via TakePicture into the cache, or the photo
+  picker; no permissions). Trusted figures fill in; doubts leave the field empty with "Photo: "4.T", check it" (or
+  "Couldn't read this row"). An unknown barcode now offers **Photograph the label** (camera opens at once) or Type it in;
+  saved with `barcode:<code>`, so a rescan finds it.
+- AVD: unknown code 8909999991233 → Photograph → (camera app opened; the AVD camera can't see a packet) → Choose one →
+  Parle-G label → 6 figures filled, 20 g serving, per 100 g → saved → rescanned → straight to "Parle-G biscuits, 90 kcal".
+  Bourbon label: protein shown as a doubt, Save waits for it. Barcode sources researched: none usable (PLAN.md).
+- JVM 236 (+3 label tests; LabelTraceTest writes a tuning trace).
 
 ### 2026-10-26 — chunk 35 DONE: home recipes
 - `food/Recipe.kt`: ingredients (food code, amount, unit), servings, optional cooked weight. `make()` = `Nutrition.whole`,

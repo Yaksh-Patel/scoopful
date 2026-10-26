@@ -1,0 +1,387 @@
+[
+ {
+  "text": "Serving Size: Aprox. 15g lapprox, 3 Biscuits)",
+  "left": 142,
+  "top": 57,
+  "right": 537,
+  "bottom": 93
+ },
+ {
+  "text": "No. of Servings per pack- About 17",
+  "left": 193,
+  "top": 94,
+  "right": 494,
+  "bottom": 127
+ },
+ {
+  "text": "Approx. Values per 100g",
+  "left": 239,
+  "top": 129,
+  "right": 440,
+  "bottom": 164
+ },
+ {
+  "text": "Energy",
+  "left": 115,
+  "top": 178,
+  "right": 176,
+  "bottom": 206
+ },
+ {
+  "text": "Protein",
+  "left": 115,
+  "top": 209,
+  "right": 179,
+  "bottom": 235
+ },
+ {
+  "text": "Carbohydrate",
+  "left": 114,
+  "top": 245,
+  "right": 242,
+  "bottom": 275
+ },
+ {
+  "text": "of which total Sugars",
+  "left": 125,
+  "top": 277,
+  "right": 324,
+  "bottom": 308
+ },
+ {
+  "text": "Added Sugars",
+  "left": 123,
+  "top": 312,
+  "right": 258,
+  "bottom": 342
+ },
+ {
+  "text": "Total Fat",
+  "left": 115,
+  "top": 346,
+  "right": 192,
+  "bottom": 374
+ },
+ {
+  "text": "Saturated fatty acids",
+  "left": 128,
+  "top": 382,
+  "right": 326,
+  "bottom": 411
+ },
+ {
+  "text": "Mono unsaturated fatty acids",
+  "left": 128,
+  "top": 416,
+  "right": 404,
+  "bottom": 447
+ },
+ {
+  "text": "Poly unsaturated fatty acids",
+  "left": 133,
+  "top": 445,
+  "right": 393,
+  "bottom": 480
+ },
+ {
+  "text": "Trans fatty acids",
+  "left": 135,
+  "top": 482,
+  "right": 281,
+  "bottom": 513
+ },
+ {
+  "text": "Cholesterol",
+  "left": 130,
+  "top": 518,
+  "right": 227,
+  "bottom": 544
+ },
+ {
+  "text": "Sodium",
+  "left": 135,
+  "top": 552,
+  "right": 198,
+  "bottom": 576
+ },
+ {
+  "text": "Calcium",
+  "left": 139,
+  "top": 585,
+  "right": 206,
+  "bottom": 609
+ },
+ {
+  "text": "lodine",
+  "left": 141,
+  "top": 618,
+  "right": 190,
+  "bottom": 642
+ },
+ {
+  "text": "Iron",
+  "left": 138,
+  "top": 655,
+  "right": 170,
+  "bottom": 675
+ },
+ {
+  "text": "Vitamin B1*",
+  "left": 135,
+  "top": 685,
+  "right": 234,
+  "bottom": 711
+ },
+ {
+  "text": "Vitamin B2*",
+  "left": 129,
+  "top": 717,
+  "right": 228,
+  "bottom": 746
+ },
+ {
+  "text": "Nutrition Information",
+  "left": 264,
+  "top": 18,
+  "right": 541,
+  "bottom": 47
+ },
+ {
+  "text": "Vitamin B3*",
+  "left": 124,
+  "top": 751,
+  "right": 226,
+  "bottom": 782
+ },
+ {
+  "text": "Vitamin B6*",
+  "left": 120,
+  "top": 786,
+  "right": 224,
+  "bottom": 817
+ },
+ {
+  "text": "Vitamin B12",
+  "left": 117,
+  "top": 821,
+  "right": 234,
+  "bottom": 852
+ },
+ {
+  "text": "Folic acid",
+  "left": 115,
+  "top": 856,
+  "right": 210,
+  "bottom": 885
+ },
+ {
+  "text": "Pantothenate*",
+  "left": 114,
+  "top": 891,
+  "right": 249,
+  "bottom": 921
+ },
+ {
+  "text": "45kcal",
+  "left": 500,
+  "top": 174,
+  "right": 571,
+  "bottom": 202
+ },
+ {
+  "text": "8Ag",
+  "left": 498,
+  "top": 208,
+  "right": 540,
+  "bottom": 242
+ },
+ {
+  "text": "78.99",
+  "left": 498,
+  "top": 243,
+  "right": 547,
+  "bottom": 277
+ },
+ {
+  "text": "21.99",
+  "left": 498,
+  "top": 278,
+  "right": 548,
+  "bottom": 310
+ },
+ {
+  "text": "20g",
+  "left": 502,
+  "top": 315,
+  "right": 533,
+  "bottom": 344
+ },
+ {
+  "text": "10.7g",
+  "left": 503,
+  "top": 349,
+  "right": 548,
+  "bottom": 375
+ },
+ {
+  "text": "5.29",
+  "left": 501,
+  "top": 379,
+  "right": 541,
+  "bottom": 410
+ },
+ {
+  "text": "4.19",
+  "left": 501,
+  "top": 412,
+  "right": 541,
+  "bottom": 443
+ },
+ {
+  "text": "1.29",
+  "left": 502,
+  "top": 446,
+  "right": 544,
+  "bottom": 478
+ },
+ {
+  "text": "Omg",
+  "left": 501,
+  "top": 517,
+  "right": 545,
+  "bottom": 549
+ },
+ {
+  "text": "319mg",
+  "left": 502,
+  "top": 550,
+  "right": 565,
+  "bottom": 583
+ },
+ {
+  "text": "60mg",
+  "left": 504,
+  "top": 589,
+  "right": 555,
+  "bottom": 618
+ },
+ {
+  "text": "15mcg",
+  "left": 506,
+  "top": 625,
+  "right": 565,
+  "bottom": 653
+ },
+ {
+  "text": "3mg",
+  "left": 500,
+  "top": 658,
+  "right": 545,
+  "bottom": 690
+ },
+ {
+  "text": "0.12m9",
+  "left": 502,
+  "top": 687,
+  "right": 571,
+  "bottom": 726
+ },
+ {
+  "text": "0.14mg",
+  "left": 502,
+  "top": 725,
+  "right": 571,
+  "bottom": 759
+ },
+ {
+  "text": "1.6mg",
+  "left": 503,
+  "top": 761,
+  "right": 561,
+  "bottom": 794
+ },
+ {
+  "text": "0.2mg",
+  "left": 501,
+  "top": 797,
+  "right": 561,
+  "bottom": 830
+ },
+ {
+  "text": "0.1mcg",
+  "left": 502,
+  "top": 832,
+  "right": 571,
+  "bottom": 862
+ },
+ {
+  "text": "10mcg",
+  "left": 502,
+  "top": 864,
+  "right": 564,
+  "bottom": 893
+ },
+ {
+  "text": "1.1mg",
+  "left": 502,
+  "top": 896,
+  "right": 558,
+  "bottom": 927
+ },
+ {
+  "text": "Per",
+  "left": 641,
+  "top": 63,
+  "right": 674,
+  "bottom": 90
+ },
+ {
+  "text": "serve",
+  "left": 631,
+  "top": 101,
+  "right": 685,
+  "bottom": 122
+ },
+ {
+  "text": "(P6) RDA",
+  "left": 620,
+  "top": 121,
+  "right": 695,
+  "bottom": 158
+ },
+ {
+  "text": "3",
+  "left": 646,
+  "top": 176,
+  "right": 657,
+  "bottom": 198
+ },
+ {
+  "text": "6",
+  "left": 644,
+  "top": 314,
+  "right": 654,
+  "bottom": 336
+ },
+ {
+  "text": "2",
+  "left": 645,
+  "top": 350,
+  "right": 653,
+  "bottom": 372
+ },
+ {
+  "text": "0",
+  "left": 649,
+  "top": 485,
+  "right": 659,
+  "bottom": 506
+ },
+ {
+  "text": "2",
+  "left": 649,
+  "top": 554,
+  "right": 659,
+  "bottom": 577
+ }
+]

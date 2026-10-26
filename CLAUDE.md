@@ -114,6 +114,8 @@ If you ever find yourself asking the model for a calorie count, the design has g
 - Health Connect (chunk 34): `health/` meals out as NutritionRecords (`HealthPlan.diff`, client id per entry), weigh-ins in.
 - Home recipes (chunk 35): `food/Recipe.kt` → a My food (log DB v6 `recipe` JSON); `Nutrition.whole` is the shared
   sum for composites and recipes (an unknown part makes the whole's fibre/cholesterol unknown).
+- Label photos (chunk 29): `label/` (ML Kit text recognition → `LabelParser`, pure). A figure it doubts is left empty
+  with a hint, never filled: `LabelParserTest` gates on 0 wrong over `evals/labels/` (re-record readings: `tools/label_ocr.sh`).
 - Speech: `speech/SpeechInput.kt` (SpeechRecognizer, en-IN, partials + RMS waveform in the input bar); RECORD_AUDIO on
   first mic tap; refused, no recogniser, or a service error → the system dialog. The AVD can't recognise (no network
   speech, no offline en-IN pack): it shows the bar and waveform, then falls back.

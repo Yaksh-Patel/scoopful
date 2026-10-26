@@ -1,0 +1,24 @@
+# Chunk 29 answer key: what each photo in evals/labels/ says, read from the photo by eye (2026-10-26).
+# per: the basis of the numbers (100g, 100ml, or serving). serving: grams or ml in one serving, if the label gives it.
+# "-" = not on the label. "<1" = the label says under 1 mg. Units: kcal, g, cholesterol in mg.
+# layout is a note on what makes the photo hard; LabelParserTest scores every field against this.
+code	layout	per	serving	kcal	protein	carbs	added_sugar	fat	fibre	cholesterol_mg
+8901030921667	prose, comma-separated columns	100g	15	133	1.1	31	26	0.4	0.6	0
+8901058000290	table, small image (500 px)	100g	70	384	8.2	59.6	1.3	12.5	-	-
+8901058017687	table, per 100 g and per serve	100g	70	384	8.2	59.6	1.1	12.5	-	-
+8901063023901	table, vitamins below	100g	15	445	8.4	78.9	20	10.7	-	0
+8901063093522	table, energy last	100g	-	512	7	67	-	24	-	2.5
+8901063139329	prose, run-on	100g	10	492	4.7	73.4	35.2	19.9	-	0.1
+8901262010016	US Nutrition Facts, per serving only	serving	14	100	0	0	0	11	0	25
+8901262200196	table, per pack only, small image	serving	200	57	3.0	3.6	0.0	3.0	-	9
+8901595862962	US Nutrition Facts, per serving only	serving	15	20	0	3	0	1	1	0
+8901719129988	table, glare, far	100g	18	469	6.1	75.2	30.7	15.9	-	0
+8901719134845	table, crumpled, angled, far	100g	15	454	6.9	77.3	25	13	-	0
+8901719134852	table, clean	100g	20	448	7	78.4	25	11.8	-	0
+8901764042911	table, per 100 ml, curved can	100ml	200	39	0	9.7	9.5	0	-	-
+8906010500078	table, values half a row above labels, glare	100g	-	589	15.2	40.9	8.0	38.9	7.6	<1
+8906010500337	table, far, crumpled	100g	-	618	8.6	38.6	0.6	46.5	5.5	<1
+8906010500559	table, blurry, small image	100g	-	465	21.8	55.1	-	17.4	-	-
+8906010500900	table, values half a row above labels	100g	-	484	7.5	62.6	1.0	21.5	-	<1
+8906010502232	table, clean	100g	30	608	7.7	42.3	2.0	43.9	6.5	<1
+89080153	prose, number before name ("4.2g of Protein")	100g	-	166	4.2	30.7	12.6	2.9	9.1	-

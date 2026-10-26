@@ -37,6 +37,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.yaksh.thali.food.LabelForm
 import com.yaksh.thali.food.MyFood
+import com.yaksh.thali.label.LabelField
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.ui.Choice
 import com.yaksh.thali.ui.theme.Thali
@@ -56,14 +57,20 @@ fun MyFoodForm(
     /** Editing a saved food: offers Delete, after a confirmation. */
     onDelete: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    /** A scanned packet that wasn't found: open the camera on its label straight away (chunk 29). */
+    startCamera: Boolean = false,
 ) {
     var form by remember { mutableStateOf(initial) }
+    /** What a label photo read but the checks didn't trust, by field: empty fields with a hint under them. */
+    var hints by remember { mutableStateOf<Map<LabelField, String>>(emptyMap()) }
+    var notes by remember { mutableStateOf<List<String>>(emptyList()) }
+    fun edited(f: LabelField) { if (f in hints) hints = hints - f }
     var confirmDelete by remember { mutableStateOf(false) }
     val link = MyFood.sourceLink(initial.source)
     val uris = LocalUriHandler.current
     val focus = remember { FocusRequester() }
     // A new food's name usually came from the search box: start on the first empty field.
-    LaunchedEffect(Unit) { if (initial.kcal.isEmpty()) focus.requestFocus() }
+    LaunchedEffect(Unit) { if (initial.kcal.isEmpty() && !startCamera) focus.requestFocus() }
 
     Column(modifier.verticalScroll(rememberScrollState()).imePadding()) {
         Text(title, style = MaterialTheme.typography.titleLarge)
@@ -94,6 +101,17 @@ fun MyFoodForm(
                 .then(if (initial.name.isBlank()) Modifier.focusRequester(focus) else Modifier),
         )
 
+        LabelPhoto(
+            onRead = { r ->
+                form = r.toForm(form.name, form.source).copy(servingUnit = form.servingUnit)
+                hints = r.doubts
+                notes = r.notes
+            },
+            startCamera = startCamera,
+            modifier = Modifier.padding(top = 14.dp),
+        )
+        notes.forEach { Text(it, style = MaterialTheme.typography.labelMedium, color = Thali.accentText, modifier = Modifier.padding(top = 4.dp)) }
+
         Section("The label's numbers are")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Choice(selected = !form.perServing, label = "Per 100 g", note = null) { form = form.copy(perServing = false) }
@@ -117,21 +135,23 @@ fun MyFoodForm(
 
         Section(if (form.perServing) "In one serving" else "In 100 g")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            NumberField(form.kcal, "Energy", "kcal", Modifier.weight(1f).then(if (initial.name.isBlank()) Modifier else Modifier.focusRequester(focus))) {
-                form = form.copy(kcal = it)
+            NumberField(form.kcal, "Energy", "kcal", Modifier.weight(1f).then(if (initial.name.isBlank()) Modifier else Modifier.focusRequester(focus)), hint = hints[LabelField.KCAL]) {
+                form = form.copy(kcal = it); edited(LabelField.KCAL)
             }
-            NumberField(form.protein, "Protein", "g", Modifier.weight(1f)) { form = form.copy(protein = it) }
+            NumberField(form.protein, "Protein", "g", Modifier.weight(1f), hint = hints[LabelField.PROTEIN]) { form = form.copy(protein = it); edited(LabelField.PROTEIN) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
-            NumberField(form.carbs, "Carbs", "g", Modifier.weight(1f)) { form = form.copy(carbs = it) }
-            NumberField(form.fat, "Fat", "g", Modifier.weight(1f)) { form = form.copy(fat = it) }
+            NumberField(form.carbs, "Carbs", "g", Modifier.weight(1f), hint = hints[LabelField.CARBS]) { form = form.copy(carbs = it); edited(LabelField.CARBS) }
+            NumberField(form.fat, "Fat", "g", Modifier.weight(1f), hint = hints[LabelField.FAT]) { form = form.copy(fat = it); edited(LabelField.FAT) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
-            NumberField(form.sugar, "Added sugar", "g", Modifier.weight(1f)) { form = form.copy(sugar = it) }
-            NumberField(form.fibre, "Fibre", "g", Modifier.weight(1f)) { form = form.copy(fibre = it) }
+            NumberField(form.sugar, "Added sugar", "g", Modifier.weight(1f), hint = hints[LabelField.ADDED_SUGAR]) { form = form.copy(sugar = it); edited(LabelField.ADDED_SUGAR) }
+            NumberField(form.fibre, "Fibre", "g", Modifier.weight(1f), hint = hints[LabelField.FIBRE]) { form = form.copy(fibre = it); edited(LabelField.FIBRE) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
-            NumberField(form.cholesterol, "Cholesterol", "mg", Modifier.weight(1f), last = true) { form = form.copy(cholesterol = it) }
+            NumberField(form.cholesterol, "Cholesterol", "mg", Modifier.weight(1f), last = true, hint = hints[LabelField.CHOLESTEROL]) {
+                form = form.copy(cholesterol = it); edited(LabelField.CHOLESTEROL)
+            }
             Spacer(Modifier.weight(1f))
         }
         Text(
@@ -189,6 +209,8 @@ private fun NumberField(
     suffix: String,
     modifier: Modifier,
     last: Boolean = false,
+    /** From a label photo: what the photo seemed to say here, not trusted ("" = this row didn't read). */
+    hint: String? = null,
     onChange: (String) -> Unit,
 ) = OutlinedTextField(
     value = value,
@@ -197,6 +219,7 @@ private fun NumberField(
     suffix = { Text(suffix) },
     singleLine = true,
     isError = value.isNotBlank() && LabelForm.number(value) == null,
+    supportingText = hint?.let { h -> { Text(if (h.isBlank()) "Couldn't read this row" else "Photo: \u201c$h\u201d, check it", color = Thali.accentText) } },
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = if (last) ImeAction.Done else ImeAction.Next),
     modifier = modifier,
 )

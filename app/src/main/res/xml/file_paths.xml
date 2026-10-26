@@ -2,4 +2,6 @@
 <!-- Only the CSV export folder is ever shared (BackupService.exportIntent). -->
 <paths>
     <cache-path name="exports" path="exports/" />
+    <!-- Chunk 29: a label photo from the camera app, read on the phone, then deleted. -->
+    <cache-path name="labels" path="label-photos/" />
 </paths>

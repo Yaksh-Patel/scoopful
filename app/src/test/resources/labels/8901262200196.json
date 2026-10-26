@@ -1,0 +1,226 @@
+[
+ {
+  "text": "Nutritional Information",
+  "left": 77,
+  "top": 13,
+  "right": 222,
+  "bottom": 31
+ },
+ {
+  "text": "1serving per container",
+  "left": 21,
+  "top": 35,
+  "right": 142,
+  "bottom": 50
+ },
+ {
+  "text": "Serving size",
+  "left": 26,
+  "top": 54,
+  "right": 86,
+  "bottom": 74
+ },
+ {
+  "text": "Amount per pack",
+  "left": 20,
+  "top": 75,
+  "right": 122,
+  "bottom": 93
+ },
+ {
+  "text": "Energy (kcal)",
+  "left": 23,
+  "top": 97,
+  "right": 95,
+  "bottom": 117
+ },
+ {
+  "text": "Total Fat (g)",
+  "left": 17,
+  "top": 116,
+  "right": 91,
+  "bottom": 136
+ },
+ {
+  "text": "Saturated fat (g)",
+  "left": 25,
+  "top": 137,
+  "right": 111,
+  "bottom": 159
+ },
+ {
+  "text": "Trans Fat (g)",
+  "left": 24,
+  "top": 159,
+  "right": 84,
+  "bottom": 180
+ },
+ {
+  "text": "Cholesterol (mg)",
+  "left": 18,
+  "top": 181,
+  "right": 108,
+  "bottom": 201
+ },
+ {
+  "text": "arbohydrate (9)",
+  "left": 30,
+  "top": 202,
+  "right": 119,
+  "bottom": 224
+ },
+ {
+  "text": "Total Sugars (g)",
+  "left": 23,
+  "top": 224,
+  "right": 100,
+  "bottom": 245
+ },
+ {
+  "text": "Added Sugars (g)",
+  "left": 23,
+  "top": 245,
+  "right": 111,
+  "bottom": 267
+ },
+ {
+  "text": "Protein (g)",
+  "left": 19,
+  "top": 268,
+  "right": 82,
+  "bottom": 289
+ },
+ {
+  "text": "Sodium (mg)",
+  "left": 17,
+  "top": 288,
+  "right": 98,
+  "bottom": 311
+ },
+ {
+  "text": "200 ml",
+  "left": 163,
+  "top": 55,
+  "right": 202,
+  "bottom": 70
+ },
+ {
+  "text": "57",
+  "left": 170,
+  "top": 100,
+  "right": 183,
+  "bottom": 113
+ },
+ {
+  "text": "3.0",
+  "left": 169,
+  "top": 122,
+  "right": 186,
+  "bottom": 135
+ },
+ {
+  "text": "1.9",
+  "left": 170,
+  "top": 144,
+  "right": 185,
+  "bottom": 157
+ },
+ {
+  "text": "0.0",
+  "left": 168,
+  "top": 166,
+  "right": 186,
+  "bottom": 179
+ },
+ {
+  "text": "9",
+  "left": 174,
+  "top": 188,
+  "right": 180,
+  "bottom": 200
+ },
+ {
+  "text": "3.6",
+  "left": 169,
+  "top": 208,
+  "right": 184,
+  "bottom": 222
+ },
+ {
+  "text": "3.6",
+  "left": 169,
+  "top": 231,
+  "right": 186,
+  "bottom": 245
+ },
+ {
+  "text": "0.0",
+  "left": 169,
+  "top": 253,
+  "right": 186,
+  "bottom": 267
+ },
+ {
+  "text": "3.0",
+  "left": 170,
+  "top": 275,
+  "right": 186,
+  "bottom": 288
+ },
+ {
+  "text": "500",
+  "left": 167,
+  "top": 297,
+  "right": 187,
+  "bottom": 310
+ },
+ {
+  "text": "% RDA*",
+  "left": 224,
+  "top": 74,
+  "right": 276,
+  "bottom": 92
+ },
+ {
+  "text": "3%",
+  "left": 243,
+  "top": 100,
+  "right": 261,
+  "bottom": 114
+ },
+ {
+  "text": "49%",
+  "left": 242,
+  "top": 121,
+  "right": 260,
+  "bottom": 134
+ },
+ {
+  "text": "9%",
+  "left": 243,
+  "top": 144,
+  "right": 262,
+  "bottom": 157
+ },
+ {
+  "text": "09%",
+  "left": 243,
+  "top": 166,
+  "right": 262,
+  "bottom": 179
+ },
+ {
+  "text": "0%",
+  "left": 244,
+  "top": 254,
+  "right": 263,
+  "bottom": 267
+ },
+ {
+  "text": "25%",
+  "left": 241,
+  "top": 298,
+  "right": 267,
+  "bottom": 311
+ }
+]

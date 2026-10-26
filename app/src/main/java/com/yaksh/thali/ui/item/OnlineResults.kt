@@ -84,8 +84,8 @@ internal fun BarcodeResult(
     code: String,
     /** Null while looking up. */
     result: BarcodeLookup?,
-    /** "Add it from the label", with the product's name when Open Food Facts has one. */
-    onAdd: (String?) -> Unit,
+    /** "Add it from the label", with the product's name when Open Food Facts has one; [photo]: start with the camera. */
+    onAdd: (name: String?, photo: Boolean) -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -96,9 +96,10 @@ internal fun BarcodeResult(
             Message(
                 (if (result is BarcodeLookup.NotFound) "Open Food Facts doesn't have this packet yet."
                 else "Open Food Facts has ${name ?: "this packet"}, but without nutrition numbers.") +
-                    " Add it from the label: scanning it again will find it.",
+                    " Photograph its nutrition table and check the numbers: scanning it again will find it.",
             )
-            Button(onClick = { onAdd(name) }, colors = Thali.buttonColors()) { Text("Add it from the label") }
+            Button(onClick = { onAdd(name, true) }, colors = Thali.buttonColors()) { Text("Photograph the label") }
+            TextButton(onClick = { onAdd(name, false) }) { Text("Type it in instead", color = Thali.accentText) }
         }
         is BarcodeLookup.Failed -> {
             Message(result.message)

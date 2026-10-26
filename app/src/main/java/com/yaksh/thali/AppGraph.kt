@@ -7,6 +7,8 @@ import android.util.Log
 import com.yaksh.thali.food.FoodDatabase
 import com.yaksh.thali.food.PrefsChoiceMemory
 import com.yaksh.thali.health.HealthSync
+import com.yaksh.thali.label.LabelReader
+import com.yaksh.thali.label.MlKitLabelReader
 import com.yaksh.thali.log.MealLog
 import com.yaksh.thali.online.OnlineFoods
 import com.yaksh.thali.online.OpenFoodFacts
@@ -91,6 +93,8 @@ class AppGraph private constructor(context: Context) {
     val foods = FoodDatabase(context, mine = log)
     val memory = PrefsChoiceMemory(context)
     val health = HealthSync(context, log)
+    /** Nutrition labels from photos (chunk 29): on-device text recognition, nothing sent anywhere. */
+    val labelReader: LabelReader = MlKitLabelReader(context)
 
     /** Packaged foods by name (Open Food Facts, no key). Picks are saved to My foods, not logged from here. */
     val onlineFoods: OnlineFoods = OpenFoodFacts(

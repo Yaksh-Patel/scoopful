@@ -152,7 +152,7 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
 - **Done when:** JVM: numbers for the new fields checked on real rows (FoodDataTest ranges); AVD:
   a logged meal shows them; old entries show "–".
 
-### Chunk 29 — Indian packets: label scan and more barcode sources · `opus`
+### Chunk 29 — Indian packets: label scan and more barcode sources · `opus` · ✅ DONE 2026-10-26
 - Open Food Facts knows few Indian packets. **Every Indian packet prints a nutrition table**
   (FSSAI rules), so: barcode not found → photograph the label → on-device text recognition (ML Kit,
   free, offline) → the numbers read off the label fill the My foods form → Yaksh checks → saved
@@ -165,6 +165,10 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
   Food Facts (optional, needs an account), so the next person finds it.
 - **Done when:** AVD with sample label photos (Yaksh to provide 3–5 real Indian packets): numbers
   read correctly or flagged; a saved packet found on its next scan.
+- **Barcode sources checked 2026-10-26:** UPCitemdb's free trial (100 lookups/day, no key) returns names only,
+  mostly US/EU retail; GS1 India's DataKart has the Indian names but no public API (a web portal for brand owners
+  and retailers). Neither gives nutrition, so none was added: the label photo is the path. Sending a new packet back
+  to Open Food Facts needs an account and its write API: not built (backlog if wanted).
 
 ### Chunk 30 — Photo logging · `opus`
 - Camera or gallery, from the add hub → a vision model (Gemini, free tier) **names the dishes and
@@ -193,6 +197,24 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
 ### Chunk 35 — Home recipes · `sonnet` · ✅ DONE 2026-10-26
 - Build a My food from ingredients (search the food list, amounts, servings), saved per 100 g and
   per serving, every tracked nutrient; uses the same arithmetic as composites.
+
+---
+
+## Backlog (after chunk 30; Yaksh, 2026-10-26: "look at them after you finish")
+
+Ordered roughly by value. Each is small unless marked.
+
+1. **"ghar ki dal" matched as "dal"** (seen in chunk 35): Groq returned only "dal", so the user's own recipe wasn't
+   offered. Fix in matching, not the prompt: when the typed sentence contains a My food's whole name, that food wins
+   (whole-name match only; "dal" alone must not pull it in). ~1–1.5 h with tests.
+2. **Prompt variant keeping qualifiers** ("ghar ki", "mummy wali") only if 1 isn't enough. Needs the full cloud eval
+   before switching (2+ days of Groq quota). Probably not needed.
+3. **Phone checks** batched for Yaksh (list in STATUS.md): widget, reminders under Pixel battery rules, Health Connect
+   with Fit, release cold start, keyboard/slider/tab-switch items from chunks 25–28.
+4. **Groq holdout eval**: 198 of 277 rows left; only when Yaksh asks (spends the day's quota).
+5. **Reviews for Yaksh:** `tools/cholesterol_gaps.csv` (105 unknown calls), `evals/data-review.md`.
+6. **Open decisions (STATUS "Blocked / open"):** INDB licence email before any public release; IFCT/AGPL;
+   the raw-food table; the private personal repo + push.
 
 ---
 

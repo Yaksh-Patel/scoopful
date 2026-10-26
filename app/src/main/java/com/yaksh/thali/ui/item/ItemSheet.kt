@@ -347,6 +347,8 @@ private fun SearchOrCreate(
 ) {
     var query by remember { mutableStateOf(initial) }
     var form by remember { mutableStateOf<LabelForm?>(null) }
+    /** The form opened from an unknown barcode's "Photograph the label": the camera starts at once. */
+    var formCamera by remember { mutableStateOf(false) }
     /** What was sent to Open Food Facts, while its results are showing. */
     var onlineQuery by remember { mutableStateOf<String?>(null) }
     /** The last answer and its query. Kept across Back, so returning costs no second search. */
@@ -406,6 +408,7 @@ private fun SearchOrCreate(
             onSave = onCreate,
             onCancel = { form = null },
             modifier = Modifier.fillMaxHeight(),
+            startCamera = formCamera,
         )
         b != null -> {
             LaunchedEffect(b, lookupAttempt) {
@@ -420,7 +423,7 @@ private fun SearchOrCreate(
                 code = b,
                 result = lookup,
                 // Saved with the barcode, so the next scan of this packet finds it.
-                onAdd = { name -> barcode = null; form = LabelForm(name = name.orEmpty(), source = MyFood.SOURCE_BARCODE + b) },
+                onAdd = { name, photo -> barcode = null; formCamera = photo; form = LabelForm(name = name.orEmpty(), source = MyFood.SOURCE_BARCODE + b) },
                 onRetry = { lookupAttempt++ },
                 onBack = { barcode = null },
             )

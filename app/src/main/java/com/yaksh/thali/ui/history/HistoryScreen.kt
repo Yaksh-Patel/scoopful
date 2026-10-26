@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.log.Amounts.plural
+import com.yaksh.thali.log.Water
 import com.yaksh.thali.log.WholeDaysAverage
 import com.yaksh.thali.log.Days
 import com.yaksh.thali.log.FoodStat
@@ -232,6 +233,7 @@ private fun Summary(t: Trend) = Card {
         t.freeSugar?.let { "${Amounts.grams(it.perDay)} g" to "free sugar · ${it.knownPercent}% known" },
         t.fibre?.let { "${Amounts.grams(it.perDay)} g" to "fibre · ${wholeDays(it)}" },
         t.cholesterol?.let { "${Amounts.mg(it.perDay)} mg" to "cholesterol · ${wholeDays(it)}" },
+        t.water?.let { Water.litres(it.perDayMl) to "water · ${plural(it.days, "day")}" },
     )
     // Two to a row: four side by side don't fit their labels.
     stats.chunked(2).forEachIndexed { i, pair ->

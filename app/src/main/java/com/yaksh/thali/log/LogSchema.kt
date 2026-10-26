@@ -8,11 +8,12 @@ package com.yaksh.thali.log
  * upgraded. To change the schema: bump [VERSION] and add a step to [upgrade]. Never drop user data.
  */
 object LogSchema {
-    const val VERSION = 4
+    const val VERSION = 6
 
     const val ENTRIES = "entries"
     const val MY_FOODS = "my_foods"
     const val WEIGHTS = "weights"
+    const val WATER = "water"
 
     fun create(exec: (String) -> Unit) {
         V1.forEach(exec)
@@ -23,6 +24,8 @@ object LogSchema {
         if (from < 2) V2.forEach(exec)
         if (from < 3) V3.forEach(exec)
         if (from < 4) V4.forEach(exec)
+        if (from < 5) V5.forEach(exec)
+        if (from < 6) V6.forEach(exec)
     }
 
     // logged_at is local wall-clock time (ISO), as the user lived it; day is fixed at save.
@@ -89,4 +92,17 @@ object LogSchema {
         "ALTER TABLE $MY_FOODS ADD COLUMN fibre_g REAL",
         "ALTER TABLE $MY_FOODS ADD COLUMN cholesterol_mg REAL",
     )
+
+    // Chunk 32: water drunk, one row per log day, in ml (a glass size changed later doesn't rewrite past days).
+    private val V5 = listOf(
+        """
+        CREATE TABLE $WATER (
+            day TEXT PRIMARY KEY,
+            ml REAL NOT NULL
+        )
+        """.trimIndent(),
+    )
+
+    // Chunk 35: a home recipe's ingredients and servings (Recipe JSON), so it can be edited; NULL for label foods.
+    private val V6 = listOf("ALTER TABLE $MY_FOODS ADD COLUMN recipe TEXT")
 }

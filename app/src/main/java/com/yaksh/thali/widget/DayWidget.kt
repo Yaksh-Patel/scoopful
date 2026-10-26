@@ -94,10 +94,15 @@ class DayWidget : GlanceAppWidget() {
             return Day(Days.total(entries).kcal, graph.settings.targetHistory.value.on(today), entries.size)
         }
 
-        /** After a save, a target change, or the 04:00 roll-over. Cheap when no widget is placed. */
+        /**
+         * After a save, a target change, or the 04:00 roll-over. Nothing to do (no job queued) when no
+         * widget is placed or its numbers haven't changed.
+         */
         suspend fun refresh(context: Context) {
             if (GlanceAppWidgetManager(context).getGlanceIds(DayWidget::class.java).isEmpty()) return
-            state.value = load(context)
+            val day = load(context)
+            if (day == state.value) return
+            state.value = day
             DayWidget().updateAll(context)
         }
     }

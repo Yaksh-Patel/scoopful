@@ -119,6 +119,17 @@ class LogSchemaTest {
     }
 
     @Test
+    fun `version 5 keeps one water row per day`() {
+        db().use { c ->
+            LogSchema.create { c.exec(it) }
+            // MealLog.addWater writes with REPLACE, the day's total each time.
+            c.exec("INSERT OR REPLACE INTO water (day, ml) VALUES ('2026-10-26', 250)")
+            c.exec("INSERT OR REPLACE INTO water (day, ml) VALUES ('2026-10-26', 500)")
+            assertEquals(listOf(listOf<Any?>("2026-10-26", 500.0)), c.rows("SELECT day, ml FROM water"))
+        }
+    }
+
+    @Test
     fun `a deleted food's id is never reused`() {
         db().use { c ->
             LogSchema.create { c.exec(it) }

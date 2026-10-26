@@ -40,9 +40,11 @@ class HistoryViewModel(app: Application) : AndroidViewModel(app) {
     val trend: StateFlow<Trend> = span
         .flatMapLatest { s ->
             // The span before is read too: Trend.change compares against it.
-            combine(graph.log.range(s.shift(-1).start, s.end), graph.settings.targetHistory, graph.log.firstDay()) {
-                    entries, history, first ->
-                Trends.of(s, entries, today(), history::on, first)
+            combine(
+                graph.log.range(s.shift(-1).start, s.end), graph.settings.targetHistory, graph.log.firstDay(),
+                graph.log.waterRange(s.start, s.end),
+            ) { entries, history, first, water ->
+                Trends.of(s, entries, today(), history::on, first, water)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), empty(span.value))

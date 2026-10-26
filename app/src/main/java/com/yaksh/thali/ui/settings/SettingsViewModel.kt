@@ -5,10 +5,15 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.yaksh.thali.AppGraph
 import com.yaksh.thali.goal.Goal
+import com.yaksh.thali.log.Meal
+import com.yaksh.thali.remind.Reminder
 import com.yaksh.thali.Settings
 import com.yaksh.thali.ThemeChoice
+import com.yaksh.thali.food.Candidate
+import com.yaksh.thali.food.Food
 import com.yaksh.thali.food.LabelForm
 import com.yaksh.thali.food.MyFood
+import com.yaksh.thali.food.Recipe
 import com.yaksh.thali.goal.Profile
 import com.yaksh.thali.log.Days
 import com.yaksh.thali.log.WeightEntry
@@ -25,6 +30,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -183,6 +189,15 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val myFoods: StateFlow<List<MyFood>?> = graph.log.myFoodList()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    val healthConnect: StateFlow<Boolean> = settings.healthConnect
+
+    /** Meal reminders ([Reminder]); scheduling follows from Settings (AppGraph). */
+    val reminders: StateFlow<Map<Meal, Reminder>> = settings.reminders
+
+    fun setReminder(meal: Meal, r: Reminder) {
+        viewModelScope.launch { settings.setReminder(meal, r) }
+    }
+
     fun setTheme(choice: ThemeChoice) {
         viewModelScope.launch { settings.setTheme(choice) }
     }
@@ -199,6 +214,27 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun saveFood(form: LabelForm, editing: MyFood?) {
         val food = (if (editing == null) form.toMyFood() else form.toMyFood(editing.id, editing.source, editing.created)) ?: return
         viewModelScope.launch { graph.log.saveMyFood(food) }
+    }
+
+    /** The food list's search, for a recipe's ingredients. */
+    suspend fun search(query: String): List<Candidate> = graph.foods.search(query)
+
+    /** Foods by code, for a recipe's ingredients; a deleted one is absent. */
+    suspend fun foods(codes: Collection<String>): Map<String, Food> =
+        codes.distinct().mapNotNull { c -> graph.foods.food(c)?.let { c to it } }.toMap()
+
+    /** A home recipe as one of the user's foods: its numbers as they come out now ([Recipe.make]). */
+    fun saveRecipe(name: String, recipe: Recipe, servingUnit: String, editing: MyFood?) {
+        viewModelScope.launch {
+            val made = recipe.make(foods(recipe.parts.map { it.code }), settings.sizes.value) ?: return@launch
+            graph.log.saveMyFood(
+                MyFood(
+                    id = editing?.id ?: 0, name = name.trim(), per100g = made.per100g, servingUnit = servingUnit,
+                    servingGrams = made.servingGrams, source = MyFood.SOURCE_RECIPE, created = editing?.created ?: LocalDate.now(),
+                    recipe = recipe,
+                ),
+            )
+        }
     }
 
     fun deleteFood(food: MyFood) {

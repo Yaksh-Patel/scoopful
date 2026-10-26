@@ -69,6 +69,22 @@ object Nutrition {
     /** One teaspoon of sugar: USDA:169655's "1 tsp" portion. FoodDataTest checks it against the DB. */
     const val SUGAR_TEASPOON_G = 4.2
 
+    /**
+     * Parts made into one food (a composite plate, a home recipe): grams and numbers added up. One
+     * part without a fibre or cholesterol figure makes the whole one's unknown, since a sum of the
+     * rest would undercount it (unlike a day's total, [Nutrients.plus]).
+     */
+    fun whole(parts: List<Estimate>): Estimate {
+        val sum = parts.fold(Nutrients.ZERO) { acc, e -> acc + e.nutrients }
+        return Estimate(
+            parts.sumOf { it.grams },
+            sum.copy(
+                fibreG = sum.fibreG.takeIf { parts.all { it.nutrients.fibreG != null } },
+                cholesterolMg = sum.cholesterolMg.takeIf { parts.all { it.nutrients.cholesterolMg != null } },
+            ),
+        )
+    }
+
     /** Null when the unit can't be resolved for this food (the UI asks for an amount instead). */
     fun estimate(
         food: Food, quantity: Double, unit: String, sugar: Sugar? = null,

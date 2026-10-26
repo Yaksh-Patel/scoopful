@@ -177,20 +177,20 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
   photo / usuals) that open the app there. Uses the new name and icon.
 - **Done when:** widget placed on the AVD home screen, updates after a save.
 
-### Chunk 32 — Water and reminders · `haiku` → `sonnet`
+### Chunk 32 — Water and reminders · `haiku` → `sonnet` · ✅ DONE 2026-10-26
 - Water: glasses counter on Today (tap to add, long-press to undo), daily total in History.
 - Optional reminders at meal times if nothing is logged yet (POST_NOTIFICATIONS on first use).
 
-### Chunk 33 — Backup and export · `sonnet`
+### Chunk 33 — Backup and export · `sonnet` · ✅ DONE 2026-10-26
 - Export the log as CSV (share sheet), every tracked nutrient a column. Full backup / restore to a
   file the user picks (log DB + My foods + settings; keys excluded).
 - **Done when:** round trip on the AVD: backup, wipe, restore, same numbers.
 
-### Chunk 34 — Health Connect · `sonnet`
+### Chunk 34 — Health Connect · `sonnet` · ✅ DONE 2026-10-26
 - Write each meal's nutrition (all tracked nutrients Health Connect has fields for) to Health
   Connect; read weight into the weight log. Permissions asked when switched on in Settings.
 
-### Chunk 35 — Home recipes · `sonnet`
+### Chunk 35 — Home recipes · `sonnet` · ✅ DONE 2026-10-26
 - Build a My food from ingredients (search the food list, amounts, servings), saved per 100 g and
   per serving, every tracked nutrient; uses the same arithmetic as composites.
 

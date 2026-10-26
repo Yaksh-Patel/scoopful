@@ -1,22 +1,26 @@
 # Status — Plan 2
 
-**Current chunk:** 32 — Water and reminders (PLAN.md). Chunks 18–28 and 31 done; 29 and 30 wait on Yaksh's photos.
+**Current chunk:** 29 — Indian packets (needs Yaksh's 3–5 label photos), then 30 — photo logging (needs real thali photos). Chunks 18–28 and 31–35 done.
 **Decided 2026-10-25:** name **Scoopful** (26); nutrients **fibre + cholesterol** only (28).
-**Waiting on Yaksh for chunk 29:** 3–5 photos of Indian packet labels.
+**Waiting on Yaksh:** 3–5 photos of Indian packet labels (29); a few real thali photos (30, the eval set).
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` (Gemini free tier: 20 calls/day/model).
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
 (~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.
-**Waiting on Yaksh:** phone test of `scoopful-chunk28-debug.apk` (the only APK kept: chunk 27 + 28; same package, so
-it installs over his data, and its log DB v4 migration then runs on his real log); `evals/data-review.md` (not blocking);
-a look at `tools/cholesterol_gaps.csv` (105 dishes left unknown; my calls, see chunk 28 below).
-**Phone check for chunks 25–28:** the Add sheet with the real keyboard (form, Open Food Facts, scan); dragging the portion slider;
-the tab switch (fixed on the AVD, the stutter was reported on the phone); the + hub's Say it and Scan; Today's fibre/cholesterol row.
+**Waiting on Yaksh:** phone test of `scoopful-chunk35-debug.apk` (the only APK kept: chunks 27–35; same package, so
+it installs over his data; log DB v3 → v6 then runs on his real log: **make a backup first in You → Backup & export
+once installed, before anything else**); `evals/data-review.md` (not blocking); a look at `tools/cholesterol_gaps.csv`
+(105 dishes left unknown; my calls, see chunk 28).
+**Phone check for chunks 25–35:** the Add sheet with the real keyboard; the portion slider; the tab switch; the + hub's Say it
+and Scan; Today's fibre/cholesterol row; the widget on his launcher; a reminder actually arriving (Pixel battery rules
+differ from the AVD); Health Connect with Fit; cold start time of the **release** build (debug is 7–13 s on the AVD).
+**Next session's candidates:** the parser dropping "ghar ki" from "ghar ki dal" (chunk 35 note: a new prompt variant);
+29 and 30 once photos arrive.
 **Push pending:** `gh` is logged in to the *work* account; he makes a **private** personal repo
 (INDB licence), then `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
 **Phone-only, still unseen:** Nano parsing, real latency, IME on a real keyboard, a real barcode scan, inline speech
 recognising words (the AVD can't), the row→sheet morph at full speed.
-**Last updated:** 2026-10-26 (chunk 31)
+**Last updated:** 2026-10-26 (chunk 35)
 
 ---
 
@@ -71,6 +75,63 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 
 ## Log
+
+### 2026-10-26 — chunk 35 DONE: home recipes
+- `food/Recipe.kt`: ingredients (food code, amount, unit), servings, optional cooked weight. `make()` = `Nutrition.whole`,
+  the composite arithmetic moved out of `FoodLoader` so plates and recipes share one rule (an unknown part → the whole's
+  fibre/cholesterol unknown). Per 100 g uses the cooked weight when given; a serving is total ÷ servings.
+- Saved as a My food (`source = recipe`, log DB **v6** `my_foods.recipe` JSON), so it matches by name, logs in its
+  serving unit or katori, and reopens in the recipe editor. You → My foods → "Add a home recipe": search ingredients,
+  −/+ amount, unit chips, servings, cooked weight, live "1 plate = 121 g · 88 kcal" with fibre and cholesterol.
+- AVD: "Ghar ki dal" = 2 katori mixed dal + 1 tbsp ghee + 1 tomato, 4 servings → logged "1 plate Ghar ki dal",
+  121.5 g, 87.8 kcal, fibre 1.79 g, cholesterol 8.19 mg. **Gap seen:** typed "1 katori ghar ki dal", Groq returned
+  the name as "dal" and the matcher offered Dal chawal; searching the list found it. The prompt drops what it reads as
+  a qualifier; worth a parser look (a chunk of its own; prompts change only as new variants).
+- JVM `RecipeTest` on the real DB: a recipe of dal chawal's parts equals the composite; cooked weight; unknown part.
+
+### 2026-10-26 — chunk 34 DONE: Health Connect
+- `health/HealthSync.kt` (connect-client 1.1.0, signatures checked with javap): each entry → one `NutritionRecord`
+  (energy, protein, carbs, fat, fibre, cholesterol, name, meal type; free sugar left out: HC's "sugar" is total
+  sugar), client id `scoopful-entry-<id>`, version = hash of what it says. `HealthPlan.diff` (JVM-tested): new →
+  written, edited → replaced, deleted → removed, other apps' records never touched, an item timed later today waits.
+  Weigh-ins from other apps come in for days without one typed here (last reading of the log day).
+- Last 30 days kept in step after every log change (2 s debounce) and on launch. You → Health Connect: one switch →
+  HC's own permission sheet; refused or revoked → shown Off. Manifest: WRITE_NUTRITION, READ_WEIGHT, the rationale
+  intent and the Android 14 `VIEW_PERMISSION_USAGE` alias.
+- **AVD (API 37, HC built in):** two bugs found and fixed: (1) reading nutrition without a filter needs READ permission
+  for other apps' data → now `dataOriginFilter` = our package only; (2) the evening paneer curry (20:30) was "in the
+  future" at noon → skipped until its time. Then 142 of 143 entries in HC; editing the banana → "wrote 1, removed 1".
+
+### 2026-10-26 — chunk 33 DONE: backup and export
+- `backup/Backup.kt` (pure, JVM-tested): a zip of `backup.json` (format, created, log schema, entries), the log DB
+  (`VACUUM INTO` snapshot) and `settings` + `food-choices` prefs as typed JSON. The keys file (`cloud`) can't be
+  written (asserted). Refuses a non-Scoopful file or one from a newer app, with a sentence.
+- `BackupService`: back up / check / restore via the system file picker (no storage permission); restore shows what's
+  in the file first and asks; `MealLog.replaceWith` closes, swaps, reopens (upgrading an older backup), re-queries;
+  `Settings.load()` reruns. CSV: log (every nutrient a column, unknown = blank, RFC 4180), weigh-ins, water, through the
+  share sheet (`ExportFileProvider`: its own class, or it merges with the debug eval provider).
+- **AVD round trip:** backed up 436 entries (10.9 kB zip, no keys) → `pm clear` → onboarding → Skip → restore →
+  "Restored 436 entries"; every entries and my_foods row identical by hash; goals, reminder, glass size back. Health
+  Connect's switch came back on but its permission didn't (wiped), so the page showed it Off: correct.
+
+### 2026-10-26 — chunk 32 DONE: water and reminders
+- **Water:** log DB **v5** `water(day, ml)`, ml not glasses, so a glass size changed later doesn't rewrite past
+  days. `MealLog.water/waterRange/addWater` (never below 0; a day back at 0 loses its row). Today: `WaterCard` under
+  the hero: + adds one of the user's glasses (Your portions → glass), long-press anywhere on the card takes one off
+  (also a TalkBack action), eight drops fill in saffron (no new colour), "3 glasses · 750 ml". Past days editable too.
+  History: "500 ml · water · 1 day", averaged over the days with any water (an unlogged day isn't a dry one).
+- **Reminders:** You → Reminders: breakfast 10:30, lunch 14:30, dinner 21:30, all off until switched on; times via a
+  Material time picker. `ReminderReceiver`: inexact `setWindow` (15 min; no exact-alarm permission), fires → notifies
+  only if that meal has nothing logged on that log day (`Reminders.due`, JVM-tested incl. the 04:00 boundary) → arms
+  the next day. Re-armed on BOOT_COMPLETED, MY_PACKAGE_REPLACED and every launch. POST_NOTIFICATIONS asked on the first
+  switch-on; refused → switch stays off and the page says where to allow it. Tap → Today ready to type; "Say it" action.
+- **Bug found on the AVD and fixed:** re-arming inside a reminder's own window (an app update or launch at 11:21 for
+  an 11:20 reminder not yet fired) pushed it to tomorrow, so today's never came. `nextAt` now keeps today while inside
+  the 15-min grace unless it already fired today (`reminder-state` prefs, device state, not backed up). AVD: lunch at
+  11:20 → fired 11:31 "Nothing logged for lunch yet" + "Say it"; tap → Today; re-armed for 27 Oct 11:20.
+- **ANR found and fixed:** cold launches on the AVD showed "Scoopful isn't responding": a Glance widget update is a
+  WorkManager job, and one landing in the 7–13 s debug cold start went unanswered. The launch-time widget refresh now
+  waits 10 s and skips when its numbers haven't changed; reminder arming moved to IO. Three cold launches after: no ANR.
 
 ### 2026-10-26 — chunk 31 DONE: home-screen widget
 - `widget/DayWidget.kt` (Glance 1.1.1): 4×2 "Scoopful today": ring + kcal, "of 2,000 kcal", "1,332 left", buttons Say ·

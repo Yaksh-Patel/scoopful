@@ -17,9 +17,11 @@ data class MyFood(
     /** One of [SERVING_UNITS], or null when the label gives no serving. */
     val servingUnit: String?,
     val servingGrams: Double?,
-    /** [SOURCE_LABEL]; [SOURCE_OFF] + barcode; or [SOURCE_BARCODE] + barcode (typed from a scanned packet's label). */
+    /** [SOURCE_LABEL]; [SOURCE_OFF] + barcode; [SOURCE_BARCODE] + barcode (typed from a scanned packet's label); or [SOURCE_RECIPE]. */
     val source: String,
     val created: LocalDate,
+    /** A home recipe's ingredients ([SOURCE_RECIPE]); its numbers above are what they came to when saved. */
+    val recipe: Recipe? = null,
 ) {
     val code get() = PREFIX + id
 
@@ -41,6 +43,7 @@ data class MyFood(
         const val SOURCE_LABEL = "label"
         const val SOURCE_OFF = "openfoodfacts:"
         const val SOURCE_BARCODE = "barcode:"
+        const val SOURCE_RECIPE = "recipe"
 
         /** The barcode a food was saved from, so scanning the packet again finds it. Leading zeros dropped (UPC-A = EAN-13 with a 0). */
         fun barcodeOf(source: String): String? =

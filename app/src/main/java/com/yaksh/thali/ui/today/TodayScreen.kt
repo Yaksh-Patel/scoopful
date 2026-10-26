@@ -258,6 +258,7 @@ fun TodayScreen(
                     DayPage(
                         vm, d,
                         targetFallback = ui.targetKcal,
+                        glassMl = ui.sizes.getValue("glass"),
                         // Only today's target is editable: a past day shows the one it had.
                         onTargetTap = if (d == today) ({ editingTarget = true }) else null,
                         contentPadding = padding,
@@ -288,6 +289,7 @@ private fun DayPage(
     vm: TodayViewModel,
     day: LocalDate,
     targetFallback: Int,
+    glassMl: Double,
     onTargetTap: (() -> Unit)?,
     contentPadding: PaddingValues,
     parserReady: Boolean,
@@ -297,10 +299,14 @@ private fun DayPage(
     val entries by remember(day) { vm.entriesOn(day) }.collectAsStateWithLifecycle(null)
     val target by remember(day) { vm.targetOn(day) }.collectAsStateWithLifecycle(targetFallback)
     val goals by remember(day) { vm.goalsOn(day) }.collectAsStateWithLifecycle(emptyMap())
+    val water by remember(day) { vm.waterOn(day) }.collectAsStateWithLifecycle(0.0)
     DayLog(
         entries = entries,
         targetKcal = target,
         goals = goals,
+        waterMl = water,
+        glassMl = glassMl,
+        onGlass = { up -> vm.glass(day, up) },
         onTargetTap = onTargetTap,
         onEntryTap = vm::openEntry,
         onEntryDelete = vm::delete,
@@ -331,6 +337,10 @@ fun DayLog(
     onSuggestion: (String) -> Unit = {},
     /** The day's own goals; 0 or absent = none. */
     goals: Map<Goal, Int> = emptyMap(),
+    /** Water drunk that day, and the user's glass; [onGlass] adds (true) or takes off one. */
+    waterMl: Double = 0.0,
+    glassMl: Double = 250.0,
+    onGlass: ((Boolean) -> Unit)? = null,
     /** The entry whose sheet is open: its row has grown into the sheet, so it isn't drawn. */
     openEntryId: Long? = null,
     /** A past day: each meal's header offers "Copy to today". */
@@ -344,6 +354,9 @@ fun DayLog(
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = contentPadding.calculateBottomPadding() + 20.dp),
     ) {
         item(key = "hero") { DayHero(total, targetKcal, onTargetTap, Modifier.padding(top = 14.dp).animateItem(), goals, unknowns) }
+        onGlass?.let { glass ->
+            item(key = "water") { WaterCard(waterMl, glassMl, glass, Modifier.padding(top = 12.dp).animateItem()) }
+        }
         if (entries?.isEmpty() == true) {
             item(key = "empty") { EmptyPlate(parserReady, onSuggestion, Modifier.padding(top = 24.dp).animateItem()) }
         }

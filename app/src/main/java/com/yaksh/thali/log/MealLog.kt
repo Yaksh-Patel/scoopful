@@ -2,12 +2,15 @@ package com.yaksh.thali.log
 
 import android.content.ContentValues
 import android.content.Context
+import android.os.Build
 import android.database.Cursor
+import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.yaksh.thali.food.MyFood
 import com.yaksh.thali.food.MyFoodSource
 import com.yaksh.thali.food.Nutrients
+import com.yaksh.thali.food.Recipe
 import com.yaksh.thali.parse.Sugar
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -31,7 +35,8 @@ import java.time.LocalDateTime
  */
 class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatchers.IO) : MyFoodSource {
 
-    private val helper = Helper(context.applicationContext)
+    private val app = context.applicationContext
+    private val helper = Helper(app)
 
     /** Bumped on every entry write; [day] re-queries on each bump. */
     private val writes = MutableStateFlow(0L)
@@ -44,6 +49,9 @@ class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatcher
 
     /** Bumped on every weigh-in written or removed. */
     private val weightWrites = MutableStateFlow(0L)
+
+    /** Bumped on every change to water drunk. */
+    private val waterWrites = MutableStateFlow(0L)
 
     fun day(day: LocalDate): Flow<List<LogEntry>> =
         writes.map { query("day = ?", arrayOf(day.toString())) }.flowOn(io)
@@ -109,6 +117,80 @@ class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatcher
         weightWrites.value++
     }
 
+    // ---- Backup (chunk 33) ----
+
+    /** Every entry, oldest first: the CSV export. */
+    suspend fun allEntries(): List<LogEntry> = withContext(io) { query("1 = 1", emptyArray()) }
+
+    suspend fun allWater(): Map<LocalDate, Double> = withContext(io) {
+        helper.readableDatabase.rawQuery("SELECT day, ml FROM $WATER", null).use { c ->
+            buildMap { while (c.moveToNext()) put(LocalDate.parse(c.getString(0)), c.getDouble(1)) }
+        }
+    }
+
+    /** A consistent copy of the whole log DB at [to] (which must not exist): what a backup carries. */
+    suspend fun snapshot(to: File): Int = withContext(io) {
+        val db = helper.writableDatabase
+        if (Build.VERSION.SDK_INT >= 30) {
+            db.execSQL("VACUUM INTO ?", arrayOf(to.path))
+        } else {
+            // Older SQLite has no VACUUM INTO; a transaction holds writers off while the file is copied.
+            db.beginTransaction()
+            try { app.getDatabasePath(NAME).copyTo(to) } finally { db.endTransaction() }
+        }
+        DatabaseUtils.queryNumEntries(db, TABLE).toInt()
+    }
+
+    /**
+     * Replaces the whole log with [from] (a checked backup copy, see [com.yaksh.thali.backup.BackupService]).
+     * Closed first; reopening upgrades an older backup through [LogSchema]. Every flow re-reads.
+     */
+    suspend fun replaceWith(from: File) = withContext(io) {
+        helper.close()
+        val path = app.getDatabasePath(NAME)
+        from.copyTo(path, overwrite = true)
+        listOf("-journal", "-wal", "-shm").forEach { File(path.path + it).delete() }
+        helper.writableDatabase   // upgrade now, not on the first screen's read
+        writes.value++
+        foodWrites.value++
+        weightWrites.value++
+        waterWrites.value++
+    }
+
+    // ---- Water ----
+
+    /** Ml drunk on [day]; 0 when none logged. */
+    fun water(day: LocalDate): Flow<Double> = waterWrites.map {
+        helper.readableDatabase.rawQuery("SELECT ml FROM $WATER WHERE day = ?", arrayOf(day.toString())).use { c ->
+            if (c.moveToFirst()) c.getDouble(0) else 0.0
+        }
+    }.flowOn(io)
+
+    /** Ml per day from [from] to [to], both included; days with none are absent. */
+    fun waterRange(from: LocalDate, to: LocalDate): Flow<Map<LocalDate, Double>> = waterWrites.map {
+        helper.readableDatabase.rawQuery(
+            "SELECT day, ml FROM $WATER WHERE day BETWEEN ? AND ?", arrayOf(from.toString(), to.toString()),
+        ).use { c -> buildMap { while (c.moveToNext()) put(LocalDate.parse(c.getString(0)), c.getDouble(1)) } }
+    }.flowOn(io)
+
+    /** Adds [ml] to [day] (negative takes some off); never below 0, and a day back at 0 has no row. */
+    suspend fun addWater(day: LocalDate, ml: Double) = withContext(io) {
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            val now = db.rawQuery("SELECT ml FROM $WATER WHERE day = ?", arrayOf(day.toString())).use { c ->
+                if (c.moveToFirst()) c.getDouble(0) else 0.0
+            }
+            val next = Water.add(now, ml)
+            if (next <= 0.0) db.delete(WATER, "day = ?", arrayOf(day.toString()))
+            else db.insertWithOnConflict(WATER, null, ContentValues().apply { put("day", day.toString()); put("ml", next) }, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        waterWrites.value++
+    }
+
     // ---- The user's own foods ----
 
     override val myFoodsVersion get() = foodWrites.value
@@ -151,6 +233,7 @@ class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatcher
         put("serving_grams", servingGrams)
         put("source", source)
         put("created", created.toString())
+        put("recipe", recipe?.encode())
     }
 
     private fun Cursor.myFood(): MyFood {
@@ -167,6 +250,7 @@ class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatcher
             servingGrams = dblOrNull("serving_grams"),
             source = getString(col("source")),
             created = LocalDate.parse(getString(col("created"))),
+            recipe = Recipe.decode(col("recipe").let { if (isNull(it)) null else getString(it) }),
         )
     }
 
@@ -218,16 +302,18 @@ class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatcher
         )
     }
 
-    private class Helper(context: Context) : SQLiteOpenHelper(context, "thali-log.db", null, LogSchema.VERSION) {
+    private class Helper(context: Context) : SQLiteOpenHelper(context, NAME, null, LogSchema.VERSION) {
         override fun onCreate(db: SQLiteDatabase) = LogSchema.create(db::execSQL)
 
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) =
             LogSchema.upgrade(oldVersion, db::execSQL)
     }
 
-    private companion object {
-        const val TABLE = LogSchema.ENTRIES
-        const val MY_FOODS = LogSchema.MY_FOODS
-        const val WEIGHTS = LogSchema.WEIGHTS
+    companion object {
+        const val NAME = "thali-log.db"
+        private const val TABLE = LogSchema.ENTRIES
+        private const val MY_FOODS = LogSchema.MY_FOODS
+        private const val WEIGHTS = LogSchema.WEIGHTS
+        private const val WATER = LogSchema.WATER
     }
 }

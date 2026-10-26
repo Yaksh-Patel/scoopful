@@ -70,8 +70,13 @@ data class Trend(
     val fibre: WholeDaysAverage?,
     /** Cholesterol (mg) per whole day; INDB dishes missing their milk or paneer have none. */
     val cholesterol: WholeDaysAverage?,
+    /** Ml a day over the span's days with any water logged ([WaterAverage.days]); null when none. */
+    val water: WaterAverage?,
     val bars: List<Bar>,
 )
+
+/** Water per day, over the [days] it was logged: a day without any is unlogged, not dry. */
+data class WaterAverage(val perDayMl: Double, val days: Int)
 
 /**
  * An optional figure per counted day, summed over the items that have one, and the percentage of
@@ -107,6 +112,8 @@ object Trends {
         today: LocalDate,
         targetOn: (LocalDate) -> Int,
         firstLogged: LocalDate? = null,
+        /** Ml per day ([MealLog.waterRange]); days outside [span] are ignored. */
+        water: Map<LocalDate, Double> = emptyMap(),
     ): Trend {
         val byDay = entries.filter { it.day in span }.groupBy { it.day }
         val counted = byDay.filterValues(::counts)
@@ -155,6 +162,8 @@ object Trends {
             freeSugar = partial { it.freeSugarG },
             fibre = wholeDays { it.fibreG },
             cholesterol = wholeDays { it.cholesterolMg },
+            water = water.filterKeys { it in span }.values.filter { it > 0 }.takeIf { it.isNotEmpty() }
+                ?.let { WaterAverage(it.average(), it.size) },
             bars = bars(span, byDay, dayTotals, targetOn),
         )
     }

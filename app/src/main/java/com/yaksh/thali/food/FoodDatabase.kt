@@ -68,14 +68,8 @@ class FoodLoader(private val sql: SqlReader) {
     private fun composite(shell: Food, parts: List<Food.Part>): Food {
         val estimates = parts.map { Nutrition.estimate(it.food, it.quantity, it.unit) }
         if (estimates.any { it == null }) return shell.copy(parts = parts)
-        val grams = estimates.sumOf { it!!.grams }
-        val sum = estimates.fold(Nutrients.ZERO) { acc, e -> acc + e!!.nutrients }
-        // One part without a figure makes the whole plate's unknown: a sum of the rest would undercount it.
-        val total = sum.copy(
-            fibreG = sum.fibreG.takeIf { estimates.all { it!!.nutrients.fibreG != null } },
-            cholesterolMg = sum.cholesterolMg.takeIf { estimates.all { it!!.nutrients.cholesterolMg != null } },
-        )
-        return shell.copy(servingGrams = grams, per100g = total * (100 / grams), parts = parts)
+        val total = Nutrition.whole(estimates.map { it!! })
+        return shell.copy(servingGrams = total.grams, per100g = total.nutrients * (100 / total.grams), parts = parts)
     }
 
     private fun Any?.dbl() = (this as Number?)?.toDouble() ?: 0.0

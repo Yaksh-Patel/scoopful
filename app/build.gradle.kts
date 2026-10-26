@@ -114,6 +114,7 @@ dependencies {
     // the app needs no camera permission and carries no scanning model.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("androidx.glance:glance-appwidget:1.1.1")
+    implementation("androidx.health.connect:connect-client:1.1.0")
     testImplementation("junit:junit:4.13.2")
     // Real org.json for JVM tests (android.jar's copy is a stub); BasisRulesTest reads golden.jsonl.
     testImplementation("org.json:json:20240303")

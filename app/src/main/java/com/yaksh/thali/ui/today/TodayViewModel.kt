@@ -327,6 +327,15 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
     fun requestListen() = _ui.update { it.copy(listen = true) }
     fun listenStarted() = _ui.update { it.copy(listen = false) }
     fun requestType() = _ui.update { it.copy(type = true) }
+
+    /** Ml of water drunk on [d]. */
+    fun waterOn(d: LocalDate): Flow<Double> = log.water(d)
+
+    /** One of the user's glasses (Settings → Your portions) more, or less, on [d]. */
+    fun glass(d: LocalDate, up: Boolean) {
+        val ml = _ui.value.sizes.getValue("glass")
+        viewModelScope.launch { log.addWater(d, if (up) ml else -ml) }
+    }
     fun typeStarted() = _ui.update { it.copy(type = false) }
 
     // ---- Adding from the food list (works without the parser) ----

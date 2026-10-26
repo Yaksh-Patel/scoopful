@@ -108,6 +108,12 @@ If you ever find yourself asking the model for a calorie count, the design has g
   in a layer or the layout/draw phase, never by re-measuring a shadowed parent (chunk 27 tab-bar lesson).
 - Home-screen widget (chunk 31): `widget/DayWidget.kt` (Glance; ring = tinted bitmap masks). Buttons open MainActivity
   with a `WidgetAction` extra; AppGraph redraws it after every save.
+- Water (chunk 32): log DB v5 `water(day, ml)`, `ui/today/WaterCard.kt`. Reminders: `remind/` (inexact 15-min alarms,
+  only when that meal has nothing logged), You → Reminders.
+- Backup (chunk 33): `backup/` zip of log DB + `settings` + `food-choices` prefs, never the `cloud` keys file; CSV export.
+- Health Connect (chunk 34): `health/` meals out as NutritionRecords (`HealthPlan.diff`, client id per entry), weigh-ins in.
+- Home recipes (chunk 35): `food/Recipe.kt` → a My food (log DB v6 `recipe` JSON); `Nutrition.whole` is the shared
+  sum for composites and recipes (an unknown part makes the whole's fibre/cholesterol unknown).
 - Speech: `speech/SpeechInput.kt` (SpeechRecognizer, en-IN, partials + RMS waveform in the input bar); RECORD_AUDIO on
   first mic tap; refused, no recogniser, or a service error → the system dialog. The AVD can't recognise (no network
   speech, no offline en-IN pack): it shows the bar and waveform, then falls back.

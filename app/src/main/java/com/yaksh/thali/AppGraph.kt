@@ -6,6 +6,7 @@ import android.net.NetworkCapabilities
 import android.util.Log
 import com.yaksh.thali.food.FoodDatabase
 import com.yaksh.thali.food.PrefsChoiceMemory
+import com.yaksh.thali.health.HealthSync
 import com.yaksh.thali.log.MealLog
 import com.yaksh.thali.online.OnlineFoods
 import com.yaksh.thali.online.OpenFoodFacts
@@ -21,11 +22,13 @@ import com.yaksh.thali.parse.OpenAiMealParser
 import com.yaksh.thali.parse.GeminiNanoMealParser
 import com.yaksh.thali.parse.MealParser
 import com.yaksh.thali.parse.ParserAvailability
+import com.yaksh.thali.remind.ReminderReceiver
 import com.yaksh.thali.widget.DayWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -87,6 +90,7 @@ class AppGraph private constructor(context: Context) {
     /** The user's own foods live in the log DB; the food database merges them in. */
     val foods = FoodDatabase(context, mine = log)
     val memory = PrefsChoiceMemory(context)
+    val health = HealthSync(context, log)
 
     /** Packaged foods by name (Open Food Facts, no key). Picks are saved to My foods, not logged from here. */
     val onlineFoods: OnlineFoods = OpenFoodFacts(
@@ -112,12 +116,27 @@ class AppGraph private constructor(context: Context) {
 
     init {
         // The home-screen widget redraws after every save and target change (and on each launch,
-        // which catches the 04:00 roll-over). Debounced: a meal saves several rows at once.
+        // which catches the 04:00 roll-over). Debounced: a meal saves several rows at once. Not until
+        // the app has started: a widget update is a WorkManager job, and one landing in a slow cold
+        // start went unanswered and showed an ANR (chunk 32, debug build on the AVD).
         val app = context.applicationContext
         scope.launch(Dispatchers.Default) {
+            delay(WIDGET_START_DELAY_MS)
             combine(log.entryWrites, settings.targetHistory) { w, t -> w to t }
                 .debounce(WIDGET_DEBOUNCE_MS)
                 .collect { runCatching { DayWidget.refresh(app) }.onFailure { Log.w("Thali", "widget: $it") } }
+        }
+        // Health Connect (chunk 34): kept in step after every change to the log, and on each launch.
+        scope.launch(Dispatchers.Default) {
+            settings.awaitLoaded()
+            combine(log.entryWrites, settings.healthConnect) { w, on -> w to on }
+                .debounce(HEALTH_DEBOUNCE_MS)
+                .collect { (_, on) -> if (on) health.sync() }
+        }
+        // Meal reminders follow their switches; armed again on every launch (alarms don't survive a force-stop).
+        scope.launch(Dispatchers.IO) {
+            settings.awaitLoaded()
+            settings.reminders.collect { ReminderReceiver.schedule(app, it) }
         }
     }
 
@@ -126,6 +145,8 @@ class AppGraph private constructor(context: Context) {
 
     companion object {
         private const val WIDGET_DEBOUNCE_MS = 400L
+        private const val WIDGET_START_DELAY_MS = 10_000L
+        private const val HEALTH_DEBOUNCE_MS = 2_000L
 
         @Volatile private var instance: AppGraph? = null
 

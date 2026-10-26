@@ -10,8 +10,10 @@ import com.yaksh.thali.goal.Pace
 import com.yaksh.thali.goal.Profile
 import com.yaksh.thali.goal.Sex
 import com.yaksh.thali.log.Days
+import com.yaksh.thali.log.Meal
 import com.yaksh.thali.log.TargetHistory
 import com.yaksh.thali.parse.CloudModel
+import com.yaksh.thali.remind.Reminder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,6 +46,14 @@ class Settings(context: Context) {
     /** Protein, fibre and cholesterol goals ([Goal]); 0 = none. Kept per day like the target, so past days keep theirs. */
     private val _goals = MutableStateFlow(Goal.entries.associateWith { TargetHistory.decode(null, 0, SINCE_ALWAYS) })
     val goals: StateFlow<Map<Goal, TargetHistory>> = _goals.asStateFlow()
+
+    /** Health Connect (chunk 34): off until switched on and permitted. */
+    private val _healthConnect = MutableStateFlow(false)
+    val healthConnect: StateFlow<Boolean> = _healthConnect.asStateFlow()
+
+    /** Meal reminders (chunk 32), all off until switched on. */
+    private val _reminders = MutableStateFlow(Reminder.DEFAULTS)
+    val reminders: StateFlow<Map<Meal, Reminder>> = _reminders.asStateFlow()
 
     /** The target calculator's inputs, as last used (Settings → Goals). */
     private val _profile = MutableStateFlow(Profile())
@@ -96,6 +106,8 @@ class Settings(context: Context) {
         // The first run with history: the target so far has held since always.
         if (stored == null) prefs.edit().putString(TARGET_HISTORY, _targetHistory.value.encode()).apply()
         _goals.value = Goal.entries.associateWith { TargetHistory.decode(prefs.getString(it.prefsKey, null), 0, SINCE_ALWAYS) }
+        _healthConnect.value = prefs.getBoolean(HEALTH_CONNECT, false)
+        _reminders.value = Reminder.DEFAULTS.mapValues { (m, d) -> Reminder.decode(prefs.getString(REMINDER + m.name, null), d) }
         _profile.value = Profile(
             sex = prefs.getString(SEX, null)?.let { n -> Sex.entries.firstOrNull { it.name == n } } ?: Sex.AVERAGE,
             ageYears = prefs.getInt(AGE, 0).takeIf { it > 0 },
@@ -156,6 +168,16 @@ class Settings(context: Context) {
         val history = _goals.value.getValue(goal).with(Days.logDay(LocalDateTime.now()), amount)
         _goals.update { it + (goal to history) }
         withContext(Dispatchers.IO) { prefs.edit().putString(goal.prefsKey, history.encode()).apply() }
+    }
+
+    suspend fun setHealthConnect(on: Boolean) {
+        _healthConnect.value = on
+        withContext(Dispatchers.IO) { prefs.edit().putBoolean(HEALTH_CONNECT, on).apply() }
+    }
+
+    suspend fun setReminder(meal: Meal, r: Reminder) {
+        _reminders.update { it + (meal to r) }
+        withContext(Dispatchers.IO) { prefs.edit().putString(REMINDER + meal.name, r.encode()).apply() }
     }
 
     suspend fun setProfile(p: Profile) {
@@ -230,6 +252,8 @@ class Settings(context: Context) {
             else -> 25.0
         }
         private const val SIZE = "size_"
+        private const val REMINDER = "reminder_"
+        private const val HEALTH_CONNECT = "health_connect"
         const val DEFAULT_TARGET_KCAL = 2000
         val TARGET_RANGE = 800..5000
         private const val TARGET_KCAL = "target_kcal"

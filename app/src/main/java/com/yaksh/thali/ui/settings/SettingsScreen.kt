@@ -34,8 +34,11 @@ import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmarks
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.SoupKitchen
@@ -84,6 +87,7 @@ import com.yaksh.thali.ui.Segmented
 import com.yaksh.thali.ui.ThaliCard
 import com.yaksh.thali.ui.glow
 import com.yaksh.thali.ui.goals.GoalDialog
+import com.yaksh.thali.ui.myfoods.RecipeForm
 import com.yaksh.thali.ui.goals.goalSuggestions
 import com.yaksh.thali.ui.goals.TargetCalculatorCard
 import com.yaksh.thali.ui.myfoods.MyFoodForm
@@ -99,6 +103,9 @@ import java.time.format.DateTimeFormatter
 private enum class Page(val title: String, val icon: ImageVector) {
     HOME("You", Icons.Rounded.Info),
     APPEARANCE("Appearance", Icons.Rounded.Palette),
+    REMINDERS("Reminders", Icons.Rounded.Notifications),
+    BACKUP("Backup & export", Icons.Rounded.CloudUpload),
+    HEALTH("Health Connect", Icons.Rounded.Favorite),
     GOALS("Goals", Icons.Rounded.Flag),
     PORTIONS("Your portions", Icons.Rounded.SoupKitchen),
     MY_FOODS("My foods", Icons.Rounded.Bookmarks),
@@ -154,6 +161,9 @@ fun SettingsScreen(onWeight: () -> Unit, vm: SettingsViewModel = viewModel()) {
                 Page.MODELS -> Models(vm)
                 Page.FOOD_DATA -> FoodData()
                 Page.ABOUT -> About()
+                Page.REMINDERS -> RemindersPage(vm)
+                Page.BACKUP -> BackupPage()
+                Page.HEALTH -> HealthPage()
             }
         }
     }
@@ -180,14 +190,27 @@ fun SettingsScreen(onWeight: () -> Unit, vm: SettingsViewModel = viewModel()) {
             contentColor = Thali.textPrimary,
         ) {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
-                MyFoodForm(
-                    initial = food?.let(LabelForm::of) ?: LabelForm(),
-                    title = if (food == null) "Add your own food" else "Edit food",
-                    onSave = { form -> vm.saveFood(form, food); foodForm = null },
-                    onCancel = { foodForm = null },
-                    cancelLabel = "Cancel",
-                    onDelete = food?.let { f -> { vm.deleteFood(f); foodForm = null } },
-                )
+                if (open.recipe || food?.recipe != null) {
+                    val sizes by vm.sizes.collectAsStateWithLifecycle()
+                    RecipeForm(
+                        editing = food,
+                        sizes = sizes,
+                        search = vm::search,
+                        foods = vm::foods,
+                        onSave = { name, recipe, unit -> vm.saveRecipe(name, recipe, unit, food); foodForm = null },
+                        onCancel = { foodForm = null },
+                        onDelete = food?.let { f -> { vm.deleteFood(f); foodForm = null } },
+                    )
+                } else {
+                    MyFoodForm(
+                        initial = food?.let(LabelForm::of) ?: LabelForm(),
+                        title = if (food == null) "Add your own food" else "Edit food",
+                        onSave = { form -> vm.saveFood(form, food); foodForm = null },
+                        onCancel = { foodForm = null },
+                        cancelLabel = "Cancel",
+                        onDelete = food?.let { f -> { vm.deleteFood(f); foodForm = null } },
+                    )
+                }
             }
         }
     }
@@ -202,6 +225,8 @@ private fun Home(vm: SettingsViewModel, onWeight: () -> Unit, open: (Page) -> Un
     val theme by vm.theme.collectAsStateWithLifecycle()
     val target by vm.targetKcal.collectAsStateWithLifecycle()
     val goals by vm.goals.collectAsStateWithLifecycle()
+    val reminders by vm.reminders.collectAsStateWithLifecycle()
+    val health by vm.healthConnect.collectAsStateWithLifecycle()
     val sizes by vm.sizes.collectAsStateWithLifecycle()
     val myFoods by vm.myFoods.collectAsStateWithLifecycle()
     val rows by vm.cloudRows.collectAsStateWithLifecycle()
@@ -232,6 +257,9 @@ private fun Home(vm: SettingsViewModel, onWeight: () -> Unit, open: (Page) -> Un
     }
     Spacer(Modifier.padding(top = 14.dp))
     Group {
+        Entry(Page.REMINDERS, remindersSummary(reminders), open)
+        Entry(Page.BACKUP, "To a file you choose · CSV for spreadsheets", open)
+        Entry(Page.HEALTH, if (health) "On · meals out, weigh-ins in" else "Off", open)
         Entry(Page.APPEARANCE, theme.label + if (theme == ThemeChoice.SYSTEM) " theme" else "", open)
         Entry(Page.FOOD_DATA, "INDB · USDA · Open Food Facts · fonts", open)
         Entry(Page.ABOUT, "Scoopful ${versionName()}", open, last = true)
@@ -354,7 +382,12 @@ private fun MyFoods(vm: SettingsViewModel, edit: (FoodForm) -> Unit) {
         }
         Row(Modifier.fillMaxWidth().springClick { edit(FoodForm(null)) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Add, contentDescription = null, tint = Thali.accentText, modifier = Modifier.size(20.dp))
-            Text("  Add a food", style = MaterialTheme.typography.labelLarge, color = Thali.accentText)
+            Text("  Add a food from its label", style = MaterialTheme.typography.labelLarge, color = Thali.accentText)
+        }
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Thali.surfaceEdge)
+        Row(Modifier.fillMaxWidth().springClick { edit(FoodForm(null, recipe = true)) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.SoupKitchen, contentDescription = null, tint = Thali.accentText, modifier = Modifier.size(20.dp))
+            Text("  Add a home recipe", style = MaterialTheme.typography.labelLarge, color = Thali.accentText)
         }
     }
 }
@@ -575,13 +608,17 @@ private fun versionName(): String {
     return remember(context) { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
 }
 
-/** Which food the form is open on; [food] null = a new one. */
-private data class FoodForm(val food: MyFood?)
+/** Which food the form is open on; [food] null = a new one ([recipe]: a new home recipe). */
+private data class FoodForm(val food: MyFood?, val recipe: Boolean = false)
 
 /** "320 kcal per 100 g · 1 packet = 30 g" */
 private fun myFoodNote(f: MyFood): String {
     val serving = if (f.servingUnit != null && f.servingGrams != null) " · 1 ${f.servingUnit} = ${Amounts.grams(f.servingGrams)} g" else ""
-    val from = if (MyFood.sourceLink(f.source) != null) " · Open Food Facts" else ""
+    val from = when {
+        f.recipe != null -> " · home recipe"
+        MyFood.sourceLink(f.source) != null -> " · Open Food Facts"
+        else -> ""
+    }
     return "${Amounts.kcal(f.per100g.kcal)} kcal per 100 g$serving$from"
 }
 

@@ -44,10 +44,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
@@ -67,8 +69,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yaksh.thali.food.Candidate
 import com.yaksh.thali.log.Days
 import com.yaksh.thali.log.LogEntry
+import com.yaksh.thali.AppGraph
 import com.yaksh.thali.ui.add.AddHub
 import com.yaksh.thali.ui.add.HubActions
+import com.yaksh.thali.ui.add.PhotoChooser
 import com.yaksh.thali.ui.history.HistoryScreen
 import com.yaksh.thali.ui.settings.SettingsScreen
 import com.yaksh.thali.ui.theme.Thali
@@ -78,6 +82,7 @@ import com.yaksh.thali.widget.WidgetAction
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     TODAY("Today", Icons.Rounded.RestaurantMenu),
@@ -102,6 +107,7 @@ fun ThaliApp(
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     var openDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var hub by rememberSaveable { mutableStateOf(false) }
+    var photo by rememberSaveable { mutableStateOf(false) }
     // Here rather than in the tab, so tapping Today again (or today in History) can bring it back to today.
     val todayVm = viewModel(key = "today") { TodayViewModel(this[APPLICATION_KEY]!!) }
 
@@ -129,6 +135,7 @@ fun ThaliApp(
             WidgetAction.TYPE -> todayVm.requestType()
             WidgetAction.SCAN -> todayVm.openAdd(scan = true)
             WidgetAction.HUB -> hub = true
+            WidgetAction.PHOTO -> photo = true
         }
     }
 
@@ -186,6 +193,19 @@ fun ThaliApp(
         }
     }
 
+    if (photo) {
+        val settings = AppGraph.get(LocalContext.current).settings
+        val consented by settings.photoConsent.collectAsStateWithLifecycle()
+        val scope = rememberCoroutineScope()
+        PhotoChooser(
+            consented = consented,
+            onConsent = { if (!consented) scope.launch { settings.agreePhotos() } },
+            onPhoto = { uri, temp -> toToday(); todayVm.onPhoto(uri, temp) },
+            onMessage = todayVm::showMessage,
+            onClose = { photo = false },
+        )
+    }
+
     if (hub) {
         val ui by todayVm.ui.collectAsStateWithLifecycle()
         val mine by todayVm.myFoods.collectAsStateWithLifecycle()
@@ -204,6 +224,7 @@ fun ThaliApp(
                 type = { t -> then { todayVm.onInput(t); todayVm.submit() } },
                 say = { then(todayVm::requestListen) },
                 scan = { then { todayVm.openAdd(scan = true) } },
+                photo = { then { photo = true } },
                 search = { then { todayVm.openAdd() } },
                 copy = { then(todayVm::copyMeal) },
                 pickDay = { hub = false; openDay = null; tab = Tab.HISTORY },

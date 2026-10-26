@@ -1,0 +1,15 @@
+# Chunk 30 answer key: what's on each plate, by eye (2026-10-26). A dish is found when a name the model
+# returns contains one of its spellings (| separates them). "required": should be named; "optional":
+# fine either way (pickle, onion, garnish, unclear bowls). Anything else named counts as extra.
+# Amounts aren't scored on these photos (no one knows them): that's for Yaksh's own meals.
+photo	required	optional
+aloo-paratha-curd-pickle	paratha; curd|dahi|yogurt|raita	pickle|achar|chutney
+aloo-paratha-dal-curd-achar	paratha; dal; curd|dahi|yogurt|raita	pickle|achar|chutney
+chole-bhature	chole|chana|chickpea; bhatur	pickle|achar; onion; chilli|chili; lemon
+dal-bhat	rice|bhat|chawal; dal	sabzi|aloo|tarkari|vegetable|bhindi|okra; soup|saag|greens|curry
+idli-vada-sambar-chutney	idli; vada; sambar; chutney	
+masala-dosa-sambar	dosa; sambar; chutney	butter
+poha-jalebi	poha; jalebi	tomato; onion; sev; salad
+rajma-chawal-thali	rajma; rice|pulao|chawal	raita|curd; saag|palak|spinach|sabzi|greens|methi; onion|salad; chips|papad|banana|fritter|pakora|fry
+thali-before	puri|poori; chole|chana; dal; aloo|potato	papad; raita|curd|kheer; sabzi|corn|palak|methi|saag|vegetable; pickle|achar
+thali-darjeeling	roti|chapati|paratha; rice|pulao; curd|dahi|raita; papad	salad|cabbage; soup|dal|kadhi; curry|kofta|paneer|chicken|sabzi|vegetable|korma

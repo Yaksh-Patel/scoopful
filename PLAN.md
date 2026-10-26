@@ -170,7 +170,7 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
   and retailers). Neither gives nutrition, so none was added: the label photo is the path. Sending a new packet back
   to Open Food Facts needs an account and its write API: not built (backlog if wanted).
 
-### Chunk 30 — Photo logging · `opus`
+### Chunk 30 — Photo logging · `opus` · ✅ DONE 2026-10-26
 - Camera or gallery, from the add hub → a vision model (Gemini, free tier) **names the dishes and
   amounts only** → the same chips → numbers from the food DB. The rule holds: no number from the model.
 - Says what is sent (the photo) before first use; nothing is stored off the phone.
@@ -204,6 +204,8 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
 
 Ordered roughly by value. Each is small unless marked.
 
+0. **Photo chutneys** (chunk 30): "green chutney" and "tomato chutney" from a photo both landed on Plum chutney
+   (ambiguous match). Look at how chutney names match, for text too. Small.
 1. **"ghar ki dal" matched as "dal"** (seen in chunk 35): Groq returned only "dal", so the user's own recipe wasn't
    offered. Fix in matching, not the prompt: when the typed sentence contains a My food's whole name, that food wins
    (whole-name match only; "dal" alone must not pull it in). ~1–1.5 h with tests.

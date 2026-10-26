@@ -22,6 +22,8 @@ import com.yaksh.thali.parse.CloudRotation
 import com.yaksh.thali.parse.GeminiCloudMealParser
 import com.yaksh.thali.parse.OpenAiMealParser
 import com.yaksh.thali.parse.GeminiNanoMealParser
+import com.yaksh.thali.parse.GeminiPhotoMealParser
+import com.yaksh.thali.parse.PhotoMealParser
 import com.yaksh.thali.parse.MealParser
 import com.yaksh.thali.parse.ParserAvailability
 import com.yaksh.thali.remind.ReminderReceiver
@@ -93,6 +95,11 @@ class AppGraph private constructor(context: Context) {
     val foods = FoodDatabase(context, mine = log)
     val memory = PrefsChoiceMemory(context)
     val health = HealthSync(context, log)
+    /** Meal photos (chunk 30): Gemini names the dishes, on the user's Gemini key and its models that are on. */
+    val photoParser: PhotoMealParser = GeminiPhotoMealParser(
+        key = { cloudKeys.getValue(CloudProvider.GEMINI).get() },
+        models = { CloudModel.entries.filter { it.provider == CloudProvider.GEMINI && it in settings.modelsOn.value }.map { it.id } },
+    )
     /** Nutrition labels from photos (chunk 29): on-device text recognition, nothing sent anywhere. */
     val labelReader: LabelReader = MlKitLabelReader(context)
 

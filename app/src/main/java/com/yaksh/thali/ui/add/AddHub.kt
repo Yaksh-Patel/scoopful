@@ -73,6 +73,7 @@ class HubActions(
     val type: (String) -> Unit,
     val say: () -> Unit,
     val scan: () -> Unit,
+    val photo: () -> Unit,
     val search: () -> Unit,
     val copy: () -> Unit,
     val pickDay: () -> Unit,
@@ -109,7 +110,7 @@ fun AddHub(
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Way(0, Icons.Rounded.Mic, "Say it", null, Modifier.weight(1f), onClick = actions.say)
                 Way(1, ThaliIcons.Barcode, "Scan", "barcode", Modifier.weight(1f), onClick = actions.scan)
-                Way(2, Icons.Rounded.PhotoCamera, "Photo", "soon", Modifier.weight(1f), onClick = null)
+                Way(2, Icons.Rounded.PhotoCamera, "Photo", "of the plate", Modifier.weight(1f), onClick = actions.photo)
                 Way(3, Icons.Rounded.Search, "Search", "food list", Modifier.weight(1f), onClick = actions.search)
             }
 

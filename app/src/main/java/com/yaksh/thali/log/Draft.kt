@@ -139,6 +139,9 @@ data class DraftItem(
         /** What a list item's entry records as its sentence: there wasn't one. */
         const val LIST_INPUT = "[food list]"
 
+        /** What a photo's entries record as their sentence (chunk 30). */
+        const val PHOTO_INPUT = "[photo]"
+
         /** A meal copied from another day ([Repeats.mealCopy]). */
         const val COPIED_INPUT = "[copied]"
 

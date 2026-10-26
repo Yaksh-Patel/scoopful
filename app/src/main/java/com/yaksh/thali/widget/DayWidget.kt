@@ -117,6 +117,7 @@ enum class WidgetAction(val label: String, val icon: Int) {
     SAY("Say", R.drawable.widget_mic),
     TYPE("Type", R.drawable.widget_keyboard),
     SCAN("Scan", R.drawable.widget_scan),
+    PHOTO("Photo", R.drawable.widget_camera),
     HUB("More", R.drawable.widget_add);
 
     companion object {
@@ -158,8 +159,12 @@ private fun Content(day: DayWidget.Day) {
                 Text("of ${Amounts.kcal(day.target.toDouble())} kcal", style = TextStyle(color = inkSoft, fontSize = 13.sp))
                 Text(status, style = TextStyle(color = ink, fontSize = 15.sp, fontWeight = FontWeight.Medium))
                 Spacer(GlanceModifier.height(10.dp))
+                // As many ways in as fit beside the ring (44 dp each), More always last.
+                val room = LocalSize.current.width - 86.dp - 14.dp - 24.dp
+                val fit = (room.value / 44).toInt().coerceIn(1, WidgetAction.entries.size)
+                val shown = WidgetAction.entries.filter { it != WidgetAction.HUB }.take(fit - 1) + WidgetAction.HUB
                 Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.Bottom) {
-                    WidgetAction.entries.forEachIndexed { i, a ->
+                    shown.forEachIndexed { i, a ->
                         if (i > 0) Spacer(GlanceModifier.defaultWeight())
                         Button(a)
                     }

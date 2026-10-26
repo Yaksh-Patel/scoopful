@@ -1,6 +1,6 @@
 # Status — Plan 2
 
-**Current chunk:** 30 — Photo logging (PLAN.md): build on web photos, score on Yaksh's own meals later. Chunks 18–29 and 31–35 done; then the backlog (PLAN.md).
+**Current chunk:** Backlog (PLAN.md "Backlog"): all of Plan 2's chunks (18–35) are done.
 **Decided 2026-10-25:** name **Scoopful** (26); nutrients **fibre + cholesterol** only (28).
 **Waiting on Yaksh (not blocking):** a few of his own packet labels to add to `evals/labels/` (29 was built on 19 Open Food
 Facts photos); 5–10 of his own meals with what was in them, to score chunk 30.
@@ -8,7 +8,7 @@ Facts photos); 5–10 of his own meals with what was in them, to score chunk 30.
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
 (~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.
-**Waiting on Yaksh:** phone test of `scoopful-chunk29-35-debug.apk` (the only APK kept: chunks 27–35 and 29; same package, so
+**Waiting on Yaksh:** phone test of `scoopful-chunk27-35-debug.apk` (the only APK kept: chunks 27–35; same package, so
 it installs over his data; log DB v3 → v6 then runs on his real log: **make a backup first in You → Backup & export
 once installed, before anything else**); `evals/data-review.md` (not blocking); a look at `tools/cholesterol_gaps.csv`
 (105 dishes left unknown; my calls, see chunk 28).
@@ -21,7 +21,7 @@ differ from the AVD); Health Connect with Fit; cold start time of the **release*
 (INDB licence), then `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
 **Phone-only, still unseen:** Nano parsing, real latency, IME on a real keyboard, a real barcode scan, inline speech
 recognising words (the AVD can't), the row→sheet morph at full speed.
-**Last updated:** 2026-10-26 (chunk 29)
+**Last updated:** 2026-10-26 (chunk 30)
 
 ---
 
@@ -76,6 +76,27 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 
 ## Log
+
+### 2026-10-26 — chunk 30 DONE: photo logging
+- **Parser:** `parse/PhotoMealParser.kt`, Gemini with the photo inline (base64), the same response schema as text,
+  variant `ph1-plate` (name what's on the plate, count what can be counted, a bowl = 1 katori, skip garnish; never
+  numbers of nutrition). Every item comes back **ASSUMED**, so every chip is highlighted for the user to confirm. Tries
+  each Gemini model that's on, in turn (quota/busy → next). The photo is shrunk on the phone first (`photo/MealPhoto.kt`:
+  ≤1024 px, JPEG 82, upright via ImageDecoder): ~150 kB.
+- **Eval on 10 Wikimedia Commons photos** (CC BY/BY-SA, `evals/photos/ATTRIBUTION.md`, key by eye in `key.tsv`):
+  `./gradlew :app:testDebugUnitTest --tests '*PhotoEvalRun*' -PphotoEval` (10 calls of free quota) →
+  **27 of 28 dishes found, 2 extras among 44 named** (`evals/runs/photos-ph1-plate-2026-10-26T16-51-46.md`). The miss: fried rice named "veg biryani". Counts looked
+  right (3 idli, 2 bhature, 4 puri). Amounts aren't scored on web photos (unknown): **Yaksh's own meals will score those.**
+- **App:** the add hub's Photo (was "soon"): Take a photo (camera app, no permission) or Choose one (photo picker).
+  First use explains what's sent: the shrunk photo to Google with the user's key; Scoopful keeps no copy; on the free
+  tier Google may use it to improve products (stated plainly: the plan's "nothing stored off the phone" can't be
+  promised on the free tier). No Gemini key → a message pointing to You → Models. The widget gained a Photo button and
+  now shows as many buttons as fit its width, More always last.
+- AVD: Gemini key re-entered (wiped by chunk 33's restore test) → hub → Photo → consent → idli plate → "Got it: 5 items ·
+  Read by Gemini, from the photo": 3 idli, 1 vada, 2 katori sambar, coconut chutney, and green + tomato chutney landed on
+  one "Plum chutney" chip (ambiguous match, 9 other candidates) → saved, entries carry `[photo]`.
+- JVM 240 (+3 `PhotoParserTest`; `PhotoEvalRun` skipped unless asked).
+- Release APK is now 17.5 MB (was 4.9): chunk 29's bundled on-device text model. Size isn't a constraint (2026-10-23).
 
 ### 2026-10-26 — chunk 29 DONE: Indian packets, label photos
 - **Test set without waiting on photos:** 19 nutrition-table photos of Indian packets from Open Food Facts (CC BY-SA,

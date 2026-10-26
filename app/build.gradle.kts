@@ -81,9 +81,9 @@ tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("evals/match_key.tsv"))
     inputs.file(file("src/main/assets/thali-foods.db"))
     // `./eval cloud` passes these to CloudEvalRun (skipped without them); never cached.
-    val cloud = listOf("cloudEval", "cloudSubset", "cloudModel", "cloudVariant", "cloudPaceMs", "cloudProvider", "cloudBatch")
+    val cloud = listOf("cloudEval", "cloudSubset", "cloudModel", "cloudVariant", "cloudPaceMs", "cloudProvider", "cloudBatch", "photoEval")
     cloud.forEach { p -> project.findProperty(p)?.let { systemProperty("thali.$p", it) } }
-    if (project.hasProperty("cloudEval")) outputs.upToDateWhen { false }
+    if (project.hasProperty("cloudEval") || project.hasProperty("photoEval")) outputs.upToDateWhen { false }
 }
 
 kotlin {

@@ -24,6 +24,7 @@ import com.yaksh.thali.log.Recents
 import com.yaksh.thali.log.Repeats
 import com.yaksh.thali.online.BarcodeLookup
 import com.yaksh.thali.online.OnlineSearch
+import com.yaksh.thali.parse.CloudProvider
 import com.yaksh.thali.parse.MealParser
 import com.yaksh.thali.parse.ParseException
 import com.yaksh.thali.parse.ParsedItem
@@ -54,6 +55,9 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.WeekFields
 import java.util.Locale
+import com.yaksh.thali.photo.MealPhoto
+import android.net.Uri
+import java.io.File
 
 data class TodayUi(
     /** The day on screen: today, or one swiped or picked to. */
@@ -280,6 +284,45 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
     }
 
     fun showMessage(text: String) = _ui.update { it.copy(message = text) }
+
+    /**
+     * A meal photo (chunk 30): shrunk here, named by Gemini, then the same chips as typing, every one
+     * highlighted (a photo's amounts are a guess). [temp]: the camera's file, deleted once read.
+     */
+    fun onPhoto(uri: Uri, temp: File? = null) {
+        if (_ui.value.parsing) return
+        if (graph.cloudKeys.getValue(CloudProvider.GEMINI).get() == null) {
+            temp?.delete()
+            _ui.update { it.copy(message = "Photos need a Gemini key: You → Models. The key is free from Google AI Studio.") }
+            return
+        }
+        _ui.update { it.copy(parsing = true, message = null) }
+        viewModelScope.launch {
+            try {
+                val jpeg = MealPhoto.prepare(getApplication(), uri)
+                val items = graph.photoParser.parse(jpeg).getOrThrow()
+                if (items.isEmpty()) {
+                    _ui.update { it.copy(message = "No food found in that photo. Try closer, from above, in good light.") }
+                } else {
+                    val drafted = items.map { draftItem(it) }
+                    _ui.update { it.copy(draft = it.draft.append(drafted, DraftItem.PHOTO_INPUT), readBy = "Gemini, from the photo") }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ParseException.Offline) {
+                _ui.update { it.copy(message = "Photos need a connection. Type or say it instead.") }
+            } catch (e: ParseException.BadKey) {
+                _ui.update { it.copy(message = "Gemini didn't accept the key. Check it in You → Models.") }
+            } catch (e: ParseException.QuotaExhausted) {
+                _ui.update { it.copy(message = "Gemini's free limit is used up for today. Type or say it instead.") }
+            } catch (e: Exception) {
+                _ui.update { it.copy(message = "Couldn't read that photo. Try again, or type it.") }
+            } finally {
+                temp?.delete()
+                _ui.update { it.copy(parsing = false) }
+            }
+        }
+    }
 
     private suspend fun draftItem(item: ParsedItem): DraftItem {
         val match = foods.match(item.name, memory)

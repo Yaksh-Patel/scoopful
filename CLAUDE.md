@@ -116,6 +116,8 @@ If you ever find yourself asking the model for a calorie count, the design has g
   sum for composites and recipes (an unknown part makes the whole's fibre/cholesterol unknown).
 - Label photos (chunk 29): `label/` (ML Kit text recognition → `LabelParser`, pure). A figure it doubts is left empty
   with a hint, never filled: `LabelParserTest` gates on 0 wrong over `evals/labels/` (re-record readings: `tools/label_ocr.sh`).
+- Meal photos (chunk 30): `parse/PhotoMealParser.kt` (Gemini, every item ASSUMED), `photo/MealPhoto.kt` (shrink on the
+  phone), hub → `ui/add/PhotoChooser.kt` (consent on first use). Eval: `PhotoEvalRun` with `-PphotoEval` (spends quota).
 - Speech: `speech/SpeechInput.kt` (SpeechRecognizer, en-IN, partials + RMS waveform in the input bar); RECORD_AUDIO on
   first mic tap; refused, no recogniser, or a service error → the system dialog. The AVD can't recognise (no network
   speech, no offline en-IN pack): it shows the bar and waveform, then falls back.

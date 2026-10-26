@@ -51,6 +51,15 @@ class Settings(context: Context) {
     private val _healthConnect = MutableStateFlow(false)
     val healthConnect: StateFlow<Boolean> = _healthConnect.asStateFlow()
 
+    /** The user has read what a meal photo sends, and where (chunk 30). Asked once. */
+    private val _photoConsent = MutableStateFlow(false)
+    val photoConsent: StateFlow<Boolean> = _photoConsent.asStateFlow()
+
+    suspend fun agreePhotos() {
+        _photoConsent.value = true
+        withContext(Dispatchers.IO) { prefs.edit().putBoolean(PHOTO_CONSENT, true).apply() }
+    }
+
     /** Meal reminders (chunk 32), all off until switched on. */
     private val _reminders = MutableStateFlow(Reminder.DEFAULTS)
     val reminders: StateFlow<Map<Meal, Reminder>> = _reminders.asStateFlow()
@@ -107,6 +116,7 @@ class Settings(context: Context) {
         if (stored == null) prefs.edit().putString(TARGET_HISTORY, _targetHistory.value.encode()).apply()
         _goals.value = Goal.entries.associateWith { TargetHistory.decode(prefs.getString(it.prefsKey, null), 0, SINCE_ALWAYS) }
         _healthConnect.value = prefs.getBoolean(HEALTH_CONNECT, false)
+        _photoConsent.value = prefs.getBoolean(PHOTO_CONSENT, false)
         _reminders.value = Reminder.DEFAULTS.mapValues { (m, d) -> Reminder.decode(prefs.getString(REMINDER + m.name, null), d) }
         _profile.value = Profile(
             sex = prefs.getString(SEX, null)?.let { n -> Sex.entries.firstOrNull { it.name == n } } ?: Sex.AVERAGE,
@@ -254,6 +264,7 @@ class Settings(context: Context) {
         private const val SIZE = "size_"
         private const val REMINDER = "reminder_"
         private const val HEALTH_CONNECT = "health_connect"
+        private const val PHOTO_CONSENT = "photo_consent"
         const val DEFAULT_TARGET_KCAL = 2000
         val TARGET_RANGE = 800..5000
         private const val TARGET_KCAL = "target_kcal"

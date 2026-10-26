@@ -106,6 +106,8 @@ If you ever find yourself asking the model for a calorie count, the design has g
   `LocalReduceMotion` = system "Remove animations": Compose snaps its own animations; loops and `delay` sequences check it.
   No endless loops on screens that can sit open (the katori's steam plays a few cycles, ≤ once a minute); animate
   in a layer or the layout/draw phase, never by re-measuring a shadowed parent (chunk 27 tab-bar lesson).
+- Home-screen widget (chunk 31): `widget/DayWidget.kt` (Glance; ring = tinted bitmap masks). Buttons open MainActivity
+  with a `WidgetAction` extra; AppGraph redraws it after every save.
 - Speech: `speech/SpeechInput.kt` (SpeechRecognizer, en-IN, partials + RMS waveform in the input bar); RECORD_AUDIO on
   first mic tap; refused, no recogniser, or a service error → the system dialog. The AVD can't recognise (no network
   speech, no offline en-IN pack): it shows the bar and waveform, then falls back.

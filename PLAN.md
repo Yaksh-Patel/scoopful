@@ -172,7 +172,7 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
 - Says what is sent (the photo) before first use; nothing is stored off the phone.
 - **Done when:** eval on a small set of real thali photos Yaksh provides; AVD with a sample image.
 
-### Chunk 31 — Home-screen widget · `sonnet`
+### Chunk 31 — Home-screen widget · `sonnet` · ✅ DONE 2026-10-26
 - Glance widget: today's ring and total; buttons for the add hub's ways in (speak / type / scan /
   photo / usuals) that open the app there. Uses the new name and icon.
 - **Done when:** widget placed on the AVD home screen, updates after a save.

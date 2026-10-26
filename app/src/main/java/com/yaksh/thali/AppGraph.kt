@@ -21,13 +21,16 @@ import com.yaksh.thali.parse.OpenAiMealParser
 import com.yaksh.thali.parse.GeminiNanoMealParser
 import com.yaksh.thali.parse.MealParser
 import com.yaksh.thali.parse.ParserAvailability
+import com.yaksh.thali.widget.DayWidget
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -35,6 +38,7 @@ import kotlinx.coroutines.launch
  * One of each for the whole app. Today, a past day and the calendar share them, so an edit on one
  * screen shows on the others: [MealLog] re-queries its flows on its own writes only.
  */
+@OptIn(FlowPreview::class)
 class AppGraph private constructor(context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val nano = GeminiNanoMealParser()
@@ -106,10 +110,23 @@ class AppGraph private constructor(context: Context) {
         if (key) ParserAvailability.Ready else n
     }.stateIn(scope, SharingStarted.Eagerly, null)
 
+    init {
+        // The home-screen widget redraws after every save and target change (and on each launch,
+        // which catches the 04:00 roll-over). Debounced: a meal saves several rows at once.
+        val app = context.applicationContext
+        scope.launch(Dispatchers.Default) {
+            combine(log.entryWrites, settings.targetHistory) { w, t -> w to t }
+                .debounce(WIDGET_DEBOUNCE_MS)
+                .collect { runCatching { DayWidget.refresh(app) }.onFailure { Log.w("Thali", "widget: $it") } }
+        }
+    }
+
     private fun online(): Boolean = connectivity?.getNetworkCapabilities(connectivity.activeNetwork)
         ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
 
     companion object {
+        private const val WIDGET_DEBOUNCE_MS = 400L
+
         @Volatile private var instance: AppGraph? = null
 
         fun get(context: Context): AppGraph =

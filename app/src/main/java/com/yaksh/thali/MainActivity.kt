@@ -1,5 +1,6 @@
 package com.yaksh.thali
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -22,11 +23,23 @@ import com.yaksh.thali.ui.LocalReduceMotion
 import com.yaksh.thali.ui.rememberReduceMotion
 import com.yaksh.thali.ui.onboarding.OnboardingScreen
 import com.yaksh.thali.ui.theme.Thali
+import com.yaksh.thali.widget.WidgetAction
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
+    /** A home-screen widget button that opened (or reopened) the app; ThaliApp acts on it once. */
+    private val widgetAction = MutableStateFlow<WidgetAction?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        WidgetAction.of(intent.getStringExtra(WidgetAction.EXTRA))?.let { widgetAction.value = it }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Not again after a rotation or process restore: the intent is the same one.
+        if (savedInstanceState == null) widgetAction.value = WidgetAction.of(intent.getStringExtra(WidgetAction.EXTRA))
         val settings = AppGraph.get(this).settings
         setContent {
             val choice by settings.theme.collectAsStateWithLifecycle()
@@ -46,7 +59,10 @@ class MainActivity : ComponentActivity() {
                         when (first) {
                             null -> Box(Modifier.fillMaxSize().background(Thali.surface))
                             true -> OnboardingScreen()
-                            false -> ThaliApp()
+                            false -> {
+                                val action by widgetAction.collectAsStateWithLifecycle()
+                                ThaliApp(action, onWidgetAction = { widgetAction.value = null })
+                            }
                         }
                     }
                 }

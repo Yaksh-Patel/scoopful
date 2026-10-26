@@ -1,6 +1,6 @@
 # Status — Plan 2
 
-**Current chunk:** 29 — Indian packets: label scan and more barcode sources (PLAN.md). Chunks 18–28 done.
+**Current chunk:** 32 — Water and reminders (PLAN.md). Chunks 18–28 and 31 done; 29 and 30 wait on Yaksh's photos.
 **Decided 2026-10-25:** name **Scoopful** (26); nutrients **fibre + cholesterol** only (28).
 **Waiting on Yaksh for chunk 29:** 3–5 photos of Indian packet labels.
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` (Gemini free tier: 20 calls/day/model).
@@ -16,7 +16,7 @@ the tab switch (fixed on the AVD, the stutter was reported on the phone); the + 
 (INDB licence), then `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
 **Phone-only, still unseen:** Nano parsing, real latency, IME on a real keyboard, a real barcode scan, inline speech
 recognising words (the AVD can't), the row→sheet morph at full speed.
-**Last updated:** 2026-10-26 (chunk 28)
+**Last updated:** 2026-10-26 (chunk 31)
 
 ---
 
@@ -71,6 +71,18 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 
 ## Log
+
+### 2026-10-26 — chunk 31 DONE: home-screen widget
+- `widget/DayWidget.kt` (Glance 1.1.1): 4×2 "Scoopful today": ring + kcal, "of 2,000 kcal", "1,332 left", buttons Say ·
+  Type · Scan · More (the add hub; Photo waits for chunk 30). Small (2×2) size: ring only, a tap opens the hub.
+- Glance can't draw: the ring is two white bitmap masks tinted with day/night `ColorProvider`s from the theme tokens,
+  so it follows the phone's dark theme with no redraw (checked). Icons are vector drawables (Material paths).
+- Buttons start MainActivity (now `singleTop`) with an extra (`WidgetAction`); ThaliApp acts on it once: Say =
+  `requestListen`, Type = new `requestType` (input bar focused, keyboard up), Scan = Add sheet scanning, More = hub.
+- Freshness: AppGraph redraws it on every log write and target change (debounced 400 ms; skipped when none placed),
+  plus `updatePeriodMillis` 30 min for the 04:00 roll-over. `Settings.awaitLoaded()` so a cold widget never shows defaults.
+- AVD: placed from the widget picker; Type → Today with the keyboard; logged a banana → widget 563 → 668 kcal; dark;
+  More → hub. A "Can't load widget" tile already on the AVD home page isn't ours. JVM 212.
 
 ### 2026-10-26 — chunk 28 DONE: fibre and cholesterol
 - **Data check (the finding):** INDB's cholesterol counts egg, chicken, fish, curd, butter, ghee and cheese but **not

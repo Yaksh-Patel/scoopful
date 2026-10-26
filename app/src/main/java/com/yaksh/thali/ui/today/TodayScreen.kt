@@ -229,6 +229,8 @@ fun TodayScreen(
                     onSearch = { vm.openAdd() },
                     listenNow = ui.listen,
                     onListenStarted = vm::listenStarted,
+                    typeNow = ui.type,
+                    onTypeStarted = vm::typeStarted,
                 )
             }
         },

@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -34,6 +35,9 @@ class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatcher
 
     /** Bumped on every entry write; [day] re-queries on each bump. */
     private val writes = MutableStateFlow(0L)
+
+    /** Changes on every entry write: the home-screen widget redraws on it. */
+    val entryWrites: StateFlow<Long> get() = writes
 
     /** Bumped on every write to the user's foods. */
     private val foodWrites = MutableStateFlow(0L)

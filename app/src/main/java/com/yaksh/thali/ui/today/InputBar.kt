@@ -73,8 +73,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.content.ContextCompat
@@ -108,6 +111,9 @@ fun InputBar(
     /** The add hub's "Say it": listen now, as if the mic were tapped, and say so with [onListenStarted]. */
     listenNow: Boolean = false,
     onListenStarted: () -> Unit = {},
+    /** The widget's "Type": focus the field with the keyboard up, and say so with [onTypeStarted]. */
+    typeNow: Boolean = false,
+    onTypeStarted: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
@@ -167,6 +173,15 @@ fun InputBar(
         else -> if (parsing) "Reading your meal…" else "What did you eat?"
     }
     val source = remember { MutableInteractionSource() }
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(typeNow) {
+        if (typeNow) {
+            onTypeStarted()
+            focus.requestFocus()
+            keyboard?.show()
+        }
+    }
     val focused by source.collectIsFocusedAsState()
     val edge by animateColorAsState(if (focused || speech.listening) Thali.accent else Thali.surfaceEdge, label = "edge")
     val shape = RoundedCornerShape(30.dp)
@@ -192,7 +207,7 @@ fun InputBar(
                     TextField(
                         value = text,
                         onValueChange = onText,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).focusRequester(focus),
                         interactionSource = source,
                         placeholder = { Text(hint, color = Thali.textSecondary, style = MaterialTheme.typography.bodyLarge) },
                         maxLines = 4,

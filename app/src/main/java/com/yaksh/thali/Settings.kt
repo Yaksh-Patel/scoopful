@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -73,6 +74,13 @@ class Settings(context: Context) {
     private val _onboarding = MutableStateFlow<Boolean?>(null)
     val onboarding: StateFlow<Boolean?> = _onboarding.asStateFlow()
 
+    private val loaded = MutableStateFlow(false)
+
+    /** Returns once [load] has run: for readers outside the UI (the home-screen widget) that can't show defaults first. */
+    suspend fun awaitLoaded() {
+        loaded.first { it }
+    }
+
     suspend fun load() = withContext(Dispatchers.IO) {
         // First, before anything below writes to the file: an empty one is a fresh install.
         val stage = prefs.getString(ONBOARDING, null)
@@ -109,6 +117,7 @@ class Settings(context: Context) {
             usesDay = day
             _usesToday.value = decodeUses(prefs.getString(USES, null))
         }
+        loaded.value = true
     }
 
     /** Finished or skipped: either way it's never shown again. */

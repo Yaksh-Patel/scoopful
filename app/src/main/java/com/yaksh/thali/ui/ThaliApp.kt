@@ -74,6 +74,7 @@ import com.yaksh.thali.ui.settings.SettingsScreen
 import com.yaksh.thali.ui.theme.Thali
 import com.yaksh.thali.ui.today.TodayScreen
 import com.yaksh.thali.ui.today.TodayViewModel
+import com.yaksh.thali.widget.WidgetAction
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.math.roundToInt
@@ -93,7 +94,11 @@ private enum class Tab(val label: String, val icon: ImageVector) {
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun ThaliApp() {
+fun ThaliApp(
+    /** A home-screen widget button that opened the app; [onWidgetAction] once it's been acted on. */
+    widgetAction: WidgetAction? = null,
+    onWidgetAction: () -> Unit = {},
+) {
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     var openDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var hub by rememberSaveable { mutableStateOf(false) }
@@ -112,6 +117,19 @@ fun ThaliApp() {
         todayVm.copyEntries(es)
         openDay = null
         toToday()
+    }
+
+    LaunchedEffect(widgetAction) {
+        val a = widgetAction ?: return@LaunchedEffect
+        onWidgetAction()
+        openDay = null
+        toToday()
+        when (a) {
+            WidgetAction.SAY -> todayVm.requestListen()
+            WidgetAction.TYPE -> todayVm.requestType()
+            WidgetAction.SCAN -> todayVm.openAdd(scan = true)
+            WidgetAction.HUB -> hub = true
+        }
     }
 
     // Rows grow into their sheets (chunk 24): every screen shares one transition scope, and sheets

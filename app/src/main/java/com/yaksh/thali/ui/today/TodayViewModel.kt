@@ -82,6 +82,8 @@ data class TodayUi(
     val loggedInWeek: Set<LocalDate> = emptySet(),
     /** "Say it" from the add hub: the input bar starts listening, then calls [TodayViewModel.listenStarted]. */
     val listen: Boolean = false,
+    /** "Type" from the home-screen widget: the input bar takes focus, keyboard up, then calls [TodayViewModel.typeStarted]. */
+    val type: Boolean = false,
 ) {
     val isToday get() = day == today
 }
@@ -324,6 +326,8 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
     /** "Say it" in the add hub: Today's input bar listens, as if its mic were tapped. */
     fun requestListen() = _ui.update { it.copy(listen = true) }
     fun listenStarted() = _ui.update { it.copy(listen = false) }
+    fun requestType() = _ui.update { it.copy(type = true) }
+    fun typeStarted() = _ui.update { it.copy(type = false) }
 
     // ---- Adding from the food list (works without the parser) ----
 

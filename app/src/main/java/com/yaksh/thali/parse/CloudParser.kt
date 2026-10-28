@@ -23,31 +23,54 @@ enum class CloudProvider(
     val prefKey: String,
     /** How its keys start, to catch a key pasted into the wrong row. */
     val keyPrefix: String,
-    val keyWhere: String,
+    /** The page where a key is made (checked 2026-10-28); shown without https:// and opened on a tap. */
+    val keyUrl: String,
     /** Shown before a key is pasted. */
     val terms: String,
     /** No charge per call. Paid providers start switched off, and are asked only after the free ones. */
     val free: Boolean,
+    /** How to get a key, for someone who has never made one: after "Open <keyUrl>", before "paste it below". */
+    val steps: List<String>,
 ) {
     GEMINI(
-        "Gemini", "Google", "gemini_key", "AIza", "aistudio.google.com/apikey",
+        "Gemini", "Google", "gemini_key", "AIza", "https://aistudio.google.com/apikey",
         "Free: 20 meals a day. On the free tier Google may use what's sent to improve its products, and people at Google may read it.",
         free = true,
+        steps = listOf(
+            "Sign in with your Google (Gmail) account.",
+            "Tap \u201cCreate API key\u201d. If it asks, accept the terms and let it create a project.",
+            "Copy the key. It starts with AIza.",
+        ),
     ),
     GROQ(
-        "Groq", "Groq", "groq_key", "gsk_", "console.groq.com/keys",
+        "Groq", "Groq", "groq_key", "gsk_", "https://console.groq.com/keys",
         "Free: about 150 meals a day. Groq runs open models and doesn't train on what's sent.",
         free = true,
+        steps = listOf(
+            "Sign up free with Google or your email. No card needed.",
+            "Tap \u201cCreate API Key\u201d and name it anything, like Scoopful.",
+            "Copy the key at once (it's shown only once). It starts with gsk_.",
+        ),
     ),
     CLAUDE(
-        "Claude", "Anthropic", "claude_key", "sk-ant-", "the Claude Console → API keys",
+        "Claude", "Anthropic", "claude_key", "sk-ant-", "https://platform.claude.com/settings/keys",
         "Paid per use from the credits on your Anthropic account.",
         free = false,
+        steps = listOf(
+            "Sign in, and add credits under Billing (a few dollars lasts months of meals).",
+            "Tap \u201cCreate Key\u201d and name it anything, like Scoopful.",
+            "Copy the key. It starts with sk-ant-.",
+        ),
     ),
     OPENAI(
-        "ChatGPT", "OpenAI", "openai_key", "sk-", "platform.openai.com/api-keys",
-        "Paid per use from the credits on your OpenAI account.",
+        "ChatGPT", "OpenAI", "openai_key", "sk-", "https://platform.openai.com/api-keys",
+        "Paid per use from the credits on your OpenAI account. A ChatGPT Plus subscription doesn't include API use.",
         free = false,
+        steps = listOf(
+            "Sign in, and add credits under Billing (a few dollars lasts months of meals).",
+            "Tap \u201cCreate new secret key\u201d and name it anything, like Scoopful.",
+            "Copy the key at once (it's shown only once). It starts with sk-.",
+        ),
     ),
     ;
 

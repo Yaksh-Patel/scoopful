@@ -27,7 +27,7 @@ If you ever find yourself asking the model for a calorie count, the design has g
 - Prompt/schema/model-setting combinations are **variants** (`parse/NanoVariants.kt`). Never
   change one in place: add a new id, compare it in Scoopful Eval (debug only, no icon: `adb shell am start -n com.yaksh.thali/.eval.EvalActivity`), then switch `DEFAULT`.
 - **Cloud parsers** (`parse/CloudParser.kt`): Gemini, Groq (`openai/gpt-oss-120b`), Claude (`claude-opus-5-5`),
-  OpenAI (`gpt-6-luna`), plain HTTPS via `net/Http`, one prompt (`CloudVariants`) and `MealRules` for all.
+  OpenAI (`gpt-6-luna`), plain HTTPS via `net/Http`, one prompt (`CloudVariants`, c2 since 2026-10-28) and `MealRules` for all.
   A key is per `CloudProvider`; a rotation seat is a `CloudModel` (3 Gemini models on one key, each its own
   20/day). `CloudRotation` gives each meal to the next usable seat, free seats always before paid (no setting since
   chunk 25; free and paid each keep their own turn); one that's limited/out of credit/refusing its key rests (Yaksh, 2026-10-23: "rotate so it never hits the limit"). Free seats start on, paid (Claude,

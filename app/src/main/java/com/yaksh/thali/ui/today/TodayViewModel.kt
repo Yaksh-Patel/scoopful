@@ -73,6 +73,8 @@ data class TodayUi(
     val draft: Draft = Draft(),
     /** A parse problem or a "nothing to log" note, shown above the input bar. */
     val message: String? = null,
+    /** With [message]: what "Search the food list" looks for, when the sentence read as nothing. */
+    val searchFor: String? = null,
     val targetKcal: Int = Settings.DEFAULT_TARGET_KCAL,
     /** The user's katori/bowl/glass/cup, ml. */
     val sizes: Map<String, Double> = Portions.HOUSEHOLD_ML,
@@ -236,7 +238,16 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
         _ui.update { it.copy(input = "", draft = Draft(), sheet = null) }
     }
 
-    fun onInput(text: String) = _ui.update { it.copy(input = text, message = null) }
+    fun onInput(text: String) = _ui.update { it.copy(input = text, message = null, searchFor = null) }
+
+    fun dismissMessage() = _ui.update { it.copy(message = null, searchFor = null) }
+
+    /** The message's "Search the food list": the sentence becomes a search, as when there's no model. */
+    fun searchInstead() {
+        val q = _ui.value.searchFor ?: return
+        _ui.update { it.copy(message = null, searchFor = null) }
+        openAdd(query = q)
+    }
 
     fun submit() {
         val state = _ui.value
@@ -249,12 +260,13 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
             openAdd(query = TextRules.searchQuery(text))
             return
         }
-        _ui.update { it.copy(parsing = true, message = null) }
+        _ui.update { it.copy(parsing = true, message = null, searchFor = null) }
         viewModelScope.launch {
             try {
                 val items = parser.parse(text).getOrThrow()
                 if (items.isEmpty()) {
-                    _ui.update { it.copy(message = "That didn't read as food eaten, so nothing was added.") }
+                    // A model can misjudge a real meal (protein powder read as a supplement, 2026-10-28): never a dead end.
+                    _ui.update { it.copy(message = "That didn't read as food eaten, so nothing was added.", searchFor = TextRules.searchQuery(text)) }
                 } else {
                     val drafted = items.map { draftItem(it) }
                     // New items join any still-unsaved ones: "oh, and a chai" adds to the strip. The

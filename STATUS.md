@@ -21,7 +21,7 @@ differ from the AVD); Health Connect with Fit; cold start time of the **release*
 (INDB licence), then `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
 **Phone-only, still unseen:** Nano parsing, real latency, IME on a real keyboard, a real barcode scan, inline speech
 recognising words (the AVD can't), the row→sheet morph at full speed.
-**Last updated:** 2026-10-26 (chunk 30)
+**Last updated:** 2026-10-28 (phone feedback fixes)
 
 ---
 
@@ -76,6 +76,30 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 
 ## Log
+
+### 2026-10-28 — phone feedback: protein powder, screen sizes, key help, water −
+- **"I had 30 g of leanfit company protien powder and 1 cup of 2% fat milk" → nothing logged** (Yaksh's phone).
+  Reproduced on the JVM: Gemini 3.6 Flash read it, but **3.5 and 3.1 Flash-Lite returned nothing** (protein powder read
+  as a "supplement", then the whole sentence judged not food) and Groq dropped the powder. Rotation hands meals to
+  every seat, so it depended on which one's turn it was. **Prompt C2** (`CloudVariants.C2`, now DEFAULT): supplements =
+  pills/tablets/capsules/vitamins only; protein powder, whey, shakes and bars are food; one food eaten makes it a log.
+  Targeted check (`C2Check`, 18 sentences × 3 seats × both prompts): not-food rows unchanged (12/13 Lite, 13/13 Groq;
+  the 1 miss, "slept at 11", errors in both); food sentences **3–4/5 under C1 → 5/5 under C2 on every seat**.
+  Not the full 277-row eval (quota): **worth running `./eval cloud next` on c2 when Yaksh asks.** Golden rows noise-013
+  (this sentence) and noise-014 ("vitamin D tablet and 2 roti") added; BasisRulesTest now 359/365 (all 3 new items right).
+  AVD: the exact sentence → 2 chips: Milk 2% fat ✓, "leanfit protein powder · not in the food list" → Search → Open Food
+  Facts → "Plant-based protein powder - Leanfit" → 30 g = 118 kcal, 22.5 g protein → saved.
+- **"Didn't read as food" is no longer a dead end:** the message has Search the food list for it, and a ×. It now sits
+  on its own card (in the screenshot it was bare text drawn over the hero), and a short fade sits behind the chips and
+  bar so the scrolling day doesn't show through.
+- **Screen sizes:** at Display size Large the tab bar kept its full width and squeezed the + into a sliver. The bar now
+  takes what the + leaves, and when three labels don't fit only the selected tab shows its label (icons keep their
+  names for TalkBack). Checked on the AVD at Display size Large, at 1.3× font, and as a 720×1600 phone (360 dp) at 1.3×
+  font: Today, the hub, History, You, Models all fit; AVD restored to normal afterwards.
+- **Getting a key, for first-timers:** each provider card now has "How to get a (free) key": 1. Open <site> ↗ (opens
+  the browser; URLs checked 2026-10-28; Claude's moved to platform.claude.com), then 3 plain steps, then "paste it
+  below". `CloudProvider.keyUrl/steps`.
+- **Water:** a − button beside + (the long-press nobody found is gone).
 
 ### 2026-10-26 — chunk 30 DONE: photo logging
 - **Parser:** `parse/PhotoMealParser.kt`, Gemini with the photo inline (base64), the same response schema as text,

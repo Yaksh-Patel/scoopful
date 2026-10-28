@@ -98,6 +98,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import com.yaksh.thali.ui.ThaliCard
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -196,7 +200,14 @@ fun TodayScreen(
             }
         },
         bottomBar = {
-            Column(Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) {
+            // A short fade into the page colour behind the chips, message and bar: the day scrolls under
+            // them, and with nothing behind, its text read through the gaps (2026-10-28).
+            val fade = Thali.surface
+            Column(
+                Modifier.drawBehind {
+                    drawRect(Brush.verticalGradient(0f to fade.copy(alpha = 0f), 28.dp.toPx() / size.height.coerceAtLeast(1f) to fade, 1f to fade))
+                }.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars)),
+            ) {
                 AnimatedVisibility(
                     visible = !ui.draft.isEmpty || ui.parsing,
                     enter = expandVertically(spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow)) + fadeIn(),
@@ -212,12 +223,25 @@ fun TodayScreen(
                     QuickChips(ui.mealCopy, ui.today, ui.usuals, onCopy = vm::copyMeal, onUsual = vm::addRecent)
                 }
                 AnimatedVisibility(visible = ui.message != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                    Text(
-                        ui.message.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Thali.textSecondary,
-                        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 10.dp),
-                    )
+                    // On its own surface: the bar floats over the scrolling day, and bare text read through the hero (2026-10-28).
+                    ThaliCard(Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp), shape = RoundedCornerShape(18.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                ui.message.orEmpty(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Thali.textPrimary,
+                                modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+                            )
+                            IconButton(onClick = vm::dismissMessage) {
+                                Icon(Icons.Rounded.Close, contentDescription = "Dismiss", tint = Thali.textSecondary)
+                            }
+                        }
+                        if (ui.searchFor != null) {
+                            TextButton(onClick = vm::searchInstead, modifier = Modifier.padding(start = 6.dp, bottom = 4.dp)) {
+                                Text("Search the food list for it", color = Thali.accentText)
+                            }
+                        }
+                    }
                 }
                 InputBar(
                     text = ui.input,

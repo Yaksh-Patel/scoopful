@@ -49,6 +49,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -257,6 +259,11 @@ private fun NavBar(selected: Tab, onAdd: () -> Unit, onSelect: (Tab) -> Unit) {
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The pill takes what the + leaves (weight): at a large display size, a large font or on a small
+        // phone it used to keep its full width and squeeze the + into a sliver (2026-10-28).
+        BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+        // Three labels need ~310 dp at 1× font; narrower, only the selected tab keeps its label.
+        val compact = maxWidth < (310 * LocalDensity.current.fontScale).dp
         Box(
             Modifier.shadow(if (Thali.dark) 0.dp else 12.dp, shape, ambientColor = Color(0x33000000), spotColor = Color(0x335A3A00))
                 .background(Thali.surfaceRaised, shape)
@@ -286,14 +293,15 @@ private fun NavBar(selected: Tab, onAdd: () -> Unit, onSelect: (Tab) -> Unit) {
                             .semantics { this.selected = on }
                             // Written only when it moves: an equal write still invalidates the bar, which places it again (a loop).
                             .onPlaced { c -> c.parentLayoutCoordinates?.let { p -> p.localBoundingBoxOf(c).let { r -> if (bounds[t] != r) bounds[t] = r } } }
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .padding(horizontal = if (compact) 12.dp else 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(t.icon, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
-                        Text(" ${t.label}", style = MaterialTheme.typography.labelLarge, color = ink)
+                        Icon(t.icon, contentDescription = if (compact && !on) t.label else null, tint = ink, modifier = Modifier.size(20.dp))
+                        if (!compact || on) Text(" ${t.label}", style = MaterialTheme.typography.labelLarge, color = ink, maxLines = 1, softWrap = false)
                     }
                 }
             }
+        }
         }
         Spacer(Modifier.width(10.dp))
         Box(

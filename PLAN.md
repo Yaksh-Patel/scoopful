@@ -213,6 +213,7 @@ Ordered roughly by value. Each is small unless marked.
    before switching (2+ days of Groq quota). Probably not needed.
 3. **Phone checks** batched for Yaksh (list in STATUS.md): widget, reminders under Pixel battery rules, Health Connect
    with Fit, release cold start, keyboard/slider/tab-switch items from chunks 25–28.
+3b. **Score prompt c2 on the full golden set** (switched on a targeted check, 2026-10-28). Only when Yaksh asks.
 4. **Groq holdout eval**: 198 of 277 rows left; only when Yaksh asks (spends the day's quota).
 5. **Reviews for Yaksh:** `tools/cholesterol_gaps.csv` (105 unknown calls), `evals/data-review.md`.
 6. **Open decisions (STATUS "Blocked / open"):** INDB licence email before any public release; IFCT/AGPL;

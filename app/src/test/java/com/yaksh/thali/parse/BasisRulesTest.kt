@@ -62,7 +62,7 @@ class BasisRulesTest {
         check("upma, 2 idli", "upma" to ASSUMED, "idli" to STATED)
     }
 
-    /** Parity with the Python prototype: 356/362 (98.3%) on the golden set's expected items. */
+    /** Parity with the Python prototype: 356/362 (98.3%); 359/365 since the two protein-powder rows (2026-10-28), all 3 items right. */
     @Test
     fun `golden set accuracy holds`() = assertGolden { it }
 
@@ -87,6 +87,6 @@ class BasisRulesTest {
                 if (got.name == w) ok++
             }
         }
-        assertTrue("basis accuracy $ok/$total", ok >= 356 && total == 362)
+        assertTrue("basis accuracy $ok/$total", ok >= 359 && total == 365)
     }
 }

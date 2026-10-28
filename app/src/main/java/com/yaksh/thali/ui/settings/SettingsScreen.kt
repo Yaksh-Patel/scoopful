@@ -63,6 +63,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -78,6 +83,7 @@ import com.yaksh.thali.food.LabelForm
 import com.yaksh.thali.food.MyFood
 import com.yaksh.thali.food.Portions
 import com.yaksh.thali.goal.Goal
+import com.yaksh.thali.parse.CloudProvider
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.parse.ParserAvailability
 import com.yaksh.thali.ui.IconBubble
@@ -465,11 +471,12 @@ internal fun ModelCard(row: SettingsViewModel.CloudRow, vm: SettingsViewModel) {
             }
             if (!row.saved) {
                 Text(
-                    "${p.terms} Get a key at ${p.keyWhere}.",
+                    p.terms,
                     style = MaterialTheme.typography.bodySmall,
                     color = Thali.textSecondary,
                     modifier = Modifier.padding(top = 12.dp),
                 )
+                KeySteps(p)
                 OutlinedTextField(
                     value = pasted,
                     onValueChange = { pasted = it.trim() },
@@ -510,6 +517,38 @@ internal fun ModelCard(row: SettingsViewModel.CloudRow, vm: SettingsViewModel) {
             confirmButton = { TextButton(onClick = { confirmRemove = false; vm.removeKey(p) }) { Text("Remove") } },
             dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancel") } },
         )
+    }
+}
+
+/**
+ * How to get a key, for someone who has never made one (2026-10-28, Yaksh): numbered steps, the first a
+ * link that opens the provider's key page in the browser.
+ */
+@Composable
+private fun KeySteps(p: CloudProvider) {
+    val uris = LocalUriHandler.current
+    val site = p.keyUrl.removePrefix("https://")
+    Column(
+        Modifier.fillMaxWidth().padding(top = 10.dp).background(Thali.surface, RoundedCornerShape(14.dp)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text("How to get ${if (p.free) "a free" else "a"} key", style = MaterialTheme.typography.labelLarge)
+        Row {
+            Text("1. ", style = MaterialTheme.typography.bodySmall)
+            Text(
+                "Open $site \u2197",
+                style = MaterialTheme.typography.bodySmall.copy(textDecoration = TextDecoration.Underline),
+                color = Thali.accentText,
+                // No browser is not worth a crash.
+                modifier = Modifier.clickable { runCatching { uris.openUri(p.keyUrl) } },
+            )
+        }
+        (p.steps + "Come back here and paste it below, then tap Check and save.").forEachIndexed { i, step ->
+            Row {
+                Text("${i + 2}. ", style = MaterialTheme.typography.bodySmall)
+                Text(step, style = MaterialTheme.typography.bodySmall, color = Thali.textSecondary)
+            }
+        }
     }
 }
 

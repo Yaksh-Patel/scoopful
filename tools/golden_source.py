@@ -286,6 +286,11 @@ R('noise', 'mom made aloo paratha, I ate 2', ('aloo paratha', 2, 'piece'))
 R('noise', 'at office canteen - 1 plate veg pulao', ('veg pulao', 1, 'plate', ['pulao']))
 R('noise', 'yesterday dinner 3 roti and paneer', ('roti', 3, 'piece'), ('paneer', a(1), 'katori'))
 R('noise', 'post workout: 1 banana and a protein shake', ('banana', 1, 'piece'), ('protein shake', a(1), 'glass'))
+# 2026-10-28, from the phone: Flash-Lite read protein powder as a supplement and dropped the whole meal (prompt c2).
+R('noise', 'I had 30 g of leanfit company protien powder and 1 cup of 2% fat milk',
+  ('leanfit protein powder', 30, 'gram', ['protein powder', 'leanfit company protein powder', 'leanfit company protien powder', 'protien powder']),
+  ('milk', 1, 'cup', ['2% fat milk', '2% milk', 'toned milk']))
+R('noise', 'took my vitamin D tablet and 2 roti', ('roti', 2, 'piece'))
 R('noise', 'snack time!! 2 samosa 🙂', ('samosa', 2, 'piece'))
 R('noise', 'had chai twice today', ('chai', 2, 'cup'))
 R('noise', 'skipped lunch, only had an apple', ('apple', 1, 'piece'))

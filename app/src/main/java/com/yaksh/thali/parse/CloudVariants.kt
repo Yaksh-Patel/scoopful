@@ -82,10 +82,36 @@ object CloudVariants {
         """.trimIndent(),
     )
 
-    /** What the app uses. Switched only after the eval gate (PLAN chunk 14). */
-    val DEFAULT = C1
+    /**
+     * C1 with "supplements" made unambiguous (2026-10-28): Gemini's Flash-Lite models read "30 g protein
+     * powder and 1 cup milk" as a supplement and declared the whole sentence not food, and Groq dropped
+     * the powder. Pills, tablets and capsules stay out; protein powder, whey, shakes and bars are food
+     * (they have calories, and evals/CONVENTIONS.md already logged "a protein shake"). Nothing else changed.
+     */
+    val C2 = CloudVariant(
+        "c2-supplements",
+        "C1, with supplements = pills only; protein powder/shakes/bars are food; any food eaten makes it a log",
+        C1.instructions
+            .replace(
+                "isFoodLog: true only if the text says what the person ate or drank. false for greetings,\n" +
+                    "questions, plans (\"I will have\"), plain water, medicines and supplements, gibberish, or a\n" +
+                    "meal they say they skipped. When false, items is empty.",
+                "isFoodLog: true if the text says the person ate or drank anything, even alongside things that\n" +
+                    "aren't logged. false only when nothing was eaten: greetings, questions, plans (\"I will have\"),\n" +
+                    "only plain water or only pills, gibberish, or a meal they say they skipped. When false, items is empty.",
+            )
+            .replace(
+                "- Leave out plain water, medicines and supplements.",
+                "- Leave out plain water and medicines: tablets, capsules, pills, vitamin and mineral supplements.\n" +
+                    "  Protein powder, whey, mass gainer, protein shakes and protein bars ARE food: keep them, with\n" +
+                    "  their brand if given (\"leanfit protein powder\").",
+            ),
+    )
 
-    val ALL = listOf(C1)
+    /** What the app uses. Switched only after the eval gate (PLAN chunk 14). */
+    val DEFAULT = C2
+
+    val ALL = listOf(C1, C2)
 
     fun byId(id: String) = ALL.firstOrNull { it.id == id }
 

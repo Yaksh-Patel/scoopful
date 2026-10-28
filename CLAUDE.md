@@ -87,6 +87,7 @@ If you ever find yourself asking the model for a calorie count, the design has g
   `Settings.onboarding`; reuses Settings' pieces through `SettingsViewModel`. Pre-chunk-23 installs = "existing", never shown.
 - My foods (`food/MyFood.kt`, codes `MY:<id>`, ids never reused) live in the log DB (`log/LogSchema.kt`:
   plain SQL, migrations JVM-tested); `FoodDatabase` merges them via `FoodCatalog`. Form: `ui/myfoods/`.
+- Online foods: `online/OnlineSources` = Open Food Facts + USDA FoodData Central (`UsdaFoods`, DEMO_KEY or the user's key).
 - Open Food Facts: `online/` (`OnlineFoods` interface, `OpenFoodFacts` = search-a-licious, no key,
   10 searches/min counted client-side). A pick fills the My foods form; nothing logs from it directly.
   Shared HTTPS seam: `net/Http.kt` (cloud parser uses it too). Tests on recorded JSON in `test/resources/off/`.

@@ -76,6 +76,8 @@ fun MyFoodForm(
         Text(title, style = MaterialTheme.typography.titleLarge)
         Text(
             if (link == null) "From the nutrition label. Numbers are saved on this phone and used every time you log it."
+            else if (initial.source.startsWith(MyFood.SOURCE_USDA)) "From USDA FoodData Central (US data). Check it against the packet if you have one. " +
+                "Numbers are saved on this phone and used every time you log it."
             else "From Open Food Facts, as its contributors typed it. Check it against the packet if you have it. " +
                 "Numbers are saved on this phone and used every time you log it.",
             style = MaterialTheme.typography.bodySmall,
@@ -84,7 +86,7 @@ fun MyFoodForm(
         )
         link?.let { url ->
             Text(
-                "View on Open Food Facts",
+                if (initial.source.startsWith(MyFood.SOURCE_USDA)) "View on USDA FoodData Central" else "View on Open Food Facts",
                 style = MaterialTheme.typography.labelLarge,
                 color = Thali.accentText,
                 // No browser is not worth a crash.

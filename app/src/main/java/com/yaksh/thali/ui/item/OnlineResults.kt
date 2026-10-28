@@ -21,13 +21,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.online.BarcodeLookup
+import com.yaksh.thali.online.FoodOrigin
 import com.yaksh.thali.online.OnlineFood
 import com.yaksh.thali.online.OnlineSearch
 import com.yaksh.thali.ui.theme.Thali
 
 /**
- * Open Food Facts results for what was typed. Picking one opens the add-a-food form filled with
- * its numbers, for the user to check and save; nothing is logged from here directly.
+ * Online results for what was typed: USDA's general foods and dishes, then Open Food Facts' packets.
+ * Picking one opens the add-a-food form filled with its numbers, for the user to check and save;
+ * nothing is logged from here directly.
  */
 @Composable
 internal fun OnlineResults(
@@ -38,9 +40,9 @@ internal fun OnlineResults(
     onRetry: () -> Unit,
     onBack: () -> Unit,
 ) {
-    Text("Open Food Facts", style = MaterialTheme.typography.titleLarge)
+    Text("Online", style = MaterialTheme.typography.titleLarge)
     Text(
-        "Packaged foods matching “$query”. Numbers are per 100 g, as its contributors typed them.",
+        "Foods matching “$query”, per 100 g. Pick one to check its numbers before it's saved.",
         style = MaterialTheme.typography.bodySmall,
         color = Thali.textSecondary,
         modifier = Modifier.padding(top = 4.dp),
@@ -54,9 +56,22 @@ internal fun OnlineResults(
             TextButton(onClick = onRetry) { Text("Try again", color = Thali.accentText) }
         }
         is OnlineSearch.Found -> {
+            result.unavailable.forEach { Text(it, style = MaterialTheme.typography.labelMedium, color = Thali.accentText, modifier = Modifier.padding(top = 8.dp)) }
             if (result.foods.isEmpty()) Message("Nothing with nutrition numbers for “$query”. Try the brand and product name, or add it from the label.")
             else LazyColumn(Modifier.heightIn(max = 400.dp).padding(top = 8.dp)) {
-                items(result.foods, key = { it.code }) { f -> Product(f) { onPick(f) } }
+                FoodOrigin.entries.sortedBy { it != FoodOrigin.USDA }.forEach { origin ->
+                    val group = result.foods.filter { it.origin == origin }
+                    if (group.isNotEmpty()) {
+                        item(key = "head-$origin") {
+                            Text(
+                                if (origin == FoodOrigin.USDA) "General foods · USDA" else "Packets · Open Food Facts",
+                                style = MaterialTheme.typography.labelLarge, color = Thali.textSecondary,
+                                modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+                            )
+                        }
+                        items(group, key = { "${it.origin}-${it.code}" }) { f -> Product(f) { onPick(f) } }
+                    }
+                }
             }
             if (result.skipped > 0) {
                 Text(
@@ -71,7 +86,7 @@ internal fun OnlineResults(
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = onBack) { Text("Back", color = Thali.textSecondary) }
         Spacer(Modifier.weight(1f))
-        Text("Data © Open Food Facts, ODbL", style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
+        Text("USDA (public domain) · © Open Food Facts, ODbL", style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
     }
 }
 
@@ -94,7 +109,7 @@ internal fun BarcodeResult(
         is BarcodeLookup.NotFound, is BarcodeLookup.NoNumbers -> {
             val name = (result as? BarcodeLookup.NoNumbers)?.name
             Message(
-                (if (result is BarcodeLookup.NotFound) "Open Food Facts doesn't have this packet yet."
+                (if (result is BarcodeLookup.NotFound) "Neither Open Food Facts nor USDA has this packet yet."
                 else "Open Food Facts has ${name ?: "this packet"}, but without nutrition numbers.") +
                     " Photograph its nutrition table and check the numbers: scanning it again will find it.",
             )
@@ -112,7 +127,7 @@ internal fun BarcodeResult(
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = onBack) { Text("Back", color = Thali.textSecondary) }
         Spacer(Modifier.weight(1f))
-        Text("Data © Open Food Facts, ODbL", style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
+        Text("USDA FoodData Central (public domain) · © Open Food Facts, ODbL", style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
     }
 }
 

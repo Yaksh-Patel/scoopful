@@ -11,7 +11,9 @@ import com.yaksh.thali.label.LabelReader
 import com.yaksh.thali.label.MlKitLabelReader
 import com.yaksh.thali.log.MealLog
 import com.yaksh.thali.online.OnlineFoods
+import com.yaksh.thali.online.OnlineSources
 import com.yaksh.thali.online.OpenFoodFacts
+import com.yaksh.thali.online.UsdaFoods
 import com.yaksh.thali.parse.FallbackMealParser
 import com.yaksh.thali.parse.ClaudeMealParser
 import com.yaksh.thali.parse.CloudParser
@@ -103,10 +105,19 @@ class AppGraph private constructor(context: Context) {
     /** Nutrition labels from photos (chunk 29): on-device text recognition, nothing sent anywhere. */
     val labelReader: LabelReader = MlKitLabelReader(context)
 
-    /** Packaged foods by name (Open Food Facts, no key). Picks are saved to My foods, not logged from here. */
-    val onlineFoods: OnlineFoods = OpenFoodFacts(
-        userAgent = "Scoopful/${context.packageManager.getPackageInfo(context.packageName, 0).versionName} (personal)",
-        online = ::online,
+    /** The user's own USDA FoodData Central key (You → Food data), optional: without one, the shared DEMO_KEY. */
+    val usdaKey = CloudKey(context, "usda_key").also { k -> scope.launch { k.load() } }
+
+    /**
+     * Foods by name or barcode from the web: Open Food Facts (packets, no key) and USDA FoodData Central
+     * (general foods and dishes, 2026-10-28). Picks are saved to My foods, never logged from here.
+     */
+    val onlineFoods: OnlineFoods = OnlineSources(
+        off = OpenFoodFacts(
+            userAgent = "Scoopful/${context.packageManager.getPackageInfo(context.packageName, 0).versionName} (personal)",
+            online = ::online,
+        ),
+        usda = UsdaFoods(key = { usdaKey.get() }, online = ::online),
     )
     /**
      * Download / wait / warm up once per process. Null until first checked. A status check that

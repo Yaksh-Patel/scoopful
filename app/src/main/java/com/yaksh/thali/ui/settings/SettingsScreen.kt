@@ -582,12 +582,15 @@ private fun FoodData() {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Credit("Indian dishes", "Indian Nutrient Databank (INDB), Anuvaad Solutions")
             Credit("Eggs, drinks and other basics", "USDA FoodData Central, SR Legacy (public domain)")
+            Credit("Foods you add from a USDA search", "USDA FoodData Central: Foundation, SR Legacy, FNDDS and Branded (public domain)")
             Credit(
                 "Packaged foods you add from Open Food Facts",
                 "© Open Food Facts contributors. Database under the Open Database License (ODbL).",
             )
         }
     }
+    Label("Online search")
+    UsdaKeyCard()
     Label("Fonts and icons")
     ThaliCard {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

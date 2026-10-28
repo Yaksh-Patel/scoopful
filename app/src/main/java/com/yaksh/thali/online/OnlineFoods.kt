@@ -19,8 +19,11 @@ interface OnlineFoods {
 }
 
 sealed interface OnlineSearch {
-    /** [skipped] = hits left out: no name, no energy, or none of the three macros. */
-    data class Found(val foods: List<OnlineFood>, val skipped: Int) : OnlineSearch
+    /**
+     * [skipped] = hits left out: no name, no energy, or none of the three macros. [unavailable]: a
+     * source that failed while another answered, as a sentence ("USDA's shared key is used up…").
+     */
+    data class Found(val foods: List<OnlineFood>, val skipped: Int, val unavailable: List<String> = emptyList()) : OnlineSearch
     data class Failed(val message: String) : OnlineSearch
 }
 
@@ -34,6 +37,9 @@ sealed interface BarcodeLookup {
     data class NotFound(val code: String) : BarcodeLookup
     data class Failed(val message: String) : BarcodeLookup
 }
+
+/** Where an [OnlineFood] came from: its licence and how its numbers were made differ. */
+enum class FoodOrigin(val label: String) { OFF("Open Food Facts"), USDA("USDA") }
 
 /** One product, per 100 g, as the database has it. A missing macro is null, never 0. */
 data class OnlineFood(
@@ -53,6 +59,9 @@ data class OnlineFood(
     /** One of [MyFood.SERVING_UNITS], only when the product page names one ("1 bar (50 g)"). */
     val servingUnit: String? = null,
     val servingGrams: Double? = null,
+    val origin: FoodOrigin = FoodOrigin.OFF,
+    /** What a saved food records as its source, when not Open Food Facts' ([MyFood.SOURCE_USDA] + id). */
+    val sourceOverride: String? = null,
 ) {
     val complete get() = proteinG != null && carbG != null && fatG != null
 
@@ -67,7 +76,7 @@ data class OnlineFood(
 
     val displayName: String get() = withBrand(name, brand)
 
-    val source get() = MyFood.SOURCE_OFF + code
+    val source get() = sourceOverride ?: (MyFood.SOURCE_OFF + code)
 
     /** The add-a-food form, filled per 100 g. A missing macro stays empty, so the form asks for it. */
     fun toForm() = LabelForm(

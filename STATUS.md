@@ -77,6 +77,20 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 ## Log
 
+### 2026-10-28 — USDA FoodData Central as a second online source
+- Yaksh asked whether Google's nutrition box could be scraped: no (terms, captchas, no API, unreliable for Indian
+  dishes). Its plain-food data is mostly USDA FoodData Central, which has a free official API, so that was added.
+- `online/UsdaFoods.kt`: search = one POST to `/fdc/v1/foods/search` over Foundation, SR Legacy and FNDDS (foods as
+  eaten: it even has "Dal", 145 kcal), per 100 g, every figure incl. fibre and cholesterol (energy falls back to the
+  Atwater ids Foundation foods use); barcode = Branded, exact UPC match only. `OnlineSources` asks Open Food Facts and
+  USDA together (one failing still shows the other) and scans OFF then USDA. Results grouped "General foods · USDA"
+  then "Packets · Open Food Facts". Saved foods: source `usda:<fdcId>[@<barcode>]`, link to the FDC page, rescans find it.
+- Key: `DEMO_KEY` by default (**10 calls an hour**, shared per IP), or the user's own free key (1,000/hour) in You →
+  Food data, with how-to steps (api.data.gov/signup); stored encrypted in the `cloud` prefs, so never backed up.
+- AVD: "avocado" → USDA list → "Avocado, raw" 160 kcal, P 2 C 8.53 F 14.66, fibre 6.7, chol 0 → saved `usda:2709223`.
+  JVM 248 (+7 `UsdaFoodsTest` on responses recorded 2026-10-28).
+- Later (Yaksh): a hand-built Indian dish database. Not started.
+
 ### 2026-10-28 — phone feedback: protein powder, screen sizes, key help, water −
 - **"I had 30 g of leanfit company protien powder and 1 cup of 2% fat milk" → nothing logged** (Yaksh's phone).
   Reproduced on the JVM: Gemini 3.6 Flash read it, but **3.5 and 3.1 Flash-Lite returned nothing** (protein powder read

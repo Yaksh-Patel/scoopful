@@ -104,7 +104,7 @@ interface ItemActions {
     /** "Not in the list? Add it" (or a product from Open Food Facts): save the user's own food and pick it. */
     fun create(form: LabelForm)
 
-    /** "Search Open Food Facts": a button, never as-you-type (10 searches a minute). */
+    /** "Search online" (Open Food Facts and USDA): a button, never as-you-type (10 searches a minute). */
     suspend fun searchOnline(query: String): OnlineSearch
 
     /** A scanned barcode: the user's own food if saved from it before, else Open Food Facts. */
@@ -496,7 +496,7 @@ private fun FoodSearch(
     FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Link("Not in the list? Add it") { hooks.create(query.text) }
         // A button, not as-you-type: Open Food Facts allows 10 searches a minute.
-        if (query.text.isNotBlank()) Link("Search Open Food Facts") { hooks.online(query.text) }
+        if (query.text.isNotBlank()) Link("Search online (USDA, Open Food Facts)") { hooks.online(query.text) }
     }
     hooks.notice?.let {
         Text(it, style = MaterialTheme.typography.labelMedium, color = Thali.accentText, modifier = Modifier.padding(bottom = 4.dp))

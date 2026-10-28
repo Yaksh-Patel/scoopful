@@ -44,18 +44,25 @@ data class MyFood(
         const val SOURCE_OFF = "openfoodfacts:"
         const val SOURCE_BARCODE = "barcode:"
         const val SOURCE_RECIPE = "recipe"
+        /** USDA FoodData Central: `usda:<fdcId>`, plus `@<barcode>` for a branded packet (chunk follow-up, 2026-10-28). */
+        const val SOURCE_USDA = "usda:"
 
         /** The barcode a food was saved from, so scanning the packet again finds it. Leading zeros dropped (UPC-A = EAN-13 with a 0). */
         fun barcodeOf(source: String): String? =
-            listOf(SOURCE_OFF, SOURCE_BARCODE).firstOrNull(source::startsWith)
+            if (source.startsWith(SOURCE_USDA)) source.substringAfter('@', "").takeIf { it.isNotEmpty() }?.let(::normalBarcode)
+            else listOf(SOURCE_OFF, SOURCE_BARCODE).firstOrNull(source::startsWith)
                 ?.let { normalBarcode(source.removePrefix(it)) }
 
         fun normalBarcode(code: String): String = code.trim().trimStart('0')
 
-        /** The product page for a food from Open Food Facts; null for anything else. */
-        fun sourceLink(source: String): String? =
-            source.removePrefix(SOURCE_OFF).takeIf { source.startsWith(SOURCE_OFF) && it.isNotEmpty() }
+        /** The page for a food from Open Food Facts or USDA; null for anything else. */
+        fun sourceLink(source: String): String? = when {
+            source.startsWith(SOURCE_OFF) -> source.removePrefix(SOURCE_OFF).takeIf { it.isNotEmpty() }
                 ?.let { "https://world.openfoodfacts.org/product/$it" }
+            source.startsWith(SOURCE_USDA) -> source.removePrefix(SOURCE_USDA).substringBefore('@').takeIf { it.isNotEmpty() }
+                ?.let { "https://fdc.nal.usda.gov/food-details/$it/nutrients" }
+            else -> null
+        }
 
         /**
          * Units a serving can be called. All in the parser's vocabulary, so "2 packets" finds it.

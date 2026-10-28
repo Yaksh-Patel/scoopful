@@ -1,0 +1,43 @@
+{
+  "run_id": "cloud-gemini-3.6-flash-c2-supplements",
+  "prompt_version": "c2-supplements",
+  "model": "gemini-3.6-flash",
+  "device": "cloud (JVM on Mac)",
+  "rows": 279,
+  "scored": 12,
+  "blocked": {
+    "not run": 267
+  },
+  "model_errors": 0,
+  "exact_rows": 10,
+  "fuzzy_matches": 0,
+  "item_precision": 1.0,
+  "item_recall": 1.0,
+  "item_f1": 1.0,
+  "quantity": [
+    15,
+    15
+  ],
+  "unit": [
+    16,
+    17
+  ],
+  "basis": [
+    16,
+    17
+  ],
+  "sugar": [
+    0,
+    0
+  ],
+  "false_logs": [
+    0,
+    0
+  ],
+  "latency_p50": 14821.0,
+  "latency_p95": 35020,
+  "latency_max": 35020,
+  "drift_first50": null,
+  "drift_last50": null,
+  "subset": "full"
+}

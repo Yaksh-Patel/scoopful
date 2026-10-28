@@ -1,0 +1,43 @@
+{
+  "run_id": "cloud-gemini-3.1-flash-lite-c2-supplements",
+  "prompt_version": "c2-supplements",
+  "model": "gemini-3.1-flash-lite",
+  "device": "cloud (JVM on Mac)",
+  "rows": 279,
+  "scored": 6,
+  "blocked": {
+    "not run": 273
+  },
+  "model_errors": 0,
+  "exact_rows": 5,
+  "fuzzy_matches": 0,
+  "item_precision": 1.0,
+  "item_recall": 1.0,
+  "item_f1": 1.0,
+  "quantity": [
+    8,
+    8
+  ],
+  "unit": [
+    7,
+    8
+  ],
+  "basis": [
+    8,
+    8
+  ],
+  "sugar": [
+    1,
+    1
+  ],
+  "false_logs": [
+    0,
+    0
+  ],
+  "latency_p50": 34898.0,
+  "latency_p95": 87049,
+  "latency_max": 87049,
+  "drift_first50": null,
+  "drift_last50": null,
+  "subset": "full"
+}

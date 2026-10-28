@@ -85,7 +85,12 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
   pills/tablets/capsules/vitamins only; protein powder, whey, shakes and bars are food; one food eaten makes it a log.
   Targeted check (`C2Check`, 18 sentences × 3 seats × both prompts): not-food rows unchanged (12/13 Lite, 13/13 Groq;
   the 1 miss, "slept at 11", errors in both); food sentences **3–4/5 under C1 → 5/5 under C2 on every seat**.
-  Not the full 277-row eval (quota): **worth running `./eval cloud next` on c2 when Yaksh asks.** Golden rows noise-013
+  **Eval on the day's free quota (2026-10-28, Yaksh asked):** Groq 139/279 rows (all 40 fresh, 38/39 dev, 61 holdout):
+  **95.0% exact**, F1 0.993, 0 false logs of 10 not-food rows; fresh 92.5% (c1: 87.5%). On the 78 rows both prompts
+  answered, **c1 70 exact → c2 75, no row worse** (kam cheeni chai, haldi doodh, 1 litre buttermilk, chai twice, "skipped
+  dinner, just had green tea"). Gemini: 3.6 Flash 12 rows (quota mostly spent on testing) 83%, 3.5 Flash-Lite 20 rows
+  85%, 3.1 Flash-Lite 6 rows (14 refused by Google, "high demand") 83%: all fresh rows, small samples. Continue with
+  `./eval cloud next <model> c2-supplements` (Groq: `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140`). Golden rows noise-013
   (this sentence) and noise-014 ("vitamin D tablet and 2 roti") added; BasisRulesTest now 359/365 (all 3 new items right).
   AVD: the exact sentence → 2 chips: Milk 2% fat ✓, "leanfit protein powder · not in the food list" → Search → Open Food
   Facts → "Plant-based protein powder - Leanfit" → 30 g = 118 kcal, 22.5 g protein → saved.

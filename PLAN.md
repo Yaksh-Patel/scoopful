@@ -218,7 +218,7 @@ Ordered roughly by value. Each is small unless marked.
 5. **Reviews for Yaksh:** `tools/cholesterol_gaps.csv` (105 unknown calls), `evals/data-review.md`.
 5b. ✅ (2026-10-29) **Other phones:** 32-bit ARM, reminder permission guard, Android 8 and 11 AVD checks.
 6. **Open decisions (STATUS "Blocked / open"):** INDB licence email before any public release; IFCT/AGPL;
-   the raw-food table; the private personal repo + push.
+   the raw-food table. (Private repo + push: done 2026-10-29.)
 
 ---
 

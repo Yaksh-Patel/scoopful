@@ -8,10 +8,13 @@ Facts photos); 5–10 of his own meals with what was in them, to score chunk 30.
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
 (~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.
-**Waiting on Yaksh:** phone test of `scoopful-chunk27-35-debug.apk` (the only APK kept: chunks 27–35; same package, so
-it installs over his data; log DB v3 → v6 then runs on his real log: **make a backup first in You → Backup & export
-once installed, before anything else**); `evals/data-review.md` (not blocking); a look at `tools/cholesterol_gaps.csv`
-(105 dishes left unknown; my calls, see chunk 28).
+**Release 1.0 (2026-10-29):** `scoopful-1.0.apk` in this folder (git-ignored), signed with `~/.thali/thali-release.jks`,
+versionCode 2, for friends' testing only. Every later APK must be signed with the same key or it won't install over it:
+**back up `~/.thali/` somewhere safe** (not this repo). Moving from the debug build: back up in You → Backup & export,
+uninstall the debug app, install 1.0, restore the file, re-enter keys (never in backups), re-add the widget. Rehearsed on
+the Pixel 9 AVD: 443 entries, My foods, water, goals all came back.
+**Waiting on Yaksh (not blocking):** `evals/data-review.md`; a look at `tools/cholesterol_gaps.csv` (105 dishes left
+unknown; my calls, see chunk 28).
 **Phone check for chunks 25–35:** the Add sheet with the real keyboard; the portion slider; the tab switch; the + hub's Say it
 and Scan; Today's fibre/cholesterol row; the widget on his launcher; a reminder actually arriving (Pixel battery rules
 differ from the AVD); Health Connect with Fit; cold start time of the **release** build (debug is 7–13 s on the AVD).
@@ -75,6 +78,17 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 
 ## Log
+
+### 2026-10-29 — release 1.0 for friends
+- versionName 1.0 / versionCode 2. `assembleRelease` (R8 minified, shrunk): 24 MB, v2-signed with the release key,
+  arm64-v8a + armeabi-v7a.
+- Checked on the Pixel 9 AVD with the **release** build: cold start 3.6 s (debug was 7–13 s); backup from debug →
+  uninstall → install 1.0 → restore (443 entries 2026-08-01…10-29, My foods, goals); Gemini key check; a typed meal
+  read by Gemini 3.6 Flash ("ghar ki dal" → the recipe); online search (USDA); label photo OCR (ML Kit: 448 kcal,
+  7/78.4/11.8 g, 25 g added sugar, 20 g serving); barcode by hand → Open Food Facts (Parle-G); Health Connect
+  permission + sync; the widget and its picker preview. No crash in any of it.
+- Licence: friends-only testing is still distribution of INDB data; told Yaksh the practical risk is low and to email
+  the authors anyway; required before anything public.
 
 ### 2026-10-29 — widget redesign
 - Yaksh: "very weird and randomly placed visuals… sizes not good… not all markers". The old widget had two layouts

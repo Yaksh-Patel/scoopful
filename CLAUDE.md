@@ -110,8 +110,12 @@ If you ever find yourself asking the model for a calorie count, the design has g
   `LocalReduceMotion` = system "Remove animations": Compose snaps its own animations; loops and `delay` sequences check it.
   No endless loops on screens that can sit open (the katori's steam plays a few cycles, ≤ once a minute); animate
   in a layer or the layout/draw phase, never by re-measuring a shadowed parent (chunk 27 tab-bar lesson).
-- Home-screen widget (chunk 31): `widget/DayWidget.kt` (Glance; ring = tinted bitmap masks). Buttons open MainActivity
-  with a `WidgetAction` extra; AppGraph redraws it after every save.
+- Home-screen widget (chunk 31, redesigned 2026-10-29): `widget/DayWidget.kt` (Glance, `SizeMode.Exact`: every part sized
+  from the real size; 2×2 ring, tall-narrow macro rows, 4×2 ring + macro tiles + buttons, 4×3+ fibre/cholesterol/water and
+  labelled buttons). Ring = tinted bitmap masks; card/bars/buttons = white shape drawables tinted day/night (rounded on
+  Android 8). Buttons open MainActivity with a `WidgetAction` extra; AppGraph redraws it after every save and glass of water.
+  Picker preview `drawable-nodpi/widget_preview.png` is an AVD screenshot: re-take it when the widget changes. "Can't load
+  widget" right after `adb install -r` is the launcher holding the old APK path: `am force-stop` the launcher.
 - Water (chunk 32): log DB v5 `water(day, ml)`, `ui/today/WaterCard.kt`. Reminders: `remind/` (inexact 15-min alarms,
   only when that meal has nothing logged), You → Reminders.
 - Backup (chunk 33): `backup/` zip of log DB + `settings` + `food-choices` prefs, never the `cloud` keys file; CSV export.

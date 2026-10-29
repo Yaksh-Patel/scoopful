@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_description">Today\'s calories, and a tap to say, type or scan a meal</string>
+    <string name="widget_description">Today\'s calories, protein, carbs, fat and water, and a tap to add a meal</string>
 </resources>

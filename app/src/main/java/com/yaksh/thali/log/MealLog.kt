@@ -53,6 +53,9 @@ class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatcher
     /** Bumped on every change to water drunk. */
     private val waterWrites = MutableStateFlow(0L)
 
+    /** Changes with every glass added or taken off: the widget shows water too. */
+    val waterChanges: StateFlow<Long> get() = waterWrites
+
     fun day(day: LocalDate): Flow<List<LogEntry>> =
         writes.map { query("day = ?", arrayOf(day.toString())) }.flowOn(io)
 

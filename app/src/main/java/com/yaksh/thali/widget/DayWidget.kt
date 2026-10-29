@@ -6,11 +6,14 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.createBitmap
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -25,17 +28,17 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
-import androidx.glance.background
 import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
@@ -45,44 +48,70 @@ import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider as GlanceColor
 import com.yaksh.thali.AppGraph
 import com.yaksh.thali.MainActivity
 import com.yaksh.thali.R
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.log.Days
+import com.yaksh.thali.log.Water
 import com.yaksh.thali.ui.theme.DarkThali
 import com.yaksh.thali.ui.theme.LightThali
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
- * The home-screen widget (chunk 31): today's ring and total, and the add hub's ways in. Every
- * button opens the app at that action ([WidgetAction]); the ring opens Today.
+ * The home-screen widget (chunk 31; redesigned 2026-10-29): today at a glance, laid out for the
+ * size it's given, and the add hub's ways in. Every button opens the app at that action
+ * ([WidgetAction]); anywhere else opens Today.
  *
- * Glance can't draw, so the ring is two white masks (track, arc) tinted with day/night colours:
- * it follows the phone's theme without a redraw. Numbers come from the log, like everywhere else.
+ * - **Small** (2×2): the ring, what's eaten inside, what's left under it.
+ * - **Tall, narrow**: protein, carbs and fat as rows under the ring; an Add button when there's room.
+ * - **Wide** (4×2): the ring beside what's left and the three macros as tiles; the ways in below
+ *   once there's height for them.
+ * - **Large** (4×3 and up): fibre, cholesterol and water as well.
+ *
+ * [SizeMode.Exact]: every part is measured from the real size, so nothing floats in leftover space.
+ * Glance can't draw, so the ring is two white masks tinted with day/night colours, and the card,
+ * bars and buttons are a white rounded shape tinted the same way (rounded on every Android
+ * version). The macros' bars are their share of the day's energy, as on Today, in their colours.
+ * Numbers come from the log, like everywhere else; an unknown figure is "–".
  */
 class DayWidget : GlanceAppWidget() {
 
-    override val sizeMode = SizeMode.Responsive(setOf(SMALL, WIDE))
+    override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         if (state.value == null) state.value = load(context)
+        val density = context.resources.displayMetrics.density
         provideContent {
             val day by state.collectAsState()
-            day?.let { Content(it) }
+            day?.let { Content(it, density) }
         }
     }
 
-    /** What the widget shows: today's total against today's target. */
-    data class Day(val kcal: Double, val target: Int, val items: Int)
+    /** What the widget shows: today's numbers against today's target. */
+    data class Day(
+        val kcal: Double,
+        val target: Int,
+        val items: Int,
+        val proteinG: Double,
+        val carbG: Double,
+        val fatG: Double,
+        /** Each macro's share of the energy, %; null on an empty day. */
+        val split: List<Int>?,
+        /** Null when some item has no figure (the sum would be partial). */
+        val fibreG: Double?,
+        val cholesterolMg: Double?,
+        val waterMl: Double,
+        val glassMl: Double,
+    )
 
     companion object {
-        private val SMALL = DpSize(110.dp, 110.dp)
-        private val WIDE = DpSize(250.dp, 110.dp)
-
         /** Read in [provideGlance] once, then replaced by [refresh]: an open session recomposes from it. */
         private val state = MutableStateFlow<Day?>(null)
 
@@ -91,12 +120,26 @@ class DayWidget : GlanceAppWidget() {
             graph.settings.awaitLoaded()
             val today = Days.logDay(LocalDateTime.now())
             val entries = graph.log.day(today).first()
-            return Day(Days.total(entries).kcal, graph.settings.targetHistory.value.on(today), entries.size)
+            val total = Days.total(entries)
+            val unknowns = Days.unknowns(entries)
+            return Day(
+                kcal = total.kcal,
+                target = graph.settings.targetHistory.value.on(today),
+                items = entries.size,
+                proteinG = total.proteinG,
+                carbG = total.carbG,
+                fatG = total.fatG,
+                split = total.energySplit(),
+                fibreG = total.fibreG.takeIf { unknowns.fibre == 0 } ?: 0.0.takeIf { entries.isEmpty() },
+                cholesterolMg = total.cholesterolMg.takeIf { unknowns.cholesterol == 0 } ?: 0.0.takeIf { entries.isEmpty() },
+                waterMl = graph.log.water(today).first(),
+                glassMl = graph.settings.sizes.value["glass"] ?: 250.0,
+            )
         }
 
         /**
-         * After a save, a target change, or the 04:00 roll-over. Nothing to do (no job queued) when no
-         * widget is placed or its numbers haven't changed.
+         * After a save, a glass of water, a target change, or the 04:00 roll-over. Nothing to do (no job
+         * queued) when no widget is placed or its numbers haven't changed.
          */
         suspend fun refresh(context: Context) {
             if (GlanceAppWidgetManager(context).getGlanceIds(DayWidget::class.java).isEmpty()) return
@@ -118,7 +161,7 @@ enum class WidgetAction(val label: String, val icon: Int) {
     TYPE("Type", R.drawable.widget_keyboard),
     SCAN("Scan", R.drawable.widget_scan),
     PHOTO("Photo", R.drawable.widget_camera),
-    HUB("More", R.drawable.widget_add);
+    HUB("Add", R.drawable.widget_add);
 
     companion object {
         const val EXTRA = "com.yaksh.thali.widget"
@@ -126,112 +169,385 @@ enum class WidgetAction(val label: String, val icon: Int) {
     }
 }
 
-private val surface = ColorProvider(LightThali.surfaceRaised, DarkThali.surfaceRaised)
-private val edge = ColorProvider(LightThali.surfaceEdge, DarkThali.surfaceEdge)
-private val ink = ColorProvider(LightThali.textPrimary, DarkThali.textPrimary)
-private val inkSoft = ColorProvider(LightThali.textSecondary, DarkThali.textSecondary)
-private val accent = ColorProvider(LightThali.accent, DarkThali.accent)
-private val accentFill = ColorProvider(LightThali.accentFill, DarkThali.accentFill)
-private val onAccent = ColorProvider(LightThali.onAccentFill, DarkThali.onAccentFill)
+private fun colors(light: Color, dark: Color) = ColorProvider(light, dark)
+
+/** Screen pixels per dp, read once in [DayWidget.provideGlance]: the ring's masks are drawn at real size. */
+private val LocalDensity = staticCompositionLocalOf { 2.625f }
+
+private val surface = colors(LightThali.surfaceRaised, DarkThali.surfaceRaised)
+private val edge = colors(LightThali.surfaceEdge, DarkThali.surfaceEdge)
+private val ink = colors(LightThali.textPrimary, DarkThali.textPrimary)
+private val inkSoft = colors(LightThali.textSecondary, DarkThali.textSecondary)
+private val accent = colors(LightThali.accent, DarkThali.accent)
+private val accentFill = colors(LightThali.accentFill, DarkThali.accentFill)
+private val onAccent = colors(LightThali.onAccentFill, DarkThali.onAccentFill)
+
+private enum class Macro(val label: String, val color: GlanceColor) {
+    PROTEIN("Protein", colors(LightThali.protein, DarkThali.protein)),
+    CARBS("Carbs", colors(LightThali.carbs, DarkThali.carbs)),
+    FAT("Fat", colors(LightThali.fat, DarkThali.fat)),
+}
+
+private fun DayWidget.Day.grams(m: Macro) = when (m) {
+    Macro.PROTEIN -> proteinG
+    Macro.CARBS -> carbG
+    Macro.FAT -> fatG
+}
+
+private fun DayWidget.Day.share(m: Macro): Int = split?.get(m.ordinal) ?: 0
+
+/** "1,240 left", "120 over", "Right on target". */
+private fun DayWidget.Day.status(): String {
+    val left = target - kcal
+    return when {
+        left >= 0.5 -> "${Amounts.kcal(left)} left"
+        left <= -0.5 -> "${Amounts.kcal(abs(left))} over"
+        else -> "Right on target"
+    }
+}
 
 private fun open(action: WidgetAction?) = actionStartActivity<MainActivity>(
     action?.let { actionParametersOf(ActionParameters.Key<String>(WidgetAction.EXTRA) to it.name) } ?: actionParametersOf(),
 )
 
+// ---- Layout ------------------------------------------------------------------------------------
+
+/** Room each part needs, dp: kept here so the size rules below read as arithmetic. */
+private object Room {
+    const val STATUS = 22f
+    const val MACRO_ROW = 34f
+    const val ACTIONS = 44f
+    /** Icon over its label: once the widget is tall enough to spare the height. */
+    const val ACTIONS_TALL = 60f
+    const val MORE = 44f
+    const val HEADER = 20f
+    /** Status, its line underneath and the gap before the macros. */
+    const val HEAD_BLOCK = 54f
+    const val GAP = 12f
+    const val MIN_RING = 64f
+}
+
 @Composable
-private fun Content(day: DayWidget.Day) {
-    val wide = LocalSize.current.width >= 200.dp
-    val left = day.target - day.kcal
-    val status = when {
-        left >= 0.5 -> "${Amounts.kcal(left)} left"
-        left <= -0.5 -> "${Amounts.kcal(abs(left))} over"
-        else -> "Right on target"
-    }
-    Row(
-        GlanceModifier.fillMaxSize().background(surface).cornerRadius(24.dp).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalAlignment = if (wide) Alignment.Start else Alignment.CenterHorizontally,
+private fun Content(day: DayWidget.Day, density: Float) {
+    val size = LocalSize.current
+    val pad = if (size.width < 160.dp || size.height < 140.dp) 12f else 16f
+    val w = size.width.value - 2 * pad
+    val h = size.height.value - 2 * pad
+    Box(
+        GlanceModifier.fillMaxSize().clickable(open(null))
+            .semantics { contentDescription = "Scoopful today: ${Amounts.kcal(day.kcal)} of ${Amounts.kcal(day.target.toDouble())} kcal, ${day.status()}" },
     ) {
-        Ring(day, if (wide) 86.dp.value else 80.dp.value)
-        if (wide) {
-            Spacer(GlanceModifier.width(14.dp))
-            Column(GlanceModifier.defaultWeight()) {
-                Text("of ${Amounts.kcal(day.target.toDouble())} kcal", style = TextStyle(color = inkSoft, fontSize = 13.sp))
-                Text(status, style = TextStyle(color = ink, fontSize = 15.sp, fontWeight = FontWeight.Medium))
-                Spacer(GlanceModifier.height(10.dp))
-                // As many ways in as fit beside the ring (44 dp each), More always last.
-                val room = LocalSize.current.width - 86.dp - 14.dp - 24.dp
-                val fit = (room.value / 44).toInt().coerceIn(1, WidgetAction.entries.size)
-                val shown = WidgetAction.entries.filter { it != WidgetAction.HUB }.take(fit - 1) + WidgetAction.HUB
-                Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.Bottom) {
-                    shown.forEachIndexed { i, a ->
-                        if (i > 0) Spacer(GlanceModifier.defaultWeight())
-                        Button(a)
+        Image(ImageProvider(R.drawable.widget_card), null, GlanceModifier.fillMaxSize(), contentScale = ContentScale.FillBounds, colorFilter = ColorFilter.tint(surface))
+        Box(GlanceModifier.fillMaxSize().padding(pad.dp)) {
+            CompositionLocalProvider(LocalDensity provides density) {
+                if (w < 170f) Narrow(day, w, h) else Wide(day, w, h)
+            }
+        }
+    }
+}
+
+/** 2×2 and tall-narrow sizes: everything stacked and centred. */
+@Composable
+private fun Narrow(day: DayWidget.Day, w: Float, h: Float) {
+    val belowRing = Room.STATUS + 4
+    val macros = h - belowRing - 3 * Room.MACRO_ROW - Room.GAP >= 72f
+    val add = macros && h - belowRing - 3 * Room.MACRO_ROW - 2 * Room.GAP - Room.ACTIONS >= 72f
+    val used = belowRing + (if (macros) Room.GAP + 3 * Room.MACRO_ROW else 0f) + (if (add) Room.GAP + Room.ACTIONS else 0f)
+    val ring = minOf(w, h - used, 132f).coerceAtLeast(Room.MIN_RING)
+    Column(GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
+        Ring(day, ring)
+        Spacer(GlanceModifier.height(4.dp))
+        Text(day.status(), style = TextStyle(color = ink, fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+        if (macros) {
+            Spacer(GlanceModifier.height(Room.GAP.dp))
+            Macro.entries.forEach { MacroRow(day, it, w) }
+        }
+        if (add) {
+            Spacer(GlanceModifier.height(Room.GAP.dp))
+            ActionButton(WidgetAction.HUB, w, modifier = GlanceModifier.fillMaxWidth())
+        }
+    }
+}
+
+/**
+ * 4×2 and larger: the ring beside the numbers, then fibre/cholesterol/water and the ways in as the
+ * height allows. Tall sizes get a header, macros as full rows, labelled buttons, and any height
+ * left over is shared evenly between the sections rather than pooling in one gap.
+ */
+@Composable
+private fun Wide(day: DayWidget.Day, w: Float, h: Float) {
+    val tall = h >= 300f
+    val actionsH = if (tall) Room.ACTIONS_TALL else Room.ACTIONS
+    val actions = h >= 96f + Room.GAP + Room.ACTIONS
+    val more = h >= 96f + Room.GAP + Room.MORE + (if (actions) Room.GAP + actionsH else 0f)
+    val header = tall
+    val below = (if (more) Room.GAP + Room.MORE else 0f) + (if (actions) Room.GAP + actionsH else 0f)
+    val topRoom = h - below - (if (header) Room.HEADER + Room.GAP else 0f)
+    val ring = minOf(topRoom, w * (if (tall) 0.44f else 0.4f), 168f).coerceAtLeast(Room.MIN_RING)
+    val gap = 16f
+    val right = w - ring - gap
+    val rows = topRoom >= Room.HEAD_BLOCK + 3 * Room.MACRO_ROW && right >= 140f
+    // Tiles need ~56 dp each to show "Protein" and "10.0 g" whole (4×2 has ~60); narrower (3×2), plain lines.
+    val tiles = right >= 188f
+    val sub = rows || tiles || top0(topRoom, ring) >= 112f
+    val top = maxOf(ring, if (rows) Room.HEAD_BLOCK + 3 * Room.MACRO_ROW else 96f).coerceAtMost(topRoom)
+    Column(GlanceModifier.fillMaxSize()) {
+        if (header) {
+            Header()
+            Spacer(GlanceModifier.height(Room.GAP.dp))
+            Spacer(GlanceModifier.defaultWeight())
+        }
+        Row(GlanceModifier.fillMaxWidth().height(top.dp), verticalAlignment = Alignment.CenterVertically) {
+            Ring(day, ring)
+            Spacer(GlanceModifier.width(gap.dp))
+            Column(GlanceModifier.width(right.dp)) {
+                Text(day.status(), style = TextStyle(color = ink, fontSize = (if (tall) 21 else 19).sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                if (sub) {
+                    Text(
+                        "of ${Amounts.kcal(day.target.toDouble())} kcal · ${itemsText(day.items)}",
+                        style = TextStyle(color = inkSoft, fontSize = 12.sp), maxLines = 1,
+                    )
+                }
+                when {
+                    rows -> {
+                        Spacer(GlanceModifier.height(12.dp))
+                        Macro.entries.forEach { MacroRow(day, it, right) }
                     }
+                    top < 84f -> Unit
+                    tiles -> {
+                        Spacer(GlanceModifier.height(10.dp))
+                        MacroTiles(day, right)
+                    }
+                    else -> {
+                        Spacer(GlanceModifier.height(6.dp))
+                        Macro.entries.forEach { MacroLine(day, it, right) }
+                    }
+                }
+            }
+        }
+        if (more) {
+            Spacer(GlanceModifier.height(Room.GAP.dp))
+            Spacer(GlanceModifier.defaultWeight())
+            MoreRow(day, w)
+        }
+        if (actions) {
+            Spacer(GlanceModifier.height(Room.GAP.dp))
+            if (!more) Spacer(GlanceModifier.defaultWeight())
+            Actions(w, actionsH)
+        }
+    }
+}
+
+private fun top0(topRoom: Float, ring: Float) = maxOf(ring, 96f).coerceAtMost(topRoom)
+
+/** "Today · Thu 29 Oct" over the large sizes. */
+@Composable
+private fun Header() {
+    val today = Days.logDay(LocalDateTime.now())
+    Row(GlanceModifier.fillMaxWidth().height(Room.HEADER.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Today", style = TextStyle(color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+        Text("  ·  " + today.format(DateTimeFormatter.ofPattern("EEE d MMM")), style = TextStyle(color = inkSoft, fontSize = 13.sp), maxLines = 1)
+    }
+}
+
+private fun itemsText(n: Int) = when (n) {
+    0 -> "nothing yet"
+    1 -> "1 item"
+    else -> "$n items"
+}
+
+// ---- Parts -------------------------------------------------------------------------------------
+
+/** The ring: what's eaten inside, the arc how much of the target. */
+@Composable
+private fun Ring(day: DayWidget.Day, sizeDp: Float) {
+    val density = LocalDensity.current
+    val px = (sizeDp * density).roundToInt().coerceAtLeast(1)
+    val fraction = if (day.target > 0) (day.kcal / day.target).toFloat().coerceIn(0f, 1f) else 0f
+    Box(GlanceModifier.size(sizeDp.dp), contentAlignment = Alignment.Center) {
+        Image(ImageProvider(Rings.track(px)), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(edge))
+        if (fraction > 0f) {
+            Image(ImageProvider(Rings.arc(px, fraction)), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(accent))
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                Amounts.kcal(day.kcal),
+                style = TextStyle(color = ink, fontSize = (sizeDp * 0.22f).coerceIn(15f, 30f).sp, fontWeight = FontWeight.Bold),
+                maxLines = 1,
+            )
+            Text("kcal", style = TextStyle(color = inkSoft, fontSize = (sizeDp * 0.1f).coerceIn(10f, 13f).sp), maxLines = 1)
+        }
+    }
+}
+
+/** A bar: a rounded track, filled to [fraction] in [color]. */
+@Composable
+private fun Bar(fraction: Float, color: GlanceColor, widthDp: Float, heightDp: Float = 5f) {
+    val f = fraction.coerceIn(0f, 1f)
+    Box(GlanceModifier.width(widthDp.dp).height(heightDp.dp)) {
+        Pill(edge, GlanceModifier.fillMaxSize())
+        // A sliver shorter than the bar is tall would lose its round ends; show at least a dot.
+        if (f > 0f) Pill(color, GlanceModifier.width(maxOf(widthDp * f, heightDp).dp).height(heightDp.dp))
+    }
+}
+
+@Composable
+private fun Pill(color: GlanceColor, modifier: GlanceModifier) =
+    Image(ImageProvider(R.drawable.widget_pill), null, modifier, contentScale = ContentScale.FillBounds, colorFilter = ColorFilter.tint(color))
+
+@Composable
+private fun Dot(color: GlanceColor) = Pill(color, GlanceModifier.size(7.dp))
+
+/** Narrow sizes: "● Protein ······ 47 g" over its bar. */
+@Composable
+private fun MacroRow(day: DayWidget.Day, m: Macro, widthDp: Float) {
+    Column(GlanceModifier.width(widthDp.dp).height(Room.MACRO_ROW.dp)) {
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Dot(m.color)
+            Spacer(GlanceModifier.width(6.dp))
+            Text(m.label, style = TextStyle(color = inkSoft, fontSize = 12.sp), maxLines = 1, modifier = GlanceModifier.defaultWeight())
+            Text("${Amounts.grams(day.grams(m))} g", style = TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+        }
+        Spacer(GlanceModifier.height(5.dp))
+        Bar(day.share(m) / 100f, m.color, widthDp)
+    }
+}
+
+/** Between narrow and wide (3×2): "● Protein  10.0 g", no bar, so nothing is cut short. */
+@Composable
+private fun MacroLine(day: DayWidget.Day, m: Macro, widthDp: Float) {
+    Row(GlanceModifier.width(widthDp.dp).height(20.dp), verticalAlignment = Alignment.CenterVertically) {
+        Dot(m.color)
+        Spacer(GlanceModifier.width(6.dp))
+        Text(m.label, style = TextStyle(color = inkSoft, fontSize = 12.sp), maxLines = 1, modifier = GlanceModifier.defaultWeight())
+        Text("${Amounts.grams(day.grams(m))} g", style = TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+    }
+}
+
+/** Wide sizes: three tiles side by side, as on Today. */
+@Composable
+private fun MacroTiles(day: DayWidget.Day, widthDp: Float) {
+    val gap = 10f
+    val tile = (widthDp - 2 * gap) / 3
+    Row(GlanceModifier.width(widthDp.dp)) {
+        Macro.entries.forEachIndexed { i, m ->
+            if (i > 0) Spacer(GlanceModifier.width(gap.dp))
+            Column(GlanceModifier.width(tile.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Dot(m.color)
+                    Spacer(GlanceModifier.width(5.dp))
+                    Text(m.label, style = TextStyle(color = inkSoft, fontSize = 11.sp), maxLines = 1)
+                }
+                Text("${Amounts.grams(day.grams(m))} g", style = TextStyle(color = ink, fontSize = 15.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+                Spacer(GlanceModifier.height(4.dp))
+                Bar(day.share(m) / 100f, m.color, tile)
+            }
+        }
+    }
+}
+
+/** Large sizes: fibre, cholesterol and water, label over value. */
+@Composable
+private fun MoreRow(day: DayWidget.Day, widthDp: Float) {
+    val gap = 10f
+    val cell = (widthDp - 2 * gap) / 3
+    val glasses = Water.glasses(day.waterMl, day.glassMl)
+    val stats = listOf(
+        "Fibre" to Amounts.fibre(day.fibreG),
+        "Cholesterol" to Amounts.cholesterol(day.cholesterolMg),
+        "Water" to if (day.waterMl <= 0) "0 glasses" else "$glasses ${if (glasses == 1) "glass" else "glasses"}",
+    )
+    Row(GlanceModifier.width(widthDp.dp).height(Room.MORE.dp), verticalAlignment = Alignment.CenterVertically) {
+        stats.forEachIndexed { i, (label, value) ->
+            if (i > 0) Spacer(GlanceModifier.width(gap.dp))
+            Box(GlanceModifier.width(cell.dp).height(Room.MORE.dp)) {
+                Pill(edge, GlanceModifier.fillMaxSize())
+                Column(GlanceModifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, style = TextStyle(color = inkSoft, fontSize = 11.sp), maxLines = 1)
+                    Text(value, style = TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.Medium), maxLines = 1)
                 }
             }
         }
     }
 }
 
-/** The ring with the total inside; a tap opens Today (on the small widget, the add hub). */
+/**
+ * The ways in: as many as fit at 52 dp or more each, Add always last and filled. The buttons share
+ * the row by weight, so they meet both edges exactly at any size. [heightDp] ≥ [Room.ACTIONS_TALL]: icon
+ * over label; otherwise a label beside the icon only where a button is wide enough.
+ */
 @Composable
-private fun Ring(day: DayWidget.Day, sizeDp: Float) {
-    val fraction = if (day.target > 0) (day.kcal / day.target).toFloat().coerceIn(0f, 1f) else 0f
+private fun Actions(widthDp: Float, heightDp: Float) {
+    val gap = 8f
+    val fit = ((widthDp + gap) / (52f + gap)).toInt().coerceIn(1, WidgetAction.entries.size)
+    val shown = WidgetAction.entries.filter { it != WidgetAction.HUB }.take(fit - 1) + WidgetAction.HUB
+    val each = (widthDp - gap * (shown.size - 1)) / shown.size
+    Row(GlanceModifier.fillMaxWidth()) {
+        shown.forEachIndexed { i, a ->
+            if (i > 0) Spacer(GlanceModifier.width(gap.dp))
+            ActionButton(a, each, heightDp, GlanceModifier.defaultWeight())
+        }
+    }
+}
+
+@Composable
+private fun ActionButton(action: WidgetAction, widthDp: Float, heightDp: Float = Room.ACTIONS, modifier: GlanceModifier = GlanceModifier.width(widthDp.dp)) {
+    val primary = action == WidgetAction.HUB
+    val tint = if (primary) onAccent else ink
+    val label = TextStyle(color = tint, fontSize = (if (heightDp >= Room.ACTIONS_TALL) 11 else 13).sp, fontWeight = FontWeight.Medium)
     Box(
-        GlanceModifier.size(sizeDp.dp).clickable(open(if (LocalSize.current.width >= 200.dp) null else WidgetAction.HUB))
-            .semantics { contentDescription = "${Amounts.kcal(day.kcal)} of ${Amounts.kcal(day.target.toDouble())} kcal today" },
+        modifier.height(heightDp.dp).clickable(open(action))
+            .semantics { contentDescription = action.label },
         contentAlignment = Alignment.Center,
     ) {
-        Image(ImageProvider(Rings.track), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(edge))
-        if (fraction > 0f) {
-            Image(ImageProvider(Rings.arc(fraction)), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(accent))
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(Amounts.kcal(day.kcal), style = TextStyle(color = ink, fontSize = 22.sp, fontWeight = FontWeight.Bold))
-            Text("kcal", style = TextStyle(color = inkSoft, fontSize = 11.sp))
+        Image(
+            ImageProvider(R.drawable.widget_button), null, GlanceModifier.fillMaxSize(), contentScale = ContentScale.FillBounds,
+            colorFilter = ColorFilter.tint(if (primary) accentFill else edge),
+        )
+        if (heightDp >= Room.ACTIONS_TALL) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(ImageProvider(action.icon), null, GlanceModifier.size(22.dp), colorFilter = ColorFilter.tint(tint))
+                Spacer(GlanceModifier.height(2.dp))
+                Text(action.label, style = label, maxLines = 1)
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(ImageProvider(action.icon), null, GlanceModifier.size(20.dp), colorFilter = ColorFilter.tint(tint))
+                if (widthDp >= 76f) {
+                    Spacer(GlanceModifier.width(6.dp))
+                    Text(action.label, style = label, maxLines = 1)
+                }
+            }
         }
     }
 }
 
-@Composable
-private fun Button(action: WidgetAction) {
-    val primary = action == WidgetAction.HUB
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = GlanceModifier.clickable(open(action))) {
-        Box(
-            GlanceModifier.size(38.dp).background(if (primary) accentFill else edge).cornerRadius(19.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                ImageProvider(action.icon), action.label, GlanceModifier.size(20.dp),
-                colorFilter = ColorFilter.tint(if (primary) onAccent else ink),
-            )
-        }
-        Text(action.label, style = TextStyle(color = inkSoft, fontSize = 11.sp))
-    }
-}
-
-/** White ring masks, tinted by the caller. Drawn at 3× the widget's 86 dp so they stay sharp. */
+/** White ring masks at the ring's own pixel size, tinted by the caller. */
 private object Rings {
-    private const val PX = 258
-    private const val STROKE = 24f
-
-    private fun paint() = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private fun paint(stroke: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = STROKE
+        strokeWidth = stroke
         strokeCap = Paint.Cap.ROUND
         color = android.graphics.Color.WHITE
     }
 
-    private fun bounds() = RectF(STROKE / 2, STROKE / 2, PX - STROKE / 2, PX - STROKE / 2)
+    private fun stroke(px: Int) = (px * 0.095f).coerceAtLeast(4f)
 
-    val track: Bitmap by lazy {
-        Bitmap.createBitmap(PX, PX, Bitmap.Config.ARGB_8888).also { Canvas(it).drawOval(bounds(), paint()) }
+    private fun bounds(px: Int, stroke: Float) = RectF(stroke / 2, stroke / 2, px - stroke / 2, px - stroke / 2)
+
+    private val tracks = HashMap<Int, Bitmap>()
+
+    fun track(px: Int): Bitmap = synchronized(tracks) {
+        tracks.getOrPut(px) {
+            val s = stroke(px)
+            createBitmap(px, px).also { Canvas(it).drawOval(bounds(px, s), paint(s)) }
+        }
     }
 
-    /** Whole percent steps, so a widget update sends at most 101 different bitmaps. */
-    fun arc(fraction: Float): Bitmap = Bitmap.createBitmap(PX, PX, Bitmap.Config.ARGB_8888).also {
+    /** Whole percent steps, so the same day never makes two different bitmaps. */
+    fun arc(px: Int, fraction: Float): Bitmap = createBitmap(px, px).also {
+        val s = stroke(px)
         val sweep = (fraction * 100).toInt().coerceAtLeast(1) * 3.6f
-        Canvas(it).drawArc(bounds(), -90f, sweep, false, paint())
+        Canvas(it).drawArc(bounds(px, s), -90f, sweep, false, paint(s))
     }
 }

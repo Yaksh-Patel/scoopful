@@ -144,7 +144,7 @@ class AppGraph private constructor(context: Context) {
         val app = context.applicationContext
         scope.launch(Dispatchers.Default) {
             delay(WIDGET_START_DELAY_MS)
-            combine(log.entryWrites, settings.targetHistory) { w, t -> w to t }
+            combine(log.entryWrites, log.waterChanges, settings.targetHistory) { w, d, t -> Triple(w, d, t) }
                 .debounce(WIDGET_DEBOUNCE_MS)
                 .collect { runCatching { DayWidget.refresh(app) }.onFailure { Log.w("Thali", "widget: $it") } }
         }

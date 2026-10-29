@@ -182,7 +182,7 @@ fun ThaliApp(
                             "day" -> openDay?.let { day ->
                                 val vm = viewModel(key = "past-day") { TodayViewModel(this[APPLICATION_KEY]!!, pastDay = day) }
                                 // Before the screen first reads it: one shared view model, still on the last day opened.
-                                remember(vm, day) { vm.open(day) }
+                                remember(vm, day) { vm.open(day); day }
                                 TodayScreen(vm, onBack = { openDay = null }, onCopyMeal = copyToToday)
                             }
                             else -> HistoryScreen(onDay = { d ->

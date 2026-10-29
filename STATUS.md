@@ -76,6 +76,21 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 ## Log
 
+### 2026-10-29 — widget redesign
+- Yaksh: "very weird and randomly placed visuals… sizes not good… not all markers". The old widget had two layouts
+  (110 dp and 250 dp wide) at fixed sizes, so bigger placements left holes, and showed only calories.
+- New `DayWidget`: `SizeMode.Exact`, parts measured from the real size. 2×2: ring + "left". Tall narrow: + protein/carbs/fat
+  rows with bars and an Add button. 3×2: ring + compact macro lines + 4 buttons. 4×2: ring + "left" + macro tiles (bars =
+  share of energy, as on Today) + 5 buttons. 4×3/4×4: header, macro rows, fibre/cholesterol/water, labelled buttons,
+  spare height shared between sections. Buttons share the row by weight (the last one was clipped by rounding).
+  Water writes now redraw it (`MealLog.waterChanges`). Real picker preview. Checked light and dark on the Pixel 9 AVD at
+  2×2, 2×4, 3×2, 4×2, 4×3, 4×4, and on Android 11 (rounded, tinted). + opens the hub.
+- "Can't load widget" seen on the AVD = the launcher still pointing at the APK path from before `adb install -r` ("Failed
+  to open APK … I/O error"); restarting the launcher fixes it. If Yaksh sees it after installing a new APK: remove and
+  re-add the widget (or restart the phone).
+- Lint caught `remember { vm.open(day) }` returning Unit (yesterday's History fix): now returns the day; same behaviour,
+  rechecked (26 → 27 → 25 open correctly).
+
 ### 2026-10-29 — backlog 0–1, other phones, 3.1 Flash-Lite off by default
 - **Own recipes by full name** (backlog 1): `food/OwnNames.kt`. When the typed sentence holds a My food's whole name
   (2+ words, in order) and the parser returned a shorter name inside it ("ghar ki dal" → "dal"), that item is the My

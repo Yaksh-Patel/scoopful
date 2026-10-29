@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Every 30 minutes as well as after each save, so the day rolls over at 04:00 without the app. -->
+<!-- Every 30 minutes as well as after each save, so the day rolls over at 04:00 without the app.
+     The preview is a screenshot of the 4×2 widget on the Pixel 9 AVD (2026-10-29): re-take it when the widget changes. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_description"
     android:initialLayout="@layout/glance_default_loading_layout"
+    android:previewImage="@drawable/widget_preview"
     android:minWidth="250dp"
     android:minHeight="110dp"
     android:minResizeWidth="110dp"

@@ -270,7 +270,9 @@ fun TodayScreen(
                 fun dayAt(page: Int) = today.minusDays((DAY_PAGES - 1 - page).toLong())
                 fun pageOf(d: LocalDate) = DAY_PAGES - 1 - ChronoUnit.DAYS.between(d, today).toInt().coerceIn(0, DAY_PAGES - 1)
                 val pager = rememberPagerState(initialPage = pageOf(ui.day)) { DAY_PAGES }
-                LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { vm.swipeTo(dayAt(it)) } }
+                // Only pages the pager moved to: its first value is the page it was created on, which may be
+                // a day the screen has since left (a past day opened from History bounced back, 2026-10-29).
+                LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.drop(1).collect { vm.swipeTo(dayAt(it)) } }
                 // Picked on the week strip, or back to today: slide there; a long way, jump.
                 LaunchedEffect(ui.day) {
                     val target = pageOf(ui.day)

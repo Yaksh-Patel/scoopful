@@ -96,6 +96,11 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
   says "Search a food…" instead of "Try 2 roti, dal tadka" on such phones.
 - **Gemini 3.1 Flash-Lite starts off** (`CloudModel.startsOn`); a switch the user flipped is kept.
 - Tests: 254 JVM, all green.
+- **History → a past day bounced back to the last day opened** (Yaksh, on the phone): the past-day screen is one
+  shared view model; its day pager was created on the old day and its first "settled page" report swiped the screen
+  back there right after `open(new day)`. Fixed both ends: `open` runs before the screen first reads it
+  (`ThaliApp`), and the pager reports only pages it moved to (`drop(1)`). Reproduced on the old build (26 → 27 → 25 all
+  showed 26), gone on the new one, including after deleting a day's every entry.
 
 ### 2026-10-28 — USDA FoodData Central as a second online source
 - Yaksh asked whether Google's nutrition box could be scraped: no (terms, captchas, no API, unreliable for Indian

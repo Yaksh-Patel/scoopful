@@ -13,15 +13,16 @@ class SettingsUsesTest {
     }
 
     @Test fun freeModelsStartOnAndPaidOnesOff() {
-        assertEquals(CloudModel.entries.filter { it.free }.toSet(), Settings.modelsOn(emptyMap()))
-        val choices = Settings.decodeChoices(Settings.encodeChoices(mapOf(CloudModel.GEMINI_35_LITE to false, CloudModel.CLAUDE to true)))
+        // 3.1 Flash-Lite is free but starts off (slow, refused meals: 2026-10-29).
+        assertEquals(setOf(CloudModel.GEMINI, CloudModel.GEMINI_35_LITE, CloudModel.GROQ), Settings.modelsOn(emptyMap()))
+        val choices = Settings.decodeChoices(Settings.encodeChoices(mapOf(CloudModel.GEMINI_35_LITE to false, CloudModel.GEMINI_31_LITE to true, CloudModel.CLAUDE to true)))
         assertEquals(setOf(CloudModel.GEMINI, CloudModel.GEMINI_31_LITE, CloudModel.GROQ, CloudModel.CLAUDE), Settings.modelsOn(choices))
     }
 
     @Test fun chunk19SwitchesCarryOverButPaidOnesStayOff() {
         // Chunk 19 stored only the "off" set, e.g. Gemini switched off and Claude never touched.
         val carried = Settings.decodeChoices(setOf("GEMINI").joinToString(",") { "$it=0" })
-        assertEquals(setOf(CloudModel.GEMINI_35_LITE, CloudModel.GEMINI_31_LITE, CloudModel.GROQ), Settings.modelsOn(carried))
+        assertEquals(setOf(CloudModel.GEMINI_35_LITE, CloudModel.GROQ), Settings.modelsOn(carried))
     }
 
     @Test fun onboardingOnlyOnAFreshInstall() {

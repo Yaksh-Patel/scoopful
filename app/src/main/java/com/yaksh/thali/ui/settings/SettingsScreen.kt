@@ -227,6 +227,7 @@ fun SettingsScreen(onWeight: () -> Unit, vm: SettingsViewModel = viewModel()) {
 /** Every category with a line saying where it stands, grouped: you, your meals' reader, the app. */
 @Composable
 private fun Home(vm: SettingsViewModel, onWeight: () -> Unit, open: (Page) -> Unit) {
+    val parser by vm.parser.collectAsStateWithLifecycle()
     val weight by vm.latestWeight.collectAsStateWithLifecycle()
     val theme by vm.theme.collectAsStateWithLifecycle()
     val target by vm.targetKcal.collectAsStateWithLifecycle()
@@ -259,7 +260,7 @@ private fun Home(vm: SettingsViewModel, onWeight: () -> Unit, open: (Page) -> Un
     }
     Spacer(Modifier.padding(top = 14.dp))
     Group {
-        Entry(Page.MODELS, modelsSummary(rows), open, last = true)
+        Entry(Page.MODELS, modelsSummary(rows, parser), open, last = true)
     }
     Spacer(Modifier.padding(top = 14.dp))
     Group {
@@ -282,11 +283,17 @@ internal fun goalsSummary(goals: Map<Goal, Int>): String {
     }
 }
 
-/** "Gemini ×3 · Groq · Claude", or "None on · meals are read on this phone". */
-internal fun modelsSummary(rows: List<SettingsViewModel.CloudRow>): String {
+/**
+ * "Gemini ×3 · Groq · Claude"; with none on, "meals are read on this phone" only where Gemini Nano
+ * is ([parser]); elsewhere typing only searches (most phones: 2026-10-29, Android 8 AVD).
+ */
+internal fun modelsSummary(rows: List<SettingsViewModel.CloudRow>, parser: ParserAvailability?): String {
     val on = rows.filter { it.saved }.mapNotNull { r -> r.models.count { it.enabled }.takeIf { it > 0 }?.let { r.provider to it } }
-    return if (on.isEmpty()) "None on · meals are read on this phone"
-    else on.joinToString(" · ") { (p, n) -> p.label + if (n > 1) " ×$n" else "" }
+    return when {
+        on.isNotEmpty() -> on.joinToString(" · ") { (p, n) -> p.label + if (n > 1) " ×$n" else "" }
+        parser is ParserAvailability.Unavailable -> "None on · add a free key to type meals"
+        else -> "None on · meals are read on this phone"
+    }
 }
 
 @Composable

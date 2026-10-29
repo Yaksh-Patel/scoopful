@@ -204,9 +204,9 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
 
 Ordered roughly by value. Each is small unless marked.
 
-0. **Photo chutneys** (chunk 30): "green chutney" and "tomato chutney" from a photo both landed on Plum chutney
+0. ✅ (2026-10-29) **Photo chutneys** (chunk 30): "green chutney" and "tomato chutney" from a photo both landed on Plum chutney
    (ambiguous match). Look at how chutney names match, for text too. Small.
-1. **"ghar ki dal" matched as "dal"** (seen in chunk 35): Groq returned only "dal", so the user's own recipe wasn't
+1. ✅ (2026-10-29, `food/OwnNames.kt`) **"ghar ki dal" matched as "dal"** (seen in chunk 35): Groq returned only "dal", so the user's own recipe wasn't
    offered. Fix in matching, not the prompt: when the typed sentence contains a My food's whole name, that food wins
    (whole-name match only; "dal" alone must not pull it in). ~1–1.5 h with tests.
 2. **Prompt variant keeping qualifiers** ("ghar ki", "mummy wali") only if 1 isn't enough. Needs the full cloud eval
@@ -216,6 +216,7 @@ Ordered roughly by value. Each is small unless marked.
 3b. **Finish prompt c2's eval** (Groq 139/279 done 2026-10-28, 95% exact, better than c1 on every shared row). Only when Yaksh asks.
 4. **Groq holdout eval**: 198 of 277 rows left; only when Yaksh asks (spends the day's quota).
 5. **Reviews for Yaksh:** `tools/cholesterol_gaps.csv` (105 unknown calls), `evals/data-review.md`.
+5b. ✅ (2026-10-29) **Other phones:** 32-bit ARM, reminder permission guard, Android 8 and 11 AVD checks.
 6. **Open decisions (STATUS "Blocked / open"):** INDB licence email before any public release; IFCT/AGPL;
    the raw-food table; the private personal repo + push.
 

@@ -114,7 +114,11 @@ class ReminderReceiver : BroadcastReceiver() {
                 .addAction(R.drawable.widget_mic, "Say it", open(WidgetAction.SAY, 20 + meal.ordinal))
                 .setAutoCancel(true)
                 .build()
-            NotificationManagerCompat.from(context).notify(meal.ordinal, n)
+            try {
+                NotificationManagerCompat.from(context).notify(meal.ordinal, n)
+            } catch (e: SecurityException) {
+                // Permission withdrawn between the check and here: a missed reminder, not a crash.
+            }
         }
     }
 }

@@ -161,6 +161,14 @@ class DraftTest {
         assertEquals(Sugar.NONE, DraftItem.fromList(6, chai, sizes, RecentFood("T", "Tea", 1.0, "cup", Sugar.NONE)).parsed.sugar)
     }
 
+    @Test fun `a chutney or pickle INDB serves by the jar starts in spoons`() {
+        val sizes = com.yaksh.thali.food.Portions.HOUSEHOLD_ML
+        val chutney = Food("OSR098", "Green chutney", "glass jar", 24.0, Nutrients(80.0, 5.0, 10.0, 2.0, null))
+        assertEquals("tablespoon", DraftItem.fromList(7, chutney, sizes).unit)
+        val pickle = Food("ASC507", "Mango pickle (Aam ka achaar)", "jar", 10.0, Nutrients(300.0, 2.0, 10.0, 25.0, null))
+        assertEquals("teaspoon", DraftItem.fromList(8, pickle, sizes).unit)
+    }
+
     @Test fun `a user's food starts in its serving, or in grams without one`() {
         val sizes = com.yaksh.thali.food.Portions.HOUSEHOLD_ML
         val n = com.yaksh.thali.food.Nutrients(454.0, 7.0, 77.3, 13.0, null)

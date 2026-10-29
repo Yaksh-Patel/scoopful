@@ -87,6 +87,7 @@ import com.yaksh.thali.ui.settings.ModelCard
 import com.yaksh.thali.ui.settings.OnPhoneCard
 import com.yaksh.thali.ui.settings.SettingsViewModel
 import com.yaksh.thali.ui.settings.goalsSummary
+import com.yaksh.thali.parse.ParserAvailability
 import com.yaksh.thali.ui.settings.modelsSummary
 import com.yaksh.thali.ui.springClick
 import com.yaksh.thali.ui.theme.Thali
@@ -371,6 +372,7 @@ private fun Models(vm: SettingsViewModel) {
 
 @Composable
 private fun Done(vm: SettingsViewModel) {
+    val parser by vm.parser.collectAsStateWithLifecycle()
     val target by vm.targetKcal.collectAsStateWithLifecycle()
     val goals by vm.goals.collectAsStateWithLifecycle()
     val sizes by vm.sizes.collectAsStateWithLifecycle()
@@ -393,10 +395,12 @@ private fun Done(vm: SettingsViewModel) {
             HorizontalDivider(Modifier.padding(start = 70.dp, end = 16.dp), color = Thali.surfaceEdge)
             Summary(Icons.Rounded.SoupKitchen, "Your portions", "Katori ${Amounts.grams(sizes.getValue("katori"))} ml · glass ${Amounts.grams(sizes.getValue("glass"))} ml")
             HorizontalDivider(Modifier.padding(start = 70.dp, end = 16.dp), color = Thali.surfaceEdge)
-            Summary(Icons.Rounded.AutoAwesome, "Models", modelsSummary(rows))
+            Summary(Icons.Rounded.AutoAwesome, "Models", modelsSummary(rows, parser))
         }
     }
-    Small("Try “2 roti, dal tadka” first.", top = 16)
+    // Without Nano or a key, typing only searches the food list (most phones).
+    val reads = parser !is ParserAvailability.Unavailable || rows.any { r -> r.saved && r.models.any { it.enabled } }
+    Small(if (reads) "Try “2 roti, dal tadka” first." else "Search a food to log it, or add a free key in You to type whole meals.", top = 16)
 }
 
 // ---- Pieces ----

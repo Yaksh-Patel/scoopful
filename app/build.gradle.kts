@@ -21,8 +21,8 @@ android {
         versionCode = 1
         versionName = "0.1"
         ndk {
-            // Pixel 9 only. No reason to carry other ABIs.
-            abiFilters += "arm64-v8a"
+            // Every phone sold in India in years: 64-bit ARM, plus 32-bit ARM for older/cheaper ones (2026-10-29).
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
     }
 

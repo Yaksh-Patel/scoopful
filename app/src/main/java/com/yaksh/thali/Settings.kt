@@ -306,8 +306,8 @@ class Settings(context: Context) {
         internal fun encodeChoices(m: Map<CloudModel, Boolean>) = encodeUses(m.mapValues { if (it.value) 1 else 0 })
         internal fun decodeChoices(s: String): Map<CloudModel, Boolean> = decodeUses(s).mapValues { it.value != 0 }
 
-        /** Flipped switches win; an unflipped model is on only if it's free. */
+        /** Flipped switches win; an unflipped model is as it [starts][CloudModel.startsOn]. */
         internal fun modelsOn(choices: Map<CloudModel, Boolean>): Set<CloudModel> =
-            CloudModel.entries.filter { choices[it] ?: it.free }.toSet()
+            CloudModel.entries.filter { choices[it] ?: it.startsOn }.toSet()
     }
 }

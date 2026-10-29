@@ -9,6 +9,7 @@ import com.yaksh.thali.food.Nutrients
 import com.yaksh.thali.food.Nutrition
 import com.yaksh.thali.food.Portions
 import com.yaksh.thali.food.Via
+import com.yaksh.thali.parse.DefaultUnits
 import com.yaksh.thali.parse.ParsedItem
 import com.yaksh.thali.parse.PortionBasis
 import java.time.LocalDateTime
@@ -157,6 +158,9 @@ data class DraftItem(
                 // A user's food with no serving (e.g. from Open Food Facts) is a packet we know
                 // nothing about: "1 katori" of biscuits would be a guess, grams aren't.
                 MyFood.isMine(food.code) && food.unitGrams.isEmpty() -> 100.0 to "gram"
+                // INDB serves chutneys and pickles by the "jar" (24 g): offer the spoon people use.
+                units.firstOrNull()?.endsWith("jar") == true ->
+                    (DefaultUnits.forFood(food.name)?.takeIf { it in units } ?: units.first()).let { defaultQuantity(it) to it }
                 else -> units.firstOrNull()?.let { defaultQuantity(it) to it } ?: (100.0 to "gram")
             }
             return DraftItem(

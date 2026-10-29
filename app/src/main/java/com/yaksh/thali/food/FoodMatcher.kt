@@ -70,7 +70,20 @@ class FoodMatcher(foods: List<FoodNames>) {
         memory?.recall(memoryKey(name))?.let { code ->
             byCode[code]?.let { return MatchResult.Matched(foods[it], Via.MEMORY) }
         }
+        return usualFirst(q, matchName(name, q))
+    }
 
+    /**
+     * A bare "chutney" still asks, but the chip shows the usual one meanwhile, not whichever
+     * chutney sorted first (Plum chutney, from a photo of idli, 2026-10-26). Only reorders.
+     */
+    private fun usualFirst(q: List<String>, result: MatchResult): MatchResult {
+        if (result !is MatchResult.Ambiguous) return result
+        val usual = USUAL[q.joinToString(" ")]?.let(byCode::get)?.let(foods::get) ?: return result
+        return MatchResult.Ambiguous((listOf(usual) + result.candidates).distinct().take(MAX_CANDIDATES))
+    }
+
+    private fun matchName(name: String, q: List<String>): MatchResult {
         val (result, full) = matchTokens(q, FoodDatabase.normalise(name))
         tempered(q, result)?.let { return it }
         if (result is MatchResult.Matched || q.size !in 2..3) return result
@@ -119,8 +132,10 @@ class FoodMatcher(foods: List<FoodNames>) {
         }
         val full = best.filterValues { it.covered == q.size }
         val pool = full.ifEmpty { best.filterValues { it.covered * 2 >= q.size } }
-        return pool.entries.sortedWith(compareByDescending<Map.Entry<Int, Score>> { it.value }.thenBy { it.key })
+        val ranked = pool.entries.sortedWith(compareByDescending<Map.Entry<Int, Score>> { it.value }.thenBy { it.key })
             .take(limit).map { foods[it.key] }
+        val usual = USUAL[q.joinToString(" ")]?.let(byCode::get)?.let(foods::get) ?: return ranked
+        return (listOf(usual) + ranked).distinct().take(limit)
     }
 
     /** The match, and whether some food covered every query word. */
@@ -218,6 +233,21 @@ class FoodMatcher(foods: List<FoodNames>) {
 
         /** Last words that make a food an ingredient rather than something eaten as is. */
         private val COMPONENTS = setOf("powder", "premix", "stock", "icing", "filling", "baghar", "dressing", "dip")
+
+        /**
+         * The dish most people mean by a bare generic word ([usualFirst]). Names → INDB codes only,
+         * never numbers; a word with no clear usual one (curry, paratha) isn't here.
+         */
+        private val USUAL: Map<String, String> by lazy { mapOf(
+            "chutney" to "OSR098",             // Green chutney
+            "red chutney" to "BFP601",         // Tomato chutney
+            "dal" to "ASC155",                 // Mixed dal: INDB has no plain toor dal
+            "sabzi" to "BFP239",               // Potato curry (Aloo ki sabzi)
+            "raita" to "ASC273",               // Cucumber raita
+            "pickle" to "ASC507", "achar" to "ASC507", "achaar" to "ASC507",  // Mango pickle
+            "kheer" to "ASC282",               // Rice kheer
+            "halwa" to "ASC293",               // Suji halwa
+        ).mapKeys { (k, _) -> tokens(k).joinToString(" ") } }
 
         /** A tempering added to a dish, not a different dish ([tempered]). */
         private val TEMPERINGS = setOf("tadka", "baghar")

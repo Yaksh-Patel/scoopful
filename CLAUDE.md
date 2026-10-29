@@ -2,7 +2,8 @@
 
 > Under git since 2026-10-22 (local `main`). Stage explicit paths, never `git add -A`.
 
-Natural-language diet tracker for **Pixel 9 only**, shown to people as **Scoopful** (chunk 26); the project,
+Natural-language diet tracker built on a **Pixel 9** (any Android 8+ phone runs it since 2026-10-29: without Gemini Nano,
+typing searches the food list until a free key is added), shown to people as **Scoopful** (chunk 26); the project,
 package `com.yaksh.thali` (never change it: a new id is a new app, the log is lost) and code names stay Thali.
 Launcher icon: adaptive vectors in `res/drawable/ic_launcher_*` (source + rejected options: `docs/icon-options/`); the
 same katori in-app is `ui/KatoriDrawing.kt` (same path strings: change both together). You type or say
@@ -30,13 +31,13 @@ If you ever find yourself asking the model for a calorie count, the design has g
   OpenAI (`gpt-6-luna`), plain HTTPS via `net/Http`, one prompt (`CloudVariants`, c2 since 2026-10-28) and `MealRules` for all.
   A key is per `CloudProvider`; a rotation seat is a `CloudModel` (3 Gemini models on one key, each its own
   20/day). `CloudRotation` gives each meal to the next usable seat, free seats always before paid (no setting since
-  chunk 25; free and paid each keep their own turn); one that's limited/out of credit/refusing its key rests (Yaksh, 2026-10-23: "rotate so it never hits the limit"). Free seats start on, paid (Claude,
+  chunk 25; free and paid each keep their own turn); one that's limited/out of credit/refusing its key rests (Yaksh, 2026-10-23: "rotate so it never hits the limit"). Free seats start on (except Gemini 3.1 Flash-Lite: slow, refused meals; `CloudModel.startsOn`, 2026-10-29), paid (Claude,
   ChatGPT) start **off** (Yaksh, 2026-10-24). `FallbackMealParser`: rotation when online, else Nano. Keys
   encrypted per provider (`CloudKey`); on the Mac `~/.thali/<provider>-key`. Groq free: 1,000 req/day but 200k tokens/day ≈ 150 meals, 8k tokens/min.
 - **No bundled model.** APK size is not a constraint for UI (Yaksh, 2026-10-23): fonts, the full
   icon set and animation are fine.
 - **SQLite** for the food database (INDB) and the user's log.
-- arm64-only builds. Release key in `~/.thali/` (never in this folder); see README.
+- ABIs arm64-v8a + armeabi-v7a (32-bit phones, 2026-10-29). Old-Android AVDs: `Thali_API26`, `Thali_API30`. Release key in `~/.thali/` (never in this folder); see README.
 
 ## Non-negotiables
 
@@ -85,6 +86,8 @@ If you ever find yourself asking the model for a calorie count, the design has g
   day), `log/Weights.kt` (7-day trailing mean), History's `WeightCard`.
 - First run: `ui/onboarding/` (welcome → target → katori → keys → done), gated in `MainActivity` on
   `Settings.onboarding`; reuses Settings' pieces through `SettingsViewModel`. Pre-chunk-23 installs = "existing", never shown.
+- Generic words ("chutney", "dal", "sabzi", "achar") still ask, but the usual dish comes first (`FoodMatcher.USUAL`,
+  INDB codes only). A My food's whole name in the typed sentence wins over the parser's shorter name (`food/OwnNames.kt`).
 - My foods (`food/MyFood.kt`, codes `MY:<id>`, ids never reused) live in the log DB (`log/LogSchema.kt`:
   plain SQL, migrations JVM-tested); `FoodDatabase` merges them via `FoodCatalog`. Form: `ui/myfoods/`.
 - Online foods: `online/OnlineSources` = Open Food Facts + USDA FoodData Central (`UsdaFoods`, DEMO_KEY or the user's key).

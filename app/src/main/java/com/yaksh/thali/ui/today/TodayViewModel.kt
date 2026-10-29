@@ -12,7 +12,9 @@ import com.yaksh.thali.food.FoodMatcher
 import com.yaksh.thali.food.LabelForm
 import com.yaksh.thali.food.MatchResult
 import com.yaksh.thali.food.MyFood
+import com.yaksh.thali.food.OwnNames
 import com.yaksh.thali.food.Portions
+import com.yaksh.thali.food.Via
 import com.yaksh.thali.log.Days
 import com.yaksh.thali.log.Draft
 import com.yaksh.thali.log.DraftItem
@@ -268,7 +270,9 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
                     // A model can misjudge a real meal (protein powder read as a supplement, 2026-10-28): never a dead end.
                     _ui.update { it.copy(message = "That didn't read as food eaten, so nothing was added.", searchFor = TextRules.searchQuery(text)) }
                 } else {
-                    val drafted = items.map { draftItem(it) }
+                    // The user's own food named in full ("ghar ki dal") beats what the model shortened it to ("dal").
+                    val own = OwnNames.claim(text, items.map { it.name }, log.myFoods())
+                    val drafted = items.mapIndexed { i, it -> own[i]?.let { f -> ownItem(it, f) } ?: draftItem(it) }
                     // New items join any still-unsaved ones: "oh, and a chai" adds to the strip. The
                     // field is cleared only if it still holds what was sent, not something typed since.
                     _ui.update {
@@ -344,6 +348,14 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
             MatchResult.NotFound -> null
         }
         return DraftItem(key = nextKey++, parsed = item, match = match, food = code?.let { foods.food(it) }, sizes = _ui.value.sizes)
+    }
+
+    private suspend fun ownItem(item: ParsedItem, food: MyFood): DraftItem {
+        val f = foods.food(food.code) ?: return draftItem(item)
+        return DraftItem(
+            key = nextKey++, parsed = item, match = MatchResult.Matched(Candidate(food.code, food.name), Via.EXACT),
+            food = f, sizes = _ui.value.sizes,
+        )
     }
 
     fun pick(key: Long, candidate: Candidate) {

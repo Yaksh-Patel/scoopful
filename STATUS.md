@@ -15,13 +15,12 @@ once installed, before anything else**); `evals/data-review.md` (not blocking); 
 **Phone check for chunks 25–35:** the Add sheet with the real keyboard; the portion slider; the tab switch; the + hub's Say it
 and Scan; Today's fibre/cholesterol row; the widget on his launcher; a reminder actually arriving (Pixel battery rules
 differ from the AVD); Health Connect with Fit; cold start time of the **release** build (debug is 7–13 s on the AVD).
-**Next session's candidates:** the parser dropping "ghar ki" from "ghar ki dal" (chunk 35 note: a new prompt variant);
-29 and 30 once photos arrive.
+**Next session's candidates:** the GitHub push (below); 29 and 30 once his own photos arrive; later a hand-built Indian dish database.
 **Push pending:** `gh` is logged in to the *work* account; he makes a **private** personal repo
 (INDB licence), then `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
 **Phone-only, still unseen:** Nano parsing, real latency, IME on a real keyboard, a real barcode scan, inline speech
 recognising words (the AVD can't), the row→sheet morph at full speed.
-**Last updated:** 2026-10-28 (phone feedback fixes)
+**Last updated:** 2026-10-29 (backlog 0–1, other phones, 3.1 Flash-Lite off)
 
 ---
 
@@ -34,7 +33,7 @@ decisions and lessons that still apply are carried below.
 - Target: **Pixel 9** (confirmed, not a 9a).
 - No bundled model; system Gemini Nano via ML Kit GenAI Prompt API.
 - LLM parses language only; all nutrition numbers come from SQLite.
-- arm64-only, minSdk 26, compileSdk 36.
+- arm64-v8a + armeabi-v7a, minSdk 26, compileSdk 36 (any phone since 2026-10-29; built and tested on Pixel 9).
 - Cloud parser (chunk 14): one free Gemini key, used whenever online, no toggle; Nano otherwise.
 
 ## Version ceiling
@@ -76,6 +75,27 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
 
 
 ## Log
+
+### 2026-10-29 — backlog 0–1, other phones, 3.1 Flash-Lite off by default
+- **Own recipes by full name** (backlog 1): `food/OwnNames.kt`. When the typed sentence holds a My food's whole name
+  (2+ words, in order) and the parser returned a shorter name inside it ("ghar ki dal" → "dal"), that item is the My
+  food. "1 katori dal" alone never pulls it in. 7 JVM tests; on the Pixel 9 AVD "1 katori ghar ki dal and 2 roti" →
+  *1 katori Ghar ki dal* (Gemini 3.6 Flash, one call). Text only; the photo path is unchanged.
+- **Chutneys** (backlog 0): named chutneys already matched exactly; the bug was a bare "chutney" (what that photo
+  run returned) offering whatever sorted first: Plum. Now a bare generic word still asks but puts the usual dish
+  first, in the chips and the search box: chutney → Green, red chutney → Tomato, dal → Mixed dal (was *Dal chawal*),
+  sabzi → Aloo ki sabzi, raita → Cucumber, pickle/achar → Mango, kheer → Rice kheer, halwa → Suji. `FoodMatcher.USUAL`
+  (INDB codes, names only). Also: a food INDB serves by the "jar" (Green chutney 24 g, pickles) now opens in
+  tablespoon/teaspoon from search, not "1 glass jar".
+- **Other phones**: armeabi-v7a added (APK 46 → 47 MB debug); reminder `notify` guarded against a withdrawn
+  permission (lint MissingPermission gone). AVDs `Thali_API26` (Android 8.0, google_apis) and `Thali_API30`
+  (Android 11, Play) created (cmdline-tools installed into the SDK). Checked on both: onboarding, search → log, History,
+  You, reminders (Android 8: armed, fired via `am broadcast` as root, notification shows and opens Today), Health
+  Connect (Android 8: "isn't available", switch stays off). No crashes. Found and fixed on the way: You → Models said
+  "meals are read on this phone" where there's no Nano: now "add a free key to type meals"; onboarding's last page
+  says "Search a food…" instead of "Try 2 roti, dal tadka" on such phones.
+- **Gemini 3.1 Flash-Lite starts off** (`CloudModel.startsOn`); a switch the user flipped is kept.
+- Tests: 254 JVM, all green.
 
 ### 2026-10-28 — USDA FoodData Central as a second online source
 - Yaksh asked whether Google's nutrition box could be scraped: no (terms, captchas, no API, unreliable for Indian

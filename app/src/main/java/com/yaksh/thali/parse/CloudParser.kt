@@ -104,6 +104,12 @@ enum class CloudModel(val provider: CloudProvider, val id: String, val label: St
     ;
 
     val free: Boolean get() = provider.free
+
+    /**
+     * Its switch before the user flips it: free seats on, paid off. 3.1 Flash-Lite starts off too
+     * (2026-10-29): slow on the phone and it often refused meals; still there to switch on.
+     */
+    val startsOn: Boolean get() = free && this != GEMINI_31_LITE
 }
 
 /** A [MealParser] in the cloud: same prompt, same [MealRules], one provider's API. */

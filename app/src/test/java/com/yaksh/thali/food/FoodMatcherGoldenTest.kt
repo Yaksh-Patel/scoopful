@@ -1,6 +1,7 @@
 package com.yaksh.thali.food
 
 import org.json.JSONObject
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Test
@@ -93,6 +94,21 @@ class FoodMatcherGoldenTest {
         val asked = (matcher.match("dal tadka") as MatchResult.Ambiguous).candidates.map { it.code }
         // Mixed dal is also the dal in the dal chawal composite (tools/composites.csv).
         assertTrue(asked.toString(), asked.take(2) == listOf("ASC155", "BFP178") && asked.size > 2)
+    }
+
+    @Test
+    fun `a bare generic word asks, with the usual dish first`() {
+        fun first(name: String) = (matcher.match(name) as MatchResult.Ambiguous).candidates.first().code
+        assertEquals("OSR098", first("chutney"))      // Green, not Plum (a photo of idli, 2026-10-26)
+        assertEquals("OSR098", first("chutneys"))
+        assertEquals("BFP601", first("red chutney"))
+        assertEquals("ASC155", first("daal"))
+        assertEquals("BFP239", first("sabji"))
+        assertEquals("ASC507", first("achaar"))
+        assertEquals("OSR098", matcher.search("chutney").first().code)   // the search box too
+        // Named chutneys are still exact.
+        assertEquals("BFP601", (matcher.match("tomato chutney") as MatchResult.Matched).food.code)
+        assertEquals("OSR098", (matcher.match("green chutney") as MatchResult.Matched).food.code)
     }
 
     private fun describe(r: MatchResult) = when (r) {

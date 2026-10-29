@@ -57,7 +57,7 @@ your katori/bowl/glass/cup sizes, My foods, models and keys, meal reminders (onl
 nothing logged), backup to a file and CSV export, Health Connect (meals out, weigh-ins in), theme,
 food data credits and licences.
 
-**Also:** a home-screen widget (today's ring, plus say/type/scan buttons) and first-run setup
+**Also:** a home-screen widget (today's ring, plus say, type, scan and photo buttons, as many as fit, and +) and first-run setup
 (target → portions → keys).
 
 ## Build

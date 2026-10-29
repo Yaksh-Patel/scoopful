@@ -15,9 +15,9 @@ once installed, before anything else**); `evals/data-review.md` (not blocking); 
 **Phone check for chunks 25–35:** the Add sheet with the real keyboard; the portion slider; the tab switch; the + hub's Say it
 and Scan; Today's fibre/cholesterol row; the widget on his launcher; a reminder actually arriving (Pixel battery rules
 differ from the AVD); Health Connect with Fit; cold start time of the **release** build (debug is 7–13 s on the AVD).
-**Next session's candidates:** the GitHub push (below); 29 and 30 once his own photos arrive; later a hand-built Indian dish database.
-**Push pending:** `gh` is logged in to the *work* account; he makes a **private** personal repo
-(INDB licence), then `git remote add origin git@github.com:Yaksh-Patel/<repo>.git && git push -u origin main`.
+**Next session's candidates:** 29 and 30 once his own photos arrive; later a hand-built Indian dish database.
+**Remote:** `git@github.com:Yaksh-Patel/scoopful.git` (private, pushed 2026-10-29). Keep it private until the INDB
+licence is answered.
 **Phone-only, still unseen:** Nano parsing, real latency, IME on a real keyboard, a real barcode scan, inline speech
 recognising words (the AVD can't), the row→sheet morph at full speed.
 **Last updated:** 2026-10-29 (backlog 0–1, other phones, 3.1 Flash-Lite off)

@@ -1,7 +1,9 @@
 # Status — Plan 2
 
-**Current chunk:** 36a (next-meal suggestions dry run; scoped 2026-11-13). It needs a CSV export of Yaksh's real log
-(You → Backup & export) first. Plan 2's chunks 18–35 are done; Backlog still open.
+**Current chunk:** 36 (suggestions engine in Kotlin). 36a was done 2026-11-13 on a made-up log because Yaksh hasn't
+logged enough yet. The rules are in `docs/brainstorming/next-meal-suggestions.md` under "Settled by the dry run", and
+`tools/suggest_dryrun.py` is the reference implementation. Re-run it on a real export once he has a few weeks of meals.
+Plan 2's chunks 18–35 are done; Backlog still open.
 **Decided 2026-10-25:** name **Scoopful** (26); nutrients **fibre + cholesterol** only (28).
 **Waiting on Yaksh (not blocking):** a few of his own packet labels to add to `evals/labels/` (29 was built on 19 Open Food
 Facts photos); 5–10 of his own meals with what was in them, to score chunk 30.

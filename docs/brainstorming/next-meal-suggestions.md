@@ -21,7 +21,35 @@ Every number on the card comes from the entries' saved figures.
   ("Same as yesterday's lunch" plus usual foods). Usuals rank by **frequency**, which is the opposite of
   this feature. Both can stay: usuals help you log fast, and suggestions help you decide what to cook.
 
-## The engine (pure Kotlin, `log/Suggestions.kt`, JVM-tested like `Recents`/`Repeats`)
+## Settled by the dry run (chunk 36a, 2026-11-13, on a made-up log)
+
+`tools/suggest_dryrun.py` is now the reference: the Kotlin engine copies its constants and rules. Report:
+`suggestions-dryrun-fake.md` (made up by `tools/fake_log.py`, since no real log exists yet). These replace the draft
+rules below wherever they differ:
+
+- **Staple = on ≥ 40% of logged days *and* eaten with ≥ 5 different foods.** With days alone, poha (40% of days, eaten
+  alone) sat right on the cutoff and would have stopped rotating. Roti, chai, rice and curd are each eaten with 14 to 26
+  different foods, so they stay staples.
+- **Pool: each dish eaten ≥ 2×, the combination ≥ 1×** (rule B). The draft rule, the same combination ≥ 2×, kept only 15 of
+  31 lunches, because dal and sabzi get picked independently. Rule B still drops the one-off pizza and biryani.
+- **Order by exact time since last eaten, oldest first.** Whole-day buckets with "eaten more often" as a tie-break picked
+  thepla again before chilla had come round, which broke the rotation. Nutrition fit only decides when the top two are
+  within 12 h of each other: 8 of 63 picks in the simulation.
+- **The 3 suggestions share no dish.** Before, dinner #2 and #3 were both chole.
+- **A plate counts as its parts** (`composite_parts`), so the Rajma chawal plate and rajma + rice are the same rajma.
+- **A late lunch goes back to lunch.** A meal logged 16:00–16:59 on a day with no lunch counts as lunch, not dinner.
+- **Batch-logged days** (≥ 7 items in one sitting) count toward freshness but are never suggested.
+- **Result:** following every pick for 21 days, each slot went through 8 different meals before any repeat. Every pick
+  was ≥ 7 days fresh, and no dish came back within 3 days, across all slots. The limit on lunch is the number of
+  different dals, which is the per-dish rule working as intended.
+
+**Still open, real log only:** whether you batch-log, where the staple and blob cutoffs should sit, and how many weeks
+of real logging it takes before the card has enough to show. When there's a real export, re-run the script on it.
+
+**Idea for later:** lunch combinations only come from pairs you've already had. A "build a lunch" option could pair the
+stalest dal with the stalest sabzi, even if you've never eaten them together.
+
+## The engine, draft (pure Kotlin, `log/Suggestions.kt`, JVM-tested like `Recents`/`Repeats`)
 
 **1. Split the log into meals.** Within a slot, entries less than about 60 min apart count as one eating
 occasion. The evening slot holds both 5 p.m. chai and the 9 p.m. dinner, and this gap splits them. A slot's

@@ -203,7 +203,10 @@ A card on Today suggests a whole combination for the next meal from the user's o
 **per dish** (staples like roti and chai don't count), so the whole repertoire rotates before anything repeats. No LLM is
 involved. Nutrition fit only breaks ties.
 
-### Chunk 36a — Suggestions dry run on the real log · `sonnet`
+### Chunk 36a — Suggestions dry run · `sonnet` · ✅ DONE 2026-11-13 on a made-up log (no real log yet)
+Rules settled: see "Settled by the dry run" in the scope doc. Re-run `tools/suggest_dryrun.py` on a real export later.
+For chunk 36: plates come from `composite_parts`. A home recipe is a My food with a `recipe`; the script's `MY:` prefix
+only stands in for that.
 - A Python script over a CSV export of Yaksh's log prints the meals it found, the staples, the pool and a week of suggestions.
   Yaksh reads it. **Done when** he says the picks feel right, and the time-gap split, staple cutoff and pool size are
   settled on real data. Main risk: batch logging at night puts everything in the evening slot.

@@ -1,10 +1,12 @@
 # Status — Plan 2
 
-**Current chunk:** Backlog. Next-meal suggestions (36a, 36, 37) were done 2026-11-13: engine `log/Suggestions.kt` (held to
-`tools/suggest_dryrun.py` by `SuggestionsParityTest`: a rule changes in the script first), card `ui/today/NextMealCard.kt`,
-You → Meal suggestions. Rules were settled on a made-up log: re-run the script on a real export once Yaksh has a few weeks
-of meals. Checked on the Pixel_9 AVD in light and dark (seeded with `tools/seed_from_csv.py`); the AVD's release 1.0 install
-was replaced by the debug build for this (it held only seeded rehearsal data).
+**Current chunk:** 38 (Appearance foundation). Appearance scoped and decided 2026-11-13: chunks 38–43 in PLAN.md, with
+scope and decisions in `docs/brainstorming/appearance.md`.
+Next-meal suggestions (36a, 36, 37) were done 2026-11-13:
+- **Engine:** `log/Suggestions.kt`. `SuggestionsParityTest` holds it to `tools/suggest_dryrun.py`, so a rule changes in the script first.
+- **Card:** `ui/today/NextMealCard.kt`, plus You → Meal suggestions.
+- **Rules** were settled on a made-up log. Re-run the script on a real export once Yaksh has a few weeks of meals.
+- **Checked** on the Pixel_9 AVD in light and dark mode, seeded with `tools/seed_from_csv.py`.
 **Phone check to add to the batch:** the card with his real log, once there's enough of it (hidden until then).
 Plan 2's chunks 18–35 are done; Backlog still open.
 **Decided 2026-10-25:** name **Scoopful** (26); nutrients **fibre + cholesterol** only (28).

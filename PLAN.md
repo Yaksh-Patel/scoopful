@@ -225,6 +225,104 @@ on the made-up log, today and 21 days on). For 37: pass plate parts from `compos
   Breakfast · Lunch · Dinner switch. Ate this (one tap, last time's amounts, the same path as the meal copy), Another,
   Not today, and Don't suggest (undo in You). Checked on the AVD with a seed that has weeks of varied meals.
 
+### Appearance (asked 2026-11-13). Scope and decisions: `docs/brainstorming/appearance.md`
+More than a light/dark switch. You'll be able to choose:
+- **Tracker style:** how Today's tracker looks, out of 7 styles.
+- **Colour:** accent palette, dark and light variants, high contrast, and match wallpaper.
+- **Shape and feel:** corners, cards, buttons, density, fonts, motion and haptics.
+- **Looks:** presets that set all of these at once.
+- **Today's card order.**
+
+A live preview on You → Appearance shows each change. Defaults stay exactly as today, so nobody's app changes until they
+choose something.
+
+### Chunk 38 — Appearance foundation · `opus` for the design, `sonnet` to build
+- **Settings:** an `Appearance` value in `Settings`, one pref key per knob (backups carry prefs already).
+- **Theme locals:** `LocalThaliShapes`, `LocalThaliType` and a density scale, next to `LocalThali`.
+- **Tokens:**
+  - The 34 hand-typed `RoundedCornerShape` sites and the 4 hard-coded shadows move onto tokens.
+  - Corners: Round, Soft or Sharp.
+  - Cards: Raised, Outlined or Flat.
+  - Buttons: Filled, Tonal or Outlined, through `Thali.buttonColors` and a shared button.
+  - Density: Comfortable or Compact.
+- **Fonts:** Expressive, Plain, or Digital (JetBrains Mono for numbers, OFL licence in `assets/licenses`).
+- **Motion:** Full or Calm, an in-app override of `LocalReduceMotion`.
+- **Haptics:** on or off, a wrapper over `LocalHapticFeedback`.
+- **You → Appearance:** rebuilt with sections and a **live preview** card at the top, drawn by the real hero composables with fixed sample numbers.
+
+**Done when:**
+- Every knob changes the app on the AVD.
+- The defaults give pixel-for-pixel today's screens (screenshots before and after).
+- Light and dark both checked.
+
+### Chunk 39 — Colour · `opus` for the palette numbers, `sonnet` to build
+- **Palettes:** Saffron (today's), Haldi, Neel, Geru and Mono, each with a light and a dark set.
+- **Variants:**
+  - Dark: Dark, True black or Dim.
+  - Light: Warm paper or Cool white.
+  - High contrast on or off.
+- **`ThaliColors`** is built from these tables instead of two constants. The macro colours stay fixed.
+- **`tools/palette_check.py`** checks every palette × variant × contrast combination with the dataviz validator:
+  - text 4.5:1, marks 3:1,
+  - the ring's two ends still read in order,
+  - no clash with protein, carbs or fat.
+
+  Any combination that fails doesn't ship.
+- **Match wallpaper:** Android 12+ only. It takes the wallpaper's seed colour and snaps it to the nearest palette, and is hidden on older phones.
+- **The widget follows the accent:** the Glance colours and the tinted ring masks.
+
+**Done when:**
+- The script passes for every combination.
+- AVD screenshots of each palette in light and dark.
+- The widget is re-checked.
+
+### Chunk 40 — Tracker styles I · `opus` for the design, `sonnet` to build
+- **Split `DayHero`** into a **tracker slot** (the picture and the headline) and the **details** under it:
+  - the macros: tiles, a stacked bar, or hidden,
+  - the protein-goal track: shown or hidden,
+  - fibre and cholesterol: shown or hidden.
+
+  Headline: count up ("eaten") or down ("left").
+- **Styles:** Ring (as today), **Big number**, **Bars** and **Calculator**. Calculator uses DSEG7 digits and shows `2,000 − 1,240 = 760` with memory-line macros; see the scope doc.
+- **Switching styles** crossfades, and the preview uses the same composables.
+- **Every style:**
+  - shows no red past the target,
+  - gives the same screen-reader words,
+  - follows Calm motion.
+
+**Done when:** each style is checked on the AVD in light and dark mode, on an empty day, an over-target day, and at 1.3× font.
+
+### Chunk 41 — Tracker styles II · `opus` for the design, `sonnet` to build
+- **Concentric rings:** kcal on the outside. Decide what the inner rings show without goals; see the scope doc.
+- **Meal timeline:**
+  - One bar of the day split into meals, sized by kcal and placed by time, from Today's entries with the same meal grouping as `Days.meal`.
+  - The space still left to eat at the end.
+  - Readable with one meal and with six.
+
+**Done when:** the same checks as chunk 40 pass.
+
+### Chunk 42 — Thali plate tracker · `opus`
+- A plate seen from above:
+  - the rim fills with kcal,
+  - three katoris fill with protein, carbs and fat,
+  - in the style of `KatoriDrawing.kt`, recoloured per palette and theme.
+
+  This is the most work of the styles, so it gets a chunk of its own.
+
+**Done when:**
+- The same checks as chunk 40 pass.
+- It still reads in Mono and in high contrast.
+
+### Chunk 43 — Looks and Today layout · `sonnet`, preset picks on `opus` · then release 1.2
+- **Looks:** Thali, Minimal, Data, Night and Plate, as listed in the scope doc. One tap sets every knob. Any change after that shows the look as **Custom**.
+- **Today layout:** reorder (drag) and hide Today's cards: the hero, the next-meal suggestion, water and the meal list.
+- **Release 1.2:** versionCode 4, the same key.
+
+**Done when:**
+- Each look is screenshotted on the AVD.
+- A new card order survives a restart and a backup restore.
+- The APK is built.
+
 ---
 
 ## Backlog (after chunk 30; Yaksh, 2026-10-26: "look at them after you finish")

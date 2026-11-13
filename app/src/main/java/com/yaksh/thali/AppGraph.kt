@@ -137,14 +137,15 @@ class AppGraph private constructor(context: Context) {
     }.stateIn(scope, SharingStarted.Eagerly, null)
 
     init {
-        // The home-screen widget redraws after every save and target change (and on each launch,
+        // The home-screen widget redraws after every save, target change and look change (and on each launch,
         // which catches the 04:00 roll-over). Debounced: a meal saves several rows at once. Not until
         // the app has started: a widget update is a WorkManager job, and one landing in a slow cold
         // start went unanswered and showed an ANR (chunk 32, debug build on the AVD).
         val app = context.applicationContext
         scope.launch(Dispatchers.Default) {
             delay(WIDGET_START_DELAY_MS)
-            combine(log.entryWrites, log.waterChanges, settings.targetHistory) { w, d, t -> Triple(w, d, t) }
+            // The look too (chunk 39): the widget wears the palette.
+            combine(log.entryWrites, log.waterChanges, settings.targetHistory, settings.appearance) { w, d, t, a -> listOf(w, d, t, a) }
                 .debounce(WIDGET_DEBOUNCE_MS)
                 .collect { runCatching { DayWidget.refresh(app) }.onFailure { Log.w("Thali", "widget: $it") } }
         }

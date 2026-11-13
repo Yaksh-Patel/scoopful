@@ -19,7 +19,11 @@ class AppearanceTest {
 
     @Test fun `every choice survives a round trip`() {
         val all = listOf(
-            Appearance(Corners.SHARP, CardStyle.FLAT, ButtonStyle.OUTLINED, Density.COMPACT, FontChoice.DIGITAL, MotionChoice.CALM, haptics = false),
+            Appearance(
+                Corners.SHARP, CardStyle.FLAT, ButtonStyle.OUTLINED, Density.COMPACT, FontChoice.DIGITAL, MotionChoice.CALM,
+                haptics = false, palette = Palette.GERU, matchWallpaper = true, light = SurfaceStyle.COOL,
+                dark = SurfaceStyle.BLACK, highContrast = true,
+            ),
             Appearance(Corners.SOFT, CardStyle.OUTLINED, ButtonStyle.TONAL, Density.COMFORTABLE, FontChoice.PLAIN, MotionChoice.FULL, haptics = true),
             Appearance(),
         )
@@ -32,6 +36,13 @@ class AppearanceTest {
         val a = Appearance.read({ stored[it] }, { null })
         assertEquals(Corners.ROUND, a.corners)
         assertEquals(FontChoice.PLAIN, a.font)
+    }
+
+    @Test fun `a dark style stored as the light theme (or the other way) is ignored`() {
+        val stored = mapOf(Appearance.LIGHT to "BLACK", Appearance.DARK to "COOL")
+        val a = Appearance.read({ stored[it] }, { null })
+        assertEquals(SurfaceStyle.WARM, a.light)
+        assertEquals(SurfaceStyle.DARK, a.dark)
     }
 
     @Test fun `the summary names only what changed`() {

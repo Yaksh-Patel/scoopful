@@ -35,6 +35,8 @@ import com.yaksh.thali.CardStyle
 import com.yaksh.thali.Corners
 import com.yaksh.thali.Density
 import com.yaksh.thali.FontChoice
+import com.yaksh.thali.Palette
+import com.yaksh.thali.SurfaceStyle
 import com.yaksh.thali.R
 import com.yaksh.thali.ThemeChoice
 
@@ -77,29 +79,38 @@ data class ThaliColors(
     val protein: Color,
     val carbs: Color,
     val fat: Color,
+    /** Which theme these are for: decoration that differs by theme (shadows, glow strength) reads this. */
+    val dark: Boolean,
 )
+
+/**
+ * The colours for a [Palette] on a [SurfaceStyle], from the generated tables (Palettes.kt, checked by
+ * tools/palette_check.py). The macros and the error red are the same in every palette, per light/dark.
+ */
+fun thaliColors(palette: Palette, style: SurfaceStyle, high: Boolean): ThaliColors {
+    val (surface, raised, edge, ink, ink2) = surfaces(style, high)
+    val a = accents(palette, style.dark, high)
+    val m = if (style.dark) DARK_MARKS else LIGHT_MARKS
+    return ThaliColors(
+        surface = surface, surfaceRaised = raised, surfaceEdge = edge, textPrimary = ink, textSecondary = ink2,
+        accent = a[0]!!, accentText = a[1]!!, accentFill = a[2]!!, onAccentFill = a[3]!!, accentDim = a[4]!!,
+        accentWash = a[5] ?: edge, error = m[0], protein = m[1], carbs = m[2], fat = m[3], dark = style.dark,
+    )
+}
+
+/** error, protein, carbs, fat. */
+private val DARK_MARKS = listOf(Color(0xFFFF6B6B), Color(0xFF9085E9), Color(0xFF008300), Color(0xFFD55181))
+private val LIGHT_MARKS = listOf(Color(0xFFB3261E), Color(0xFF6250D6), Color(0xFF006300), Color(0xFFD55181))
+
+/** The colours an [Appearance] gives in light or dark; [wallpaper] is the snapped wallpaper palette, if it's matched. */
+fun Appearance.colors(dark: Boolean, wallpaper: Palette?): ThaliColors =
+    thaliColors(if (matchWallpaper && wallpaper != null) wallpaper else palette, if (dark) this.dark else light, highContrast)
 
 /**
  * UI-PLAN's dark tokens. Macros (chunk 11): worst colour-blind ΔE 13.0, normal vision 19.7,
  * contrast ≥ 3.6:1, OKLCH L .67 / .53 / .62.
  */
-val DarkThali = ThaliColors(
-    surface = Color(0xFF0B0B0D),
-    surfaceRaised = Color(0xFF16161A),
-    surfaceEdge = Color(0xFF26262C),
-    textPrimary = Color(0xFFF2F0EC),
-    textSecondary = Color(0xFF9A9790),
-    accent = Color(0xFFFFA424),
-    accentText = Color(0xFFFFA424),
-    accentFill = Color(0xFFFFA424),
-    onAccentFill = Color(0xFF0B0B0D),
-    accentDim = Color(0xFFC97A12),
-    accentWash = Color(0xFF2A1E0C),
-    error = Color(0xFFFF6B6B),
-    protein = Color(0xFF9085E9),
-    carbs = Color(0xFF008300),
-    fat = Color(0xFFD55181),
-)
+val DarkThali = thaliColors(Palette.SAFFRON, SurfaceStyle.DARK, high = false)
 
 /**
  * UI-PLAN's light surface `#FAF8F4`, the rest derived (chunk 11b) and checked with the validator's
@@ -109,23 +120,7 @@ val DarkThali = ThaliColors(
  * sat at violet's lightness): worst colour-blind ΔE 15.2, normal 25.0, contrast ≥ 3:1 on both
  * surfaces, OKLCH L .53 / .43 / .62.
  */
-val LightThali = ThaliColors(
-    surface = Color(0xFFFAF8F4),
-    surfaceRaised = Color(0xFFF1EDE6),
-    surfaceEdge = Color(0xFFE6E1D8),
-    textPrimary = Color(0xFF1C1A17),
-    textSecondary = Color(0xFF625D55),
-    accent = Color(0xFFB06900),
-    accentText = Color(0xFF8F5200),
-    accentFill = Color(0xFFFFA424),
-    onAccentFill = Color(0xFF1C1A17),
-    accentDim = Color(0xFFE08C00),
-    accentWash = Color(0xFFFBE7C6),
-    error = Color(0xFFB3261E),
-    protein = Color(0xFF6250D6),
-    carbs = Color(0xFF006300),
-    fat = Color(0xFFD55181),
-)
+val LightThali = thaliColors(Palette.SAFFRON, SurfaceStyle.WARM, high = false)
 
 private val LocalThali = staticCompositionLocalOf { DarkThali }
 
@@ -146,7 +141,13 @@ object Thali {
     val accentFill: Color @Composable @ReadOnlyComposable get() = LocalThali.current.accentFill
     val onAccentFill: Color @Composable @ReadOnlyComposable get() = LocalThali.current.onAccentFill
     /** For decoration that differs by theme (glow strength, shadows). */
-    val dark: Boolean @Composable @ReadOnlyComposable get() = LocalThali.current === DarkThali
+    val dark: Boolean @Composable @ReadOnlyComposable get() = LocalThali.current.dark
+    /** The palette Match wallpaper picked, while it's on and the wallpaper has a colour. */
+    @Composable @ReadOnlyComposable
+    fun wallpaperPalette(): Palette? = LocalWallpaper.current
+
+    /** The whole token set: for a preview drawn in another palette (the Appearance page's swatches). */
+    val colors: ThaliColors @Composable @ReadOnlyComposable get() = LocalThali.current
 
     /** The user's look (chunk 38): corners, cards, buttons, density, font, motion, haptics. */
     val look: Appearance @Composable @ReadOnlyComposable get() = LocalLook.current.appearance
@@ -190,7 +191,7 @@ private fun ThaliColors.scheme(dark: Boolean): ColorScheme {
         surfaceContainerHighest = surfaceEdge,
         inverseSurface = textPrimary,
         inverseOnSurface = surface,
-        inversePrimary = if (dark) LightThali.accentText else DarkThali.accentText,
+        inversePrimary = if (dark) LightThali.accentText else DarkThali.accentText,   // snackbar actions only
         outline = if (dark) surfaceEdge else textSecondary,
         outlineVariant = surfaceEdge,
         error = error,
@@ -198,8 +199,6 @@ private fun ThaliColors.scheme(dark: Boolean): ColorScheme {
     )
 }
 
-private val darkScheme = DarkThali.scheme(dark = true)
-private val lightScheme = LightThali.scheme(dark = false)
 
 /**
  * Two bundled variable faces (OFL, licences in assets/licenses): **Bricolage Grotesque** for
@@ -312,6 +311,7 @@ private class Look(val appearance: Appearance) {
 }
 
 private val LocalLook = staticCompositionLocalOf { Look(Appearance()) }
+private val LocalWallpaper = staticCompositionLocalOf<Palette?> { null }
 
 /** Bricolage for numbers and titles (today's look). */
 private val expressive = typography
@@ -355,12 +355,16 @@ private object NoHaptics : HapticFeedback {
 fun ThaliTheme(dark: Boolean, appearance: Appearance = Appearance(), content: @Composable () -> Unit) {
     val look = remember(appearance) { Look(appearance) }
     val haptics = LocalHapticFeedback.current
+    val wallpaper = rememberWallpaperPalette(appearance.matchWallpaper)
+    val colors = remember(appearance, dark, wallpaper) { appearance.colors(dark, wallpaper) }
+    val scheme = remember(colors) { colors.scheme(dark) }
     CompositionLocalProvider(
-        LocalThali provides if (dark) DarkThali else LightThali,
+        LocalThali provides colors,
+        LocalWallpaper provides wallpaper,
         LocalLook provides look,
         LocalHapticFeedback provides if (appearance.haptics) haptics else NoHaptics,
     ) {
-        MaterialTheme(colorScheme = if (dark) darkScheme else lightScheme, typography = appearance.font.typography(), content = content)
+        MaterialTheme(colorScheme = scheme, typography = appearance.font.typography(), content = content)
     }
 }
 

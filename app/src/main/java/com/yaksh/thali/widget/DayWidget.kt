@@ -57,6 +57,9 @@ import com.yaksh.thali.log.Days
 import com.yaksh.thali.log.Water
 import com.yaksh.thali.ui.theme.DarkThali
 import com.yaksh.thali.ui.theme.LightThali
+import com.yaksh.thali.ui.theme.colors
+import com.yaksh.thali.ui.theme.Wallpaper
+import com.yaksh.thali.ui.theme.ThaliColors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import java.time.LocalDateTime
@@ -90,7 +93,7 @@ class DayWidget : GlanceAppWidget() {
         val density = context.resources.displayMetrics.density
         provideContent {
             val day by state.collectAsState()
-            day?.let { Content(it, density) }
+            day?.let { d -> CompositionLocalProvider(LocalColors provides (d.light to d.dark)) { Content(d, density) } }
         }
     }
 
@@ -109,6 +112,9 @@ class DayWidget : GlanceAppWidget() {
         val cholesterolMg: Double?,
         val waterMl: Double,
         val glassMl: Double,
+        /** The app's colours in light and dark (chunk 39): the widget follows the palette, its surfaces and contrast. */
+        val light: ThaliColors = LightThali,
+        val dark: ThaliColors = DarkThali,
     )
 
     companion object {
@@ -122,6 +128,8 @@ class DayWidget : GlanceAppWidget() {
             val entries = graph.log.day(today).first()
             val total = Days.total(entries)
             val unknowns = Days.unknowns(entries)
+            val look = graph.settings.appearance.value
+            val wallpaper = if (look.matchWallpaper) Wallpaper.palette(context) else null
             return Day(
                 kcal = total.kcal,
                 target = graph.settings.targetHistory.value.on(today),
@@ -134,6 +142,8 @@ class DayWidget : GlanceAppWidget() {
                 cholesterolMg = total.cholesterolMg.takeIf { unknowns.cholesterol == 0 } ?: 0.0.takeIf { entries.isEmpty() },
                 waterMl = graph.log.water(today).first(),
                 glassMl = graph.settings.sizes.value["glass"] ?: 250.0,
+                light = look.colors(dark = false, wallpaper),
+                dark = look.colors(dark = true, wallpaper),
             )
         }
 
@@ -174,18 +184,27 @@ private fun colors(light: Color, dark: Color) = ColorProvider(light, dark)
 /** Screen pixels per dp, read once in [DayWidget.provideGlance]: the ring's masks are drawn at real size. */
 private val LocalDensity = staticCompositionLocalOf { 2.625f }
 
-private val surface = colors(LightThali.surfaceRaised, DarkThali.surfaceRaised)
-private val edge = colors(LightThali.surfaceEdge, DarkThali.surfaceEdge)
-private val ink = colors(LightThali.textPrimary, DarkThali.textPrimary)
-private val inkSoft = colors(LightThali.textSecondary, DarkThali.textSecondary)
-private val accent = colors(LightThali.accent, DarkThali.accent)
-private val accentFill = colors(LightThali.accentFill, DarkThali.accentFill)
-private val onAccent = colors(LightThali.onAccentFill, DarkThali.onAccentFill)
+/** The day's light and dark colours ([DayWidget.Day.light], [DayWidget.Day.dark]), provided in [Content]. */
+private val LocalColors = staticCompositionLocalOf { LightThali to DarkThali }
 
-private enum class Macro(val label: String, val color: GlanceColor) {
-    PROTEIN("Protein", colors(LightThali.protein, DarkThali.protein)),
-    CARBS("Carbs", colors(LightThali.carbs, DarkThali.carbs)),
-    FAT("Fat", colors(LightThali.fat, DarkThali.fat)),
+/** One token as a day/night pair: the launcher picks by the phone's theme, as before. */
+@Composable
+private fun pair(token: (ThaliColors) -> Color): GlanceColor = LocalColors.current.let { (l, d) -> colors(token(l), token(d)) }
+
+private val surface: GlanceColor @Composable get() = pair { it.surfaceRaised }
+private val edge: GlanceColor @Composable get() = pair { it.surfaceEdge }
+private val ink: GlanceColor @Composable get() = pair { it.textPrimary }
+private val inkSoft: GlanceColor @Composable get() = pair { it.textSecondary }
+private val accent: GlanceColor @Composable get() = pair { it.accent }
+private val accentFill: GlanceColor @Composable get() = pair { it.accentFill }
+private val onAccent: GlanceColor @Composable get() = pair { it.onAccentFill }
+
+private enum class Macro(val label: String) { PROTEIN("Protein"), CARBS("Carbs"), FAT("Fat") }
+
+private val Macro.color: GlanceColor @Composable get() = when (this) {
+    Macro.PROTEIN -> pair { it.protein }
+    Macro.CARBS -> pair { it.carbs }
+    Macro.FAT -> pair { it.fat }
 }
 
 private fun DayWidget.Day.grams(m: Macro) = when (m) {

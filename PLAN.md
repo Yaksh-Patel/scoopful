@@ -259,7 +259,13 @@ The hero number now fits its ring (`CountUp(fit = …)`): it overlapped at 1.3×
 - The defaults give pixel-for-pixel today's screens (screenshots before and after).
 - Light and dark both checked.
 
-### Chunk 39 — Colour · `opus` for the palette numbers, `sonnet` to build
+### Chunk 39 — Colour · `opus` for the palette numbers, `sonnet` to build · ✅ DONE 2026-11-13
+`tools/palette_check.py` holds the tables, checks all 50 combinations, and writes `ui/theme/Palettes.kt` (generated).
+The non-Saffron accents are solved, not picked by eye, and the port is pinned to the Node validator's numbers (`--selftest`).
+- **Clash rule:** in light mode it allows only amber, mustard, blue or deep brick, so Geru is brick in light and clay in dark.
+- **High contrast** keeps each palette's marks and ring, with text at 7:1, deep buttons and no tinted washes. A deeper accent at 4.5:1 would sit on carbs' green for colour-blind readers.
+- **Match wallpaper** works on Android 8.1+ (not only 12+): `Wallpaper.snap`.
+- **The widget** wears the palette.
 - **Palettes:** Saffron (today's), Haldi, Neel, Geru and Mono, each with a light and a dark set.
 - **Variants:**
   - Dark: Dark, True black or Dim.

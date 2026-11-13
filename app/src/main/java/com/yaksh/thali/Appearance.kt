@@ -13,11 +13,23 @@ data class Appearance(
     val font: FontChoice = FontChoice.EXPRESSIVE,
     val motion: MotionChoice = MotionChoice.FULL,
     val haptics: Boolean = true,
+    /** Colour (chunk 39): the accent, the surfaces for each theme, high contrast. */
+    val palette: Palette = Palette.SAFFRON,
+    /** Take the accent from the wallpaper, snapped to the nearest [Palette]; [palette] is kept for when it's off. */
+    val matchWallpaper: Boolean = false,
+    val light: SurfaceStyle = SurfaceStyle.WARM,
+    val dark: SurfaceStyle = SurfaceStyle.DARK,
+    val highContrast: Boolean = false,
 ) {
     /** The knobs that differ from the defaults, for You's summary line: "Sharp corners · Plain font". */
     fun changes(): List<String> {
         val d = Appearance()
         return listOfNotNull(
+            "Wallpaper colour".takeIf { matchWallpaper },
+            palette.label.takeIf { !matchWallpaper && palette != d.palette },
+            light.label.takeIf { light != d.light },
+            dark.label.takeIf { dark != d.dark },
+            "High contrast".takeIf { highContrast },
             "${corners.label} corners".takeIf { corners != d.corners },
             "${cards.label} cards".takeIf { cards != d.cards },
             "${buttons.label} buttons".takeIf { buttons != d.buttons },
@@ -36,6 +48,11 @@ data class Appearance(
         const val FONT = "look_font"
         const val MOTION = "look_motion"
         const val HAPTICS = "look_haptics"
+        const val PALETTE = "look_palette"
+        const val WALLPAPER = "look_wallpaper"
+        const val LIGHT = "look_light"
+        const val DARK = "look_dark"
+        const val CONTRAST = "look_contrast"
 
         /** Reads what's stored; a missing or unknown value (a newer backup, say) is the default. */
         fun read(string: (String) -> String?, boolean: (String) -> Boolean?): Appearance {
@@ -48,6 +65,11 @@ data class Appearance(
                 font = enumOr(string(FONT), d.font),
                 motion = enumOr(string(MOTION), d.motion),
                 haptics = boolean(HAPTICS) ?: d.haptics,
+                palette = enumOr(string(PALETTE), d.palette),
+                matchWallpaper = boolean(WALLPAPER) ?: d.matchWallpaper,
+                light = enumOr<SurfaceStyle>(string(LIGHT), d.light).takeIf { !it.dark } ?: d.light,
+                dark = enumOr<SurfaceStyle>(string(DARK), d.dark).takeIf { it.dark } ?: d.dark,
+                highContrast = boolean(CONTRAST) ?: d.highContrast,
             )
         }
 
@@ -55,6 +77,8 @@ data class Appearance(
         fun write(a: Appearance): Map<String, Any> = mapOf(
             CORNERS to a.corners.name, CARDS to a.cards.name, BUTTONS to a.buttons.name, DENSITY to a.density.name,
             FONT to a.font.name, MOTION to a.motion.name, HAPTICS to a.haptics,
+            PALETTE to a.palette.name, WALLPAPER to a.matchWallpaper, LIGHT to a.light.name, DARK to a.dark.name,
+            CONTRAST to a.highContrast,
         )
 
         private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
@@ -80,3 +104,17 @@ enum class FontChoice(override val label: String) : Labelled { EXPRESSIVE("Expre
 
 /** Calm: no bounce, no count-ups, no loops; what the phone's "Remove animations" also turns on. */
 enum class MotionChoice(override val label: String) : Labelled { FULL("Full"), CALM("Calm") }
+
+/**
+ * The accent's family (chunk 39). Numbers in ui/theme/Palettes.kt, generated and checked by tools/palette_check.py:
+ * every one is contrast-checked on every surface and kept apart from the macros' violet, green and pink.
+ */
+enum class Palette(override val label: String) : Labelled {
+    SAFFRON("Saffron"), HALDI("Haldi"), NEEL("Neel"), GERU("Geru"), MONO("Mono"),
+}
+
+/** The page and card tones: two light, three dark. */
+enum class SurfaceStyle(override val label: String, val dark: Boolean) : Labelled {
+    WARM("Warm paper", false), COOL("Cool white", false),
+    DARK("Dark", true), BLACK("True black", true), DIM("Dim", true),
+}

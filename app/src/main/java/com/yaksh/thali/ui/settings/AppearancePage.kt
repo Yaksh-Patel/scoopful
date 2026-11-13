@@ -1,5 +1,18 @@
 package com.yaksh.thali.ui.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import com.yaksh.thali.Palette
+import com.yaksh.thali.SurfaceStyle
+import com.yaksh.thali.ui.springClick
+import com.yaksh.thali.ui.theme.Wallpaper
+import com.yaksh.thali.ui.theme.thaliColors
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -92,6 +105,26 @@ private fun Knobs(vm: SettingsViewModel, theme: ThemeChoice, look: Appearance) {
     Segmented(ThemeChoice.entries, theme, { it.label }, vm::setTheme)
     Hint("System follows the phone's dark theme setting.")
 
+    Label("Colour")
+    Swatches(look, vm)
+    if (Wallpaper.supported) {
+        Spacer(Modifier.height(12.dp))
+        SwitchCard(
+            "Match wallpaper",
+            "The palette nearest your wallpaper's colour, changing when the wallpaper does.",
+            look.matchWallpaper,
+        ) { on -> vm.setAppearance { it.copy(matchWallpaper = on) } }
+    }
+    Knob("Light theme", SurfaceStyle.entries.filter { !it.dark }, look.light) { l -> vm.setAppearance { it.copy(light = l) } }
+    Knob("Dark theme", SurfaceStyle.entries.filter { it.dark }, look.dark) { d -> vm.setAppearance { it.copy(dark = d) } }
+    Hint("Each theme keeps its own. True black saves battery on an OLED screen like the Pixel's.")
+    Spacer(Modifier.height(12.dp))
+    SwitchCard(
+        "High contrast",
+        "Darker text and edges, no tinted backgrounds behind words. Colours stay, a shade deeper.",
+        look.highContrast,
+    ) { on -> vm.setAppearance { it.copy(highContrast = on) } }
+
     Label("Shape")
     Knob("Corners", Corners.entries, look.corners) { c -> vm.setAppearance { it.copy(corners = c) } }
     Knob("Cards", CardStyle.entries, look.cards) { c -> vm.setAppearance { it.copy(cards = c) } }
@@ -106,21 +139,8 @@ private fun Knobs(vm: SettingsViewModel, theme: ThemeChoice, look: Appearance) {
     Knob("Motion", MotionChoice.entries, look.motion) { m -> vm.setAppearance { it.copy(motion = m) } }
     Hint("Calm: no bounce, numbers don't count up, nothing loops. The phone's Remove animations setting goes further and stops all of it.")
     Spacer(Modifier.height(12.dp))
-    ThaliCard {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                Text("Haptics", style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    "Small taps as you pick, save and swipe. Try the preview's button.",
-                    style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary,
-                )
-            }
-            Switch(
-                checked = look.haptics,
-                onCheckedChange = { on -> vm.setAppearance { it.copy(haptics = on) } },
-                colors = SwitchDefaults.colors(checkedTrackColor = Thali.accentFill, checkedThumbColor = Thali.onAccentFill, checkedBorderColor = Thali.accentFill),
-            )
-        }
+    SwitchCard("Haptics", "Small taps as you pick, save and swipe. Try the preview's button.", look.haptics) { on ->
+        vm.setAppearance { it.copy(haptics = on) }
     }
 
     if (look != Appearance()) {
@@ -128,6 +148,69 @@ private fun Knobs(vm: SettingsViewModel, theme: ThemeChoice, look: Appearance) {
             Text("Back to the original look")
         }
     }
+}
+
+/** A setting that's on or off: a title, a line on what it does, a switch. */
+@Composable
+private fun SwitchCard(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    ThaliCard {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                Text(body, style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+            }
+            Switch(
+                checked = checked, onCheckedChange = onChange,
+                colors = SwitchDefaults.colors(
+                    checkedTrackColor = Thali.accentFill, checkedThumbColor = Thali.onAccentFill, checkedBorderColor = Thali.accentFill,
+                    // Off: an outlined track that still reads on the dark raised surface.
+                    uncheckedTrackColor = Thali.surface, uncheckedThumbColor = Thali.textSecondary, uncheckedBorderColor = Thali.textSecondary,
+                ),
+            )
+        }
+    }
+}
+
+/**
+ * The five palettes, each drawn in its own colours for the theme showing now: the button fill with the ring's
+ * colour as a dot inside it. With Match wallpaper on, the one it picked is marked, and tapping another turns it off.
+ */
+@Composable
+private fun Swatches(look: Appearance, vm: SettingsViewModel) {
+    val dark = Thali.dark
+    val wallpaper = if (look.matchWallpaper) Thali.wallpaperPalette() else null
+    val current = wallpaper ?: look.palette
+    Row(Modifier.fillMaxWidth()) {
+        Palette.entries.forEach { p ->
+            val c = remember(p, dark, look.light, look.dark, look.highContrast) {
+                thaliColors(p, if (dark) look.dark else look.light, look.highContrast)
+            }
+            val on = p == current
+            Column(
+                Modifier.weight(1f).clip(Thali.shapes.r(16.dp))
+                    .springClick(role = Role.RadioButton) { vm.setAppearance { it.copy(palette = p, matchWallpaper = false) } }
+                    .semantics { selected = on; contentDescription = p.label + if (on && wallpaper != null) ", from the wallpaper" else "" }
+                    .padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier.size(44.dp)
+                        .border(if (on) 2.5.dp else 0.dp, if (on) Thali.textPrimary else Color.Transparent, CircleShape)
+                        .padding(if (on) 4.dp else 0.dp)
+                        .background(c.accentFill, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (on) Icon(Icons.Rounded.Check, contentDescription = null, tint = c.onAccentFill, modifier = Modifier.size(18.dp))
+                    else Box(Modifier.size(12.dp).background(c.accent, CircleShape))
+                }
+                Text(
+                    p.label, style = MaterialTheme.typography.labelMedium,
+                    color = if (on) Thali.textPrimary else Thali.textSecondary, modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        }
+    }
+    if (wallpaper != null) Hint("${wallpaper.label}, from your wallpaper. Pick another to choose it yourself.")
 }
 
 /** One knob: its name, then its options in a [Segmented]. */

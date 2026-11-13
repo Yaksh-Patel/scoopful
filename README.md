@@ -35,6 +35,9 @@ sent, never the log.
 - Calories against your target in a ring; protein, carbs and fat; fibre and cholesterol, with how
   many items have no figure.
 - Water: + and − by the glass. Your usual foods for this meal sit above the input as one-tap chips.
+- **What's for the next meal:** a card suggests a meal you've had before and not for the longest, counted per
+  dish (roti and chai don't count), so everything comes round before anything repeats. Ate this puts it on the strip;
+  Another, Not today, and Don't suggest (back in You → Meal suggestions). History only, no model.
 
 **The + button** opens the ways to add: say it, type it, scan a barcode, a photo of the plate, search
 the food list, copy a meal from another day, your usual meal, My foods.

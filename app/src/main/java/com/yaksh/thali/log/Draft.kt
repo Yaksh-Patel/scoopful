@@ -201,13 +201,18 @@ data class DraftItem(
 }
 
 /** Everything on the confirmation strip, with the sentence(s) it came from. */
-data class Draft(val items: List<DraftItem> = emptyList(), val input: String = "") {
+data class Draft(
+    val items: List<DraftItem> = emptyList(),
+    val input: String = "",
+    /** Set when a suggestion for an earlier meal today was taken ("Ate this" on breakfast at noon): saved into that meal. */
+    val meal: Meal? = null,
+) {
     val isEmpty get() = items.isEmpty()
     val canSave get() = items.isNotEmpty() && items.none { it.state == DraftState.NEEDS_INPUT }
     val total: Nutrients get() = items.mapNotNull { it.estimate?.nutrients }.fold(Nutrients.ZERO, Nutrients::plus)
 
     fun append(more: List<DraftItem>, sentence: String) =
-        Draft(items + more, if (input.isEmpty()) sentence else "$input; $sentence")
+        copy(items = items + more, input = if (input.isEmpty()) sentence else "$input; $sentence")
 
     /** Items from the food list or another day: no sentence to keep. */
     fun add(vararg item: DraftItem) = copy(items = items + item)

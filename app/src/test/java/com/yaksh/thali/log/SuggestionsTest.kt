@@ -84,6 +84,14 @@ class SuggestionsTest {
         assertEquals(setOf("CMP:rajma_chawal"), Suggestions.next(log, now, Meal.EVENING).picks.first().dishes)
     }
 
+    @Test fun `a skipped or hidden meal isn't offered, and the next one steps up`() {
+        val log = nights(listOf("a", "b", "c", "d", "e", "f"), 2)
+        val s = Suggestions.next(log, day(12).atTime(18, 0), Meal.EVENING, skip = { it == Suggestions.key(setOf("a")) })
+        assertEquals(listOf(setOf("b"), setOf("c")), picks(s))   // d (2.9 days) is inside the floor
+        assertEquals(6, s.pool)
+        assertEquals("dal+roti", Suggestions.key(setOf("roti", "dal")))
+    }
+
     @Test fun `the suggestions share no dish`() {
         val log = dinner(0, "chole") + dinner(1, "chole", "dal") + dinner(2, "paneer") + dinner(3, "chole") +
             dinner(4, "chole", "dal") + dinner(5, "paneer")

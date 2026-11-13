@@ -218,7 +218,9 @@ on the made-up log, today and 21 days on). For 37: pass plate parts from `compos
 - `log/Suggestions.kt`, pure and JVM-tested like `Recents`/`Repeats`: occasions, staples, signatures, pool, freshness,
   the 3-day floor, tie-breaks (count, then nutrition fit). Tests use hand-built logs plus the exported real log from 36a.
 
-### Chunk 37 — Suggestion card on Today · `opus` for the design, `sonnet` to build
+### Chunk 37 — Suggestion card on Today · `opus` for the design, `sonnet` to build · ✅ DONE 2026-11-13
+`ui/today/NextMealCard.kt`; You → Meal suggestions (`ui/settings/SuggestionsPage.kt`: on/off, hidden meals back).
+"Ate this" on an earlier meal saves into that meal (`Draft.meal`). AVD seed: `tools/seed_from_csv.py`.
 - A card below the hero, today only: the main pick plus 2 alternatives, a reason ("last had 23 days ago"), and a
   Breakfast · Lunch · Dinner switch. Ate this (one tap, last time's amounts, the same path as the meal copy), Another,
   Not today, and Don't suggest (undo in You). Checked on the AVD with a seed that has weeks of varied meals.

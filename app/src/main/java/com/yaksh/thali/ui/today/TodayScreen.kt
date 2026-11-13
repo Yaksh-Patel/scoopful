@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import com.yaksh.thali.log.MealCopy
 import com.yaksh.thali.log.RecentFood
 import com.yaksh.thali.log.Repeats
+import com.yaksh.thali.log.Suggestion
 import com.yaksh.thali.ui.Motion
 import com.yaksh.thali.ui.Pill
 import kotlinx.coroutines.flow.drop
@@ -172,7 +173,19 @@ fun TodayScreen(
                     val r = snackbar.showSnackbar("Deleted ${e.entry.foodName}", actionLabel = "Undo", duration = SnackbarDuration.Short)
                     if (r == SnackbarResult.ActionPerformed) vm.restore(e.entry)
                 }
+                is TodayEvent.HiddenMeal -> {
+                    val r = snackbar.showSnackbar("Won't suggest ${e.label}", actionLabel = "Undo", duration = SnackbarDuration.Short)
+                    if (r == SnackbarResult.ActionPerformed) vm.unhideSuggestion(e.key)
+                }
             }
+        }
+    }
+    val nextActions = remember(vm) {
+        object : NextMealActions {
+            override fun choose(meal: Meal) = vm.chooseMeal(meal)
+            override fun ate(s: Suggestion) = vm.ateSuggestion(s)
+            override fun skip(s: Suggestion) = vm.skipSuggestion(s)
+            override fun hide(s: Suggestion, label: String) = vm.hideSuggestion(s, label)
         }
     }
     val actions = remember(vm) {
@@ -291,6 +304,8 @@ fun TodayScreen(
                         parserReady = ui.parser == null || ui.parser == ParserAvailability.Ready,
                         openEntryId = (ui.sheet as? Sheet.OfEntry)?.entry?.id,
                         onCopyMeal = onCopyMeal.takeIf { d != ui.today },
+                        next = ui.next.takeIf { d == ui.today },
+                        nextActions = nextActions,
                     )
                 }
             }
@@ -321,6 +336,8 @@ private fun DayPage(
     parserReady: Boolean,
     openEntryId: Long?,
     onCopyMeal: ((List<LogEntry>) -> Unit)?,
+    next: NextMealUi?,
+    nextActions: NextMealActions,
 ) {
     val entries by remember(day) { vm.entriesOn(day) }.collectAsStateWithLifecycle(null)
     val target by remember(day) { vm.targetOn(day) }.collectAsStateWithLifecycle(targetFallback)
@@ -341,6 +358,7 @@ private fun DayPage(
         onSuggestion = vm::onInput,
         openEntryId = openEntryId,
         onCopyMeal = onCopyMeal,
+        nextMeal = next?.let { n -> { m: Modifier -> NextMealCard(n, nextActions, m) } },
     )
 }
 
@@ -371,6 +389,8 @@ fun DayLog(
     openEntryId: Long? = null,
     /** A past day: each meal's header offers "Copy to today". */
     onCopyMeal: ((List<LogEntry>) -> Unit)? = null,
+    /** Today: the next-meal card, under the day's numbers. */
+    nextMeal: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val total = remember(entries) { Days.total(entries.orEmpty()) }
     val unknowns = remember(entries) { Days.unknowns(entries.orEmpty()) }
@@ -380,6 +400,7 @@ fun DayLog(
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = contentPadding.calculateBottomPadding() + 20.dp),
     ) {
         item(key = "hero") { DayHero(total, targetKcal, onTargetTap, Modifier.padding(top = 14.dp).animateItem(), goals, unknowns) }
+        nextMeal?.let { card -> item(key = "next") { card(Modifier.padding(top = 12.dp).animateItem()) } }
         onGlass?.let { glass ->
             item(key = "water") { WaterCard(waterMl, glassMl, glass, Modifier.padding(top = 12.dp).animateItem()) }
         }
@@ -548,7 +569,7 @@ private fun relativeDay(day: LocalDate, today: LocalDate) = when (day) {
     else -> day.format(DateTimeFormatter.ofPattern("d MMMM"))
 }
 
-private val Meal.icon: ImageVector
+internal val Meal.icon: ImageVector
     get() = when (this) {
         Meal.MORNING -> Icons.Rounded.WbTwilight
         Meal.AFTERNOON -> Icons.Rounded.WbSunny

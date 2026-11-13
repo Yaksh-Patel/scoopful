@@ -12,6 +12,8 @@ data class Suggestion(
     val dishes: Set<String>,
     /** The last time this meal was eaten in [meal], as logged: "Ate this" copies these, staples and sides included. */
     val entries: List<LogEntry>,
+    /** Which of [entries] are its dishes (the card's title); the rest are staples and sides ("with roti"). */
+    val main: List<LogEntry>,
     /** When the most recently eaten of [dishes] was last had, in any meal. The suggestion is about this. */
     val lastHad: LocalDateTime,
     /** How many times this meal was eaten in [meal] within [Suggestions.WINDOW]. */
@@ -21,6 +23,9 @@ data class Suggestion(
     val total: Nutrients get() = Days.total(entries)
 
     fun daysAgo(now: LocalDateTime): Long = Duration.between(lastHad, now).toDays()
+
+    /** How this meal is remembered when it's skipped for today or hidden for good ([Suggestions.key]). */
+    val key: String get() = Suggestions.key(dishes)
 }
 
 /** The picks for one meal; [floorHit] when every meal in the pool was eaten too recently and the oldest is shown anyway. */
@@ -63,7 +68,8 @@ object Suggestions {
      * Suggestions for [meal] at [now], from [history] (the log; anything at or after [now] is ignored).
      * [parts]: a plate's part codes (`composite_parts`), so the Rajma chawal plate is rajma. [recipes]: codes of home
      * recipes, in the pool from the first time they're eaten. [fit]: higher is better for what's left of today;
-     * it only breaks a tie between the freshest picks.
+     * it only breaks a tie between the freshest picks. [skip]: meals not to offer (hidden, or "not today"), by [key];
+     * they still count toward the pool, so a skip doesn't make the card look emptier than the log is.
      */
     fun next(
         history: List<LogEntry>,
@@ -72,10 +78,11 @@ object Suggestions {
         parts: (String) -> List<String> = { emptyList() },
         recipes: Set<String> = emptySet(),
         fit: ((Nutrients) -> Double)? = null,
+        skip: (String) -> Boolean = { false },
     ): MealSuggestions {
         val k = Knowledge(history.filter { !it.loggedAt.isBefore(now.minus(WINDOW)) && it.loggedAt.isBefore(now) }, parts)
         val cands = k.pool(meal, recipes).map { (sig, meals) ->
-            Suggestion(meal, sig, meals.last().items, sig.maxOf { k.last.getValue(it) }, meals.size)
+            Suggestion(meal, sig, meals.last().items, k.mainItems(meals.last()), sig.maxOf { k.last.getValue(it) }, meals.size)
         }
         // Oldest first by its newest dish; on a tie (two lunches with the same dal), by the next-newest dish, and so on.
         val lastTimes = cands.associateWith { c -> c.dishes.map { k.last.getValue(it) }.sortedDescending() }
@@ -83,8 +90,9 @@ object Suggestions {
             val x = lastTimes.getValue(a); val y = lastTimes.getValue(b)
             (x zip y).map { (p, q) -> p.compareTo(q) }.firstOrNull { it != 0 } ?: x.size.compareTo(y.size)
         }
-        val fresh = cands.filter { Duration.between(it.lastHad, now) >= FLOOR }
-        val ranked = fresh.ifEmpty { cands }.sortedWith(byAge)
+        val offered = cands.filterNot { skip(it.key) }
+        val fresh = offered.filter { Duration.between(it.lastHad, now) >= FLOOR }
+        val ranked = fresh.ifEmpty { offered }.sortedWith(byAge)
         val ordered = if (fit == null || ranked.isEmpty()) ranked else {
             val tied = ranked.takeWhile { Duration.between(ranked[0].lastHad, it.lastHad) < NEAR }
             val best = tied.maxBy { fit(it.total) }   // first of equals: the oldest
@@ -95,8 +103,11 @@ object Suggestions {
             if (picks.none { p -> p.dishes.any { it in c.dishes } }) picks += c
             if (picks.size == PICKS) break
         }
-        return MealSuggestions(meal, picks, cands.size, floorHit = fresh.isEmpty() && cands.isNotEmpty())
+        return MealSuggestions(meal, picks, cands.size, floorHit = fresh.isEmpty() && offered.isNotEmpty())
     }
+
+    /** A meal's dishes as one stable string: what Settings stores for a hidden or skipped meal. */
+    fun key(dishes: Set<String>): String = dishes.sorted().joinToString("+")
 
     /**
      * Which meal to suggest for at [now]: the first of today's meals, from the current one on, with no meal logged
@@ -174,10 +185,14 @@ object Suggestions {
             }
         }
 
-        fun signature(m: Eaten): Set<String> {
+        fun signature(m: Eaten): Set<String> = mainItems(m).flatMap { dishes(it.foodCode) }.filter { it !in staples }.toSet()
+
+        /** The items that make the meal what it is: not a side, and not only staples. */
+        fun mainItems(m: Eaten): List<LogEntry> {
             val kcal = m.kcal
-            return m.items.filter { kcal <= 0 || it.nutrients.kcal / kcal >= SIDE_SHARE }
-                .flatMap { dishes(it.foodCode) }.filter { it !in staples }.toSet()
+            return m.items.filter { e ->
+                (kcal <= 0 || e.nutrients.kcal / kcal >= SIDE_SHARE) && dishes(e.foodCode).any { it !in staples }
+            }
         }
 
         /** Past meals worth cooking again: every dish eaten at least twice (a one-off pizza isn't), or a home recipe. */

@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.SoupKitchen
 import androidx.compose.material3.AlertDialog
@@ -110,6 +111,7 @@ private enum class Page(val title: String, val icon: ImageVector) {
     HOME("You", Icons.Rounded.Info),
     APPEARANCE("Appearance", Icons.Rounded.Palette),
     REMINDERS("Reminders", Icons.Rounded.Notifications),
+    SUGGESTIONS("Meal suggestions", Icons.Rounded.TipsAndUpdates),
     BACKUP("Backup & export", Icons.Rounded.CloudUpload),
     HEALTH("Health Connect", Icons.Rounded.Favorite),
     GOALS("Goals", Icons.Rounded.Flag),
@@ -168,6 +170,7 @@ fun SettingsScreen(onWeight: () -> Unit, vm: SettingsViewModel = viewModel()) {
                 Page.FOOD_DATA -> FoodData()
                 Page.ABOUT -> About()
                 Page.REMINDERS -> RemindersPage(vm)
+                Page.SUGGESTIONS -> SuggestionsPage()
                 Page.BACKUP -> BackupPage()
                 Page.HEALTH -> HealthPage()
             }
@@ -237,6 +240,8 @@ private fun Home(vm: SettingsViewModel, onWeight: () -> Unit, open: (Page) -> Un
     val sizes by vm.sizes.collectAsStateWithLifecycle()
     val myFoods by vm.myFoods.collectAsStateWithLifecycle()
     val rows by vm.cloudRows.collectAsStateWithLifecycle()
+    val suggestionsOn by vm.suggestionsOn.collectAsStateWithLifecycle()
+    val hiddenMeals by vm.hiddenMeals.collectAsStateWithLifecycle()
 
     Group {
         Entry(Page.GOALS, "${Amounts.kcal(target.toDouble())} kcal a day" + goalsSummary(goals), open)
@@ -265,6 +270,7 @@ private fun Home(vm: SettingsViewModel, onWeight: () -> Unit, open: (Page) -> Un
     Spacer(Modifier.padding(top = 14.dp))
     Group {
         Entry(Page.REMINDERS, remindersSummary(reminders), open)
+        Entry(Page.SUGGESTIONS, if (!suggestionsOn) "Off" else "On" + (if (hiddenMeals.isEmpty()) " · next meal on Today" else " · ${hiddenMeals.size} hidden"), open)
         Entry(Page.BACKUP, "To a file you choose · CSV for spreadsheets", open)
         Entry(Page.HEALTH, if (health) "On · meals out, weigh-ins in" else "Off", open)
         Entry(Page.APPEARANCE, theme.label + if (theme == ThemeChoice.SYSTEM) " theme" else "", open)

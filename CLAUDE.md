@@ -118,8 +118,9 @@ If you ever find yourself asking the model for a calorie count, the design has g
   widget" right after `adb install -r` is the launcher holding the old APK path: `am force-stop` the launcher.
 - Water (chunk 32): log DB v5 `water(day, ml)`, `ui/today/WaterCard.kt`. Reminders: `remind/` (inexact 15-min alarms,
   only when that meal has nothing logged), You → Reminders.
-- Next-meal suggestions (chunk 36): `log/Suggestions.kt`, pure; least-recently-eaten **per dish**, staples ignored. Reference
-  is `tools/suggest_dryrun.py` (rules change there first; `SuggestionsParityTest` holds the two together).
+- Next-meal suggestions (chunks 36–37): `log/Suggestions.kt`, pure; least-recently-eaten **per dish**, staples ignored. Reference
+  is `tools/suggest_dryrun.py` (rules change there first; `SuggestionsParityTest` holds the two together). Card
+  `ui/today/NextMealCard.kt` (Today only); hidden/skipped meals and the switch in `Settings`, page `ui/settings/SuggestionsPage.kt`.
 - Backup (chunk 33): `backup/` zip of log DB + `settings` + `food-choices` prefs, never the `cloud` keys file; CSV export.
 - Health Connect (chunk 34): `health/` meals out as NutritionRecords (`HealthPlan.diff`, client id per entry), weigh-ins in.
 - Home recipes (chunk 35): `food/Recipe.kt` → a My food (log DB v6 `recipe` JSON); `Nutrition.whole` is the shared

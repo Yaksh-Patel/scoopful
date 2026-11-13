@@ -60,6 +60,35 @@ class Settings(context: Context) {
         withContext(Dispatchers.IO) { prefs.edit().putBoolean(PHOTO_CONSENT, true).apply() }
     }
 
+    /** Next-meal suggestions on Today (chunk 37): on until switched off in You → Meal suggestions. */
+    private val _suggestionsOn = MutableStateFlow(true)
+    val suggestionsOn: StateFlow<Boolean> = _suggestionsOn.asStateFlow()
+
+    /** Meals the user said never to suggest: [Suggestions.key] → how the card named it, for the You page's list. */
+    private val _hiddenMeals = MutableStateFlow<Map<String, String>>(emptyMap())
+    val hiddenMeals: StateFlow<Map<String, String>> = _hiddenMeals.asStateFlow()
+
+    /** "Not today": [skipKey]s, each for one log day and meal. Older days are dropped on [load]. */
+    private val _skippedMeals = MutableStateFlow<Set<String>>(emptySet())
+    val skippedMeals: StateFlow<Set<String>> = _skippedMeals.asStateFlow()
+
+    suspend fun setSuggestionsOn(on: Boolean) {
+        _suggestionsOn.value = on
+        withContext(Dispatchers.IO) { prefs.edit().putBoolean(SUGGESTIONS_ON, on).apply() }
+    }
+
+    suspend fun setMealHidden(key: String, label: String, hidden: Boolean) {
+        val m = if (hidden) _hiddenMeals.value + (key to label) else _hiddenMeals.value - key
+        _hiddenMeals.value = m
+        withContext(Dispatchers.IO) { prefs.edit().putStringSet(HIDDEN_MEALS, m.map { (k, l) -> "$k\t$l" }.toSet()).apply() }
+    }
+
+    suspend fun skipMeal(day: LocalDate, meal: Meal, key: String) {
+        val s = _skippedMeals.value + skipKey(day, meal, key)
+        _skippedMeals.value = s
+        withContext(Dispatchers.IO) { prefs.edit().putStringSet(SKIPPED_MEALS, s).apply() }
+    }
+
     /** Meal reminders (chunk 32), all off until switched on. */
     private val _reminders = MutableStateFlow(Reminder.DEFAULTS)
     val reminders: StateFlow<Map<Meal, Reminder>> = _reminders.asStateFlow()
@@ -117,6 +146,13 @@ class Settings(context: Context) {
         _goals.value = Goal.entries.associateWith { TargetHistory.decode(prefs.getString(it.prefsKey, null), 0, SINCE_ALWAYS) }
         _healthConnect.value = prefs.getBoolean(HEALTH_CONNECT, false)
         _photoConsent.value = prefs.getBoolean(PHOTO_CONSENT, false)
+        _suggestionsOn.value = prefs.getBoolean(SUGGESTIONS_ON, true)
+        _hiddenMeals.value = prefs.getStringSet(HIDDEN_MEALS, emptySet()).orEmpty()
+            .mapNotNull { it.split('\t', limit = 2).takeIf { p -> p.size == 2 }?.let { (k, l) -> k to l } }.toMap()
+        val logDay = Days.logDay(LocalDateTime.now()).toString()
+        val skips = prefs.getStringSet(SKIPPED_MEALS, emptySet()).orEmpty()
+        _skippedMeals.value = skips.filter { it.startsWith("$logDay/") }.toSet()
+        if (_skippedMeals.value.size != skips.size) prefs.edit().putStringSet(SKIPPED_MEALS, _skippedMeals.value).apply()
         _reminders.value = Reminder.DEFAULTS.mapValues { (m, d) -> Reminder.decode(prefs.getString(REMINDER + m.name, null), d) }
         _profile.value = Profile(
             sex = prefs.getString(SEX, null)?.let { n -> Sex.entries.firstOrNull { it.name == n } } ?: Sex.AVERAGE,
@@ -265,6 +301,12 @@ class Settings(context: Context) {
         private const val REMINDER = "reminder_"
         private const val HEALTH_CONNECT = "health_connect"
         private const val PHOTO_CONSENT = "photo_consent"
+        private const val SUGGESTIONS_ON = "suggestions_on"
+        private const val HIDDEN_MEALS = "hidden_meals"
+        private const val SKIPPED_MEALS = "skipped_meals"
+
+        /** One "not today": the log day, the meal, and the meal's [Suggestions.key]. */
+        fun skipKey(day: LocalDate, meal: Meal, key: String) = "$day/${meal.name}/$key"
         const val DEFAULT_TARGET_KCAL = 2000
         val TARGET_RANGE = 800..5000
         private const val TARGET_KCAL = "target_kcal"

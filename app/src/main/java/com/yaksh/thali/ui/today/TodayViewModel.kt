@@ -24,6 +24,10 @@ import com.yaksh.thali.log.MealCopy
 import com.yaksh.thali.log.RecentFood
 import com.yaksh.thali.log.Recents
 import com.yaksh.thali.log.Repeats
+import com.yaksh.thali.log.Suggestion
+import com.yaksh.thali.log.Suggestions
+import com.yaksh.thali.food.Nutrients
+import kotlinx.coroutines.flow.flowOf
 import com.yaksh.thali.online.BarcodeLookup
 import com.yaksh.thali.online.OnlineSearch
 import com.yaksh.thali.parse.CloudProvider
@@ -92,9 +96,26 @@ data class TodayUi(
     val listen: Boolean = false,
     /** "Type" from the home-screen widget: the input bar takes focus, keyboard up, then calls [TodayViewModel.typeStarted]. */
     val type: Boolean = false,
+    /** The next-meal card (chunk 37); null when switched off, on a past day's screen, or with nothing to suggest yet. */
+    val next: NextMealUi? = null,
 ) {
     val isToday get() = day == today
 }
+
+/**
+ * The next-meal card: [meal] on [day], its [picks] ([Suggestions.next]). [chosen]: the user picked the meal on the card
+ * rather than the one that's next. [canLog]: the meal is today and has started, so "Ate this" makes sense.
+ */
+data class NextMealUi(
+    val day: LocalDate,
+    val meal: Meal,
+    val chosen: Boolean,
+    val picks: List<Suggestion>,
+    val floorHit: Boolean,
+    val canLog: Boolean,
+    /** For "last had N days ago". */
+    val now: LocalDateTime,
+)
 
 /** The item sheet (UI-PLAN screen 4), open on a chip or on a saved entry. Edits apply live. */
 sealed interface Sheet {
@@ -118,6 +139,8 @@ sealed interface Sheet {
 sealed interface TodayEvent {
     data class Saved(val ids: List<Long>) : TodayEvent
     data class Deleted(val entry: LogEntry) : TodayEvent
+    /** A suggestion hidden for good: the snackbar offers Undo. */
+    data class HiddenMeal(val key: String, val label: String) : TodayEvent
 }
 
 /**
@@ -148,6 +171,9 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
 
     /** The meal it is now, for the chips: read on every resume, so morning's chai gives way to lunch. */
     private val mealNow = MutableStateFlow(Days.meal(LocalDateTime.now().toLocalTime()))
+
+    /** A meal picked on the suggestion card; null = whichever is next. Cleared when the meal of the day moves on. */
+    private val mealChoice = MutableStateFlow<Meal?>(null)
 
     /** Any day's log, for the page swiped onto; [day]'s for the one on screen. */
     fun entriesOn(d: LocalDate): Flow<List<LogEntry>> = log.day(d)
@@ -191,6 +217,19 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
                 combine(log.day(d.minusDays(1)), log.day(d)) { prev, cur -> Repeats.mealCopy(d, LocalDateTime.now(), prev, cur) }
             }.collect { c -> _ui.update { it.copy(mealCopy = c) } }
         }
+        // The next-meal card, on the Today tab only. Recomputed on every log write, resume and setting change.
+        if (pastDay == null) viewModelScope.launch {
+            combine(today, mealNow, mealChoice, settings.suggestionsOn, settings.goals) { t, _, c, on, goals ->
+                SuggestInputs(t, c, on, goals[Goal.PROTEIN]?.on(t) ?: 0)
+            }.flatMapLatest { i ->
+                if (!i.on) flowOf(null)
+                else combine(
+                    log.range(i.today.minusDays(Suggestions.WINDOW.toDays()), i.today),
+                    settings.hiddenMeals, settings.skippedMeals, myFoods,
+                ) { es, hidden, skipped, mine -> Quad(es, hidden.keys, skipped, mine) }
+                    .mapLatest { (es, hidden, skipped, mine) -> nextMeal(i, es, hidden, skipped, mine) }
+            }.collect { n -> _ui.update { it.copy(next = n) } }
+        }
         viewModelScope.launch {
             day.flatMapLatest { d ->
                 val start = d.minusDays(((d.dayOfWeek.value - firstDayOfWeek.value + 7) % 7).toLong())
@@ -205,7 +244,9 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
      * A screen on today moves to the new today; one on another day stays there.
      */
     fun onResume() {
-        mealNow.value = Days.meal(LocalDateTime.now().toLocalTime())
+        val meal = Days.meal(LocalDateTime.now().toLocalTime())
+        if (meal != mealNow.value) mealChoice.value = null
+        mealNow.value = meal
         val now = Days.logDay(LocalDateTime.now())
         if (now == today.value) return
         val follow = day.value == today.value
@@ -432,8 +473,62 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
         copyEntries(_ui.value.mealCopy?.entries ?: return)
     }
 
-    /** A meal from any day (the add hub's "Pick a day…", then the meal's copy button) onto the strip. */
-    fun copyEntries(entries: List<LogEntry>) {
+    private data class SuggestInputs(val today: LocalDate, val choice: Meal?, val on: Boolean, val proteinGoal: Int)
+    private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
+
+    private suspend fun nextMeal(
+        i: SuggestInputs, entries: List<LogEntry>, hidden: Set<String>, skipped: Set<String>, mine: List<MyFood>,
+    ): NextMealUi? {
+        val now = LocalDateTime.now()
+        val (day, next) = Suggestions.nextMeal(now, entries.filter { it.day == i.today })
+        val meal = i.choice ?: next
+        // Plates count as their parts; the food list knows them (main-safe).
+        val parts = entries.map { it.foodCode }.filter { it.startsWith("CMP:") }.distinct()
+            .associateWith { c -> foods.food(c)?.parts?.map { it.food.code }.orEmpty() }
+        val recipes = mine.filter { it.recipe != null }.map { it.code }.toSet()
+        val proteinLeft = i.proteinGoal - Days.total(entries.filter { it.day == i.today }).proteinG
+        val fit: ((Nutrients) -> Double)? = if (i.proteinGoal > 0 && proteinLeft > 0) ({ n -> minOf(n.proteinG, proteinLeft) }) else null
+        val skipPrefix = Settings.skipKey(day, meal, "")
+        val s = withContext(Dispatchers.Default) {
+            Suggestions.next(entries, now, meal, { parts[it].orEmpty() }, recipes, fit) { k -> k in hidden || skipPrefix + k in skipped }
+        }
+        if (s.picks.isEmpty()) return null
+        return NextMealUi(day, meal, chosen = i.choice != null, picks = s.picks, floorHit = s.floorHit,
+            canLog = day == i.today && meal <= Days.meal(now.toLocalTime()), now = now)
+    }
+
+    /** The suggestion card's meal switch. Picking the meal that's next anyway clears the choice. */
+    fun chooseMeal(meal: Meal) {
+        val next = _ui.value.next
+        mealChoice.value = meal.takeUnless { next != null && !next.chosen && it == next.meal }
+    }
+
+    /** "Ate this": the meal onto the strip as it was last time, to check and save; an earlier meal saves into its own slot. */
+    fun ateSuggestion(s: Suggestion) {
+        val n = _ui.value.next ?: return
+        copyEntries(s.entries, meal = n.meal.takeIf { it != Days.meal(LocalDateTime.now().toLocalTime()) })
+    }
+
+    /** "Not today": gone from this meal's card until tomorrow. */
+    fun skipSuggestion(s: Suggestion) {
+        val n = _ui.value.next ?: return
+        viewModelScope.launch { settings.skipMeal(n.day, n.meal, s.key) }
+    }
+
+    /** "Don't suggest": hidden for good (You → Meal suggestions brings it back), with Undo on the snackbar. */
+    fun hideSuggestion(s: Suggestion, label: String) {
+        viewModelScope.launch {
+            settings.setMealHidden(s.key, label, true)
+            _events.send(TodayEvent.HiddenMeal(s.key, label))
+        }
+    }
+
+    fun unhideSuggestion(key: String) {
+        viewModelScope.launch { settings.setMealHidden(key, "", false) }
+    }
+
+    /** A meal from any day (the add hub's "Pick a day…", then the meal's copy button) onto the strip. [meal]: save into it. */
+    fun copyEntries(entries: List<LogEntry>, meal: Meal? = null) {
         if (entries.isEmpty()) return
         viewModelScope.launch {
             val sizes = _ui.value.sizes
@@ -441,7 +536,7 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
             val gone = entries.size - items.size
             _ui.update {
                 it.copy(
-                    draft = it.draft.add(*items.toTypedArray()),
+                    draft = it.draft.add(*items.toTypedArray()).let { d -> if (meal != null && it.draft.isEmpty) d.copy(meal = meal) else d },
                     readBy = it.readBy.takeUnless { _ -> it.draft.isEmpty },
                     message = if (gone > 0) "$gone ${if (gone == 1) "food has" else "foods have"} left the food list, so ${if (gone == 1) "it wasn't" else "they weren't"} copied." else null,
                 )
@@ -582,7 +677,9 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
             val now = LocalDateTime.now()
             // On today: whatever today is now, even if 04:00 passed with the app open. Otherwise the day on screen.
             val target = if (day.value == today.value) Days.logDay(now) else day.value
-            val at = Days.loggedAt(target, now)
+            // A suggestion taken for an earlier meal today saves into that meal; anything else, as now.
+            val at = draft.meal?.takeIf { target == Days.logDay(now) && it != Days.meal(now.toLocalTime()) }
+                ?.let { Days.timeIn(target, it) } ?: Days.loggedAt(target, now)
             runCatching { log.add(draft.items.map { it.toEntry(at, draft.inputFor(it)) }) }
                 .onSuccess { ids ->
                     withContext(Dispatchers.IO) {
@@ -590,6 +687,7 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
                             .forEach { memory.remember(FoodMatcher.memoryKey(it.parsed.name), it.food!!.code) }
                     }
                     onResume() // a save just after 04:00 lands on the new day; show it there
+                    mealChoice.value = null // the card moves on to what's next
                     _events.send(TodayEvent.Saved(ids))
                 }
                 .onFailure { e ->

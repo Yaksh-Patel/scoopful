@@ -1,8 +1,11 @@
 # Status — Plan 2
 
-**Current chunk:** 37 (the suggestion card on Today). 36a and 36 were done 2026-11-13: the engine is `log/Suggestions.kt`,
-held to `tools/suggest_dryrun.py` by `SuggestionsParityTest`, so a rule changes in the script first. The rules were settled
-on a made-up log because Yaksh hasn't logged enough yet; re-run the script on a real export once he has a few weeks of meals.
+**Current chunk:** Backlog. Next-meal suggestions (36a, 36, 37) were done 2026-11-13: engine `log/Suggestions.kt` (held to
+`tools/suggest_dryrun.py` by `SuggestionsParityTest`: a rule changes in the script first), card `ui/today/NextMealCard.kt`,
+You → Meal suggestions. Rules were settled on a made-up log: re-run the script on a real export once Yaksh has a few weeks
+of meals. Checked on the Pixel_9 AVD in light and dark (seeded with `tools/seed_from_csv.py`); the AVD's release 1.0 install
+was replaced by the debug build for this (it held only seeded rehearsal data).
+**Phone check to add to the batch:** the card with his real log, once there's enough of it (hidden until then).
 Plan 2's chunks 18–35 are done; Backlog still open.
 **Decided 2026-10-25:** name **Scoopful** (26); nutrients **fibre + cholesterol** only (28).
 **Waiting on Yaksh (not blocking):** a few of his own packet labels to add to `evals/labels/` (29 was built on 19 Open Food

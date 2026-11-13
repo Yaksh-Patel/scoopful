@@ -14,6 +14,8 @@ Facts photos); 5–10 of his own meals with what was in them, to score chunk 30.
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
 (~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.
+**Release 1.1 (2026-11-13):** `scoopful-1.1.apk` (git-ignored), versionCode 3, same key as 1.0 (certificate checked): adds
+next-meal suggestions. Installs over 1.0 and keeps the log.
 **Release 1.0 (2026-10-29):** `scoopful-1.0.apk` in this folder (git-ignored), signed with `~/.thali/thali-release.jks`,
 versionCode 2, for friends' testing only. Every later APK must be signed with the same key or it won't install over it:
 **back up `~/.thali/` somewhere safe** (not this repo). Moving from the debug build: back up in You → Backup & export,

@@ -198,6 +198,25 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
 - Build a My food from ingredients (search the food list, amounts, servings), saved per 100 g and
   per serving, every tracked nutrient; uses the same arithmetic as composites.
 
+### Next-meal suggestions (asked 2026-11-13). Scope and rules: `docs/brainstorming/next-meal-suggestions.md`
+A card on Today suggests a whole combination for the next meal from the user's own log. It is ordered least-recently-eaten
+**per dish** (staples like roti and chai don't count), so the whole repertoire rotates before anything repeats. No LLM is
+involved. Nutrition fit only breaks ties.
+
+### Chunk 36a — Suggestions dry run on the real log · `sonnet`
+- A Python script over a CSV export of Yaksh's log prints the meals it found, the staples, the pool and a week of suggestions.
+  Yaksh reads it. **Done when** he says the picks feel right, and the time-gap split, staple cutoff and pool size are
+  settled on real data. Main risk: batch logging at night puts everything in the evening slot.
+
+### Chunk 36 — Suggestions engine · `sonnet`, rules check on `opus`
+- `log/Suggestions.kt`, pure and JVM-tested like `Recents`/`Repeats`: occasions, staples, signatures, pool, freshness,
+  the 3-day floor, tie-breaks (count, then nutrition fit). Tests use hand-built logs plus the exported real log from 36a.
+
+### Chunk 37 — Suggestion card on Today · `opus` for the design, `sonnet` to build
+- A card below the hero, today only: the main pick plus 2 alternatives, a reason ("last had 23 days ago"), and a
+  Breakfast · Lunch · Dinner switch. Ate this (one tap, last time's amounts, the same path as the meal copy), Another,
+  Not today, and Don't suggest (undo in You). Checked on the AVD with a seed that has weeks of varied meals.
+
 ---
 
 ## Backlog (after chunk 30; Yaksh, 2026-10-26: "look at them after you finish")

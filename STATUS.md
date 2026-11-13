@@ -1,6 +1,7 @@
 # Status — Plan 2
 
-**Current chunk:** Backlog (PLAN.md "Backlog"): all of Plan 2's chunks (18–35) are done.
+**Current chunk:** 36a (next-meal suggestions dry run; scoped 2026-11-13). It needs a CSV export of Yaksh's real log
+(You → Backup & export) first. Plan 2's chunks 18–35 are done; Backlog still open.
 **Decided 2026-10-25:** name **Scoopful** (26); nutrients **fibre + cholesterol** only (28).
 **Waiting on Yaksh (not blocking):** a few of his own packet labels to add to `evals/labels/` (29 was built on 19 Open Food
 Facts photos); 5–10 of his own meals with what was in them, to score chunk 30.

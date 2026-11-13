@@ -34,14 +34,16 @@ rules below wherever they differ:
   31 lunches, because dal and sabzi get picked independently. Rule B still drops the one-off pizza and biryani.
 - **Order by exact time since last eaten, oldest first.** Whole-day buckets with "eaten more often" as a tie-break picked
   thepla again before chilla had come round, which broke the rotation. Nutrition fit only decides when the top two are
-  within 12 h of each other: 8 of 63 picks in the simulation.
+  within 12 h of each other: 13 of 63 picks in the simulation. On an exact tie, such as two lunches with the same
+  dal, the next-newest dish decides. That took lunch from 8 to 14 different meals in 21 days.
 - **The 3 suggestions share no dish.** Before, dinner #2 and #3 were both chole.
 - **A plate counts as its parts** (`composite_parts`), so the Rajma chawal plate and rajma + rice are the same rajma.
 - **A late lunch goes back to lunch.** A meal logged 16:00–16:59 on a day with no lunch counts as lunch, not dinner.
 - **Batch-logged days** (≥ 7 items in one sitting) count toward freshness but are never suggested.
-- **Result:** following every pick for 21 days, each slot went through 8 different meals before any repeat. Every pick
-  was ≥ 7 days fresh, and no dish came back within 3 days, across all slots. The limit on lunch is the number of
-  different dals, which is the per-dish rule working as intended.
+- **Result:** following every pick for 21 days, no slot repeated a meal within 7 meals (breakfast, the full pool of 8,
+  went through all of them first). No dish came back within 3 days, across all slots. Lunch and dinner come back to a dish sooner
+  than their pool size suggests, because dishes are shared across meals (chole at lunch blocks chole at dinner). That
+  is the per-dish rule working as intended.
 
 **Still open, real log only:** whether you batch-log, where the staple and blob cutoffs should sit, and how many weeks
 of real logging it takes before the card has enough to show. When there's a real export, re-run the script on it.

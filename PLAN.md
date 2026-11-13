@@ -211,7 +211,10 @@ only stands in for that.
   Yaksh reads it. **Done when** he says the picks feel right, and the time-gap split, staple cutoff and pool size are
   settled on real data. Main risk: batch logging at night puts everything in the evening slot.
 
-### Chunk 36 — Suggestions engine · `sonnet`, rules check on `opus`
+### Chunk 36 — Suggestions engine · `sonnet`, rules check on `opus` · ✅ DONE 2026-11-13
+`log/Suggestions.kt` (`next`, `nextMeal`); `SuggestionsTest` (12 rules) + `SuggestionsParityTest` (same picks as the script
+on the made-up log, today and 21 days on). For 37: pass plate parts from `composite_parts` and home-recipe codes
+(My foods with a `recipe`); `fit` = protein left today.
 - `log/Suggestions.kt`, pure and JVM-tested like `Recents`/`Repeats`: occasions, staples, signatures, pool, freshness,
   the 3-day floor, tie-breaks (count, then nutrition fit). Tests use hand-built logs plus the exported real log from 36a.
 

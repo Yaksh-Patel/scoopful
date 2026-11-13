@@ -3,11 +3,12 @@ log export, printed as a Markdown report. The Kotlin engine (chunk 36, log/Sugge
 settles on, so a rule changes here first.
 
     python3 -I tools/suggest_dryrun.py app/src/main/assets/thali-foods.db LOG.csv [NOW] > report.md
+    python3 -I tools/suggest_dryrun.py ... --codes > expected.json   # picks as food codes, for SuggestionsParityTest
 
 LOG.csv is You → Backup & export → CSV (backup/LogCsv.kt), or tools/fake_log.py's output. NOW (ISO, e.g.
 2026-11-13T07:30) defaults to 07:30 the day after the last entry.
 """
-import csv, math, sqlite3, sys, datetime as dt
+import csv, json, sqlite3, sys, datetime as dt
 from collections import Counter, defaultdict
 
 GAP = dt.timedelta(minutes=60)    # entries further apart than this in one slot are separate eating occasions
@@ -22,7 +23,9 @@ WINDOW = dt.timedelta(days=120)
 FLOOR = dt.timedelta(days=3)      # a dish eaten this recently is never suggested
 SLOTS = ["breakfast", "lunch", "dinner"]
 
-foods_db, log_csv = sys.argv[1], sys.argv[2]
+CODES = "--codes" in sys.argv
+args = [a for a in sys.argv[1:] if a != "--codes"]
+foods_db, log_csv = args[0], args[1]
 db = sqlite3.connect(foods_db)
 PARTS = defaultdict(list)
 for comp, part in db.execute("select composite_code, part_code from composite_parts order by composite_code, seq"):
@@ -55,7 +58,7 @@ with open(log_csv, newline="") as fh:
                             protein=float(r["protein_g"] or 0)))
 entries.sort(key=lambda e: e["at"])
 NAMES.update({e["code"]: e["name"] for e in entries if e["code"] not in NAMES})
-NOW = dt.datetime.fromisoformat(sys.argv[3]) if len(sys.argv) > 3 else \
+NOW = dt.datetime.fromisoformat(args[2]) if len(args) > 2 else \
     dt.datetime.combine(entries[-1]["day"] + dt.timedelta(days=1), dt.time(7, 30))
 
 
@@ -169,7 +172,9 @@ class Engine:
             cands.append(dict(sig=sig, stale=s, days=s.days, count=len(ms), last=ms[-1]))
         fresh = [c for c in cands if c["stale"] >= FLOOR]
         floor_hit = not fresh and bool(cands)
-        ranked = sorted(fresh or cands, key=lambda c: -c["stale"])     # oldest first: the whole pool rotates
+        # Oldest first by its newest dish (the whole pool rotates); on a tie (two lunches with the same dal), by the
+        # next-newest dish, and so on. Suggestions.kt's byAge.
+        ranked = sorted(fresh or cands, key=lambda c: sorted((self.last[d] for d in c["sig"]), reverse=True))
         ties = sum(1 for a, b in zip(ranked, ranked[1:]) if a["stale"] - b["stale"] < NEAR)
         picks = []                                                    # alternatives share no dish with a pick
         for c in ranked:
@@ -190,6 +195,26 @@ def sig_names(sig):
 
 
 # ---- report ----
+if CODES:
+    eng = Engine(entries, NOW)
+    out = {"now": NOW.isoformat(timespec="minutes"), "slots": {}}
+    for s in SLOTS:
+        top, info = eng.suggest(s)
+        out["slots"][s] = {"pool": info["pool"], "picks": [sorted(c["sig"]) for c in top],
+                           "days": [c["days"] for c in top]}
+    sim, seq = list(entries), defaultdict(list)
+    for i in range(21):
+        day = NOW.date() + dt.timedelta(days=i)
+        for s, hm in zip(SLOTS, [(8, 30), (13, 30), (20, 30)]):
+            when = dt.datetime.combine(day, dt.time(*hm))
+            top, _ = Engine(sim, when).suggest(s, n=1)
+            if top:
+                seq[s].append(sorted(top[0]["sig"]))
+                sim += [dict(e, day=day, at=when) for e in top[0]["last"]["items"]]
+    for s in SLOTS:
+        out["slots"][s]["simulation"] = seq[s]
+    print(json.dumps(out, indent=1))
+    sys.exit()
 p = print
 days = sorted({e["day"] for e in entries})
 span = (days[-1] - days[0]).days + 1

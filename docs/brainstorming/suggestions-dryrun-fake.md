@@ -67,10 +67,10 @@ What it would have suggested before each meal, against what was eaten. ✓ = eat
 | 2026-11-07 | breakfast | Gram flour chilla / Plain parantha / Methi thepla | Hot tea + Vegetable poha  | 1 d ago |
 | 2026-11-07 | dinner | Shahi paneer / Chickpeas curry / Vegetable khichdi | Mushroom matar + Chapati  | 45 d ago |
 | 2026-11-08 | breakfast | Gram flour chilla / Plain parantha / Methi thepla | Masala dosa  | 6 d ago |
-| 2026-11-08 | lunch | Mixed dal, Pea potato curry / Bhatura, Chickpeas curry / Ghar ki dal, Okra | Pav bhaji  | 28 d ago |
+| 2026-11-08 | lunch | Mixed dal, Pea potato curry / Bhatura, Chickpeas curry / Cabbage and peas, Whole masoor | Pav bhaji  | 28 d ago |
 | 2026-11-08 | dinner | Shahi paneer / Chickpeas curry / Vegetable khichdi | Paneer curry + Chapati  | 4 d ago |
 | 2026-11-09 | breakfast | Gram flour chilla / Plain parantha / Methi thepla | Hot tea + Plain parantha + Curd ✓ | 24 d ago |
-| 2026-11-09 | lunch | Mixed dal, Pea potato curry / Bhatura, Chickpeas curry / Ghar ki dal, Okra | Chapati + Arhar with spinach + Okra + Boiled rice  | 3 d ago |
+| 2026-11-09 | lunch | Mixed dal, Pea potato curry / Bhatura, Chickpeas curry / Cabbage and peas, Whole masoor | Chapati + Arhar with spinach + Okra + Boiled rice  | 3 d ago |
 | 2026-11-09 | dinner | Shahi paneer / Chickpeas curry / Vegetable khichdi | Besan kadhi with pakodies + Boiled rice + Arhar with spinach  | 0 d ago |
 | 2026-11-10 | breakfast | Gram flour chilla / Methi thepla / Semolina upma | Hot tea + Vegetable poha  | 3 d ago |
 | 2026-11-10 | lunch | Mixed dal, Pea potato curry / Bhatura, Chickpeas curry / Cabbage and peas, Whole masoor | Chapati + Whole masoor + Cabbage and peas ✓ | 7 d ago |
@@ -89,12 +89,12 @@ Top-3 hit rate: 3/20. Low is expected and fine: the point is to suggest what you
 **Breakfast**: 8 different in 21 meals (pool 8); first repeat at meal 9; freshness at pick: min 7 d, median 8 d; floor hits 0.
   Methi thepla → Semolina upma → Paneer parantha → Idli, Sambar → Masala dosa → Plain parantha → Vegetable poha → Gram flour chilla → Methi thepla → Semolina upma → …
 
-**Lunch**: 8 different in 21 meals (pool 30); first repeat at meal 9; freshness at pick: min 7 d, median 8 d; floor hits 0.
-  Mixed dal, Pea potato curry → Bhatura, Chickpeas curry → Ghar ki dal, Stuffed bottle gourd → Dry potato, Washed moong dal → Butter, Pav, Pav bhaji - bhaji only → Arhar with spinach, Okra → Potato cauliflower, Whole masoor → Brinjal bhartha, Split bengal gram dal → Mixed dal, Pea potato curry → Bhatura, Chickpeas curry → …
+**Lunch**: 14 different in 21 meals (pool 30); first repeat at meal 10; freshness at pick: min 8 d, median 8 d; floor hits 0.
+  Mixed dal, Pea potato curry → Bhatura, Chickpeas curry → Ghar ki dal, Stuffed bottle gourd → Dry potato, Washed moong dal → Butter, Pav, Pav bhaji - bhaji only → Besan kadhi with pakodies → Arhar with spinach, Potato cauliflower → Okra, Whole masoor → Cabbage and peas, Split bengal gram dal → Mixed dal, Pea potato curry → …
 
-**Dinner**: 8 different in 21 meals (pool 15); first repeat at meal 9; freshness at pick: min 7 d, median 8 d; floor hits 0.
-  Shahi paneer → Vegetable khichdi → Dum aloo → Spinach paneer → Mushroom matar → Besan kadhi with pakodies → Paneer curry → Kidney bean curry → Shahi paneer → Vegetable khichdi → …
+**Dinner**: 8 different in 21 meals (pool 15); first repeat at meal 8; freshness at pick: min 6 d, median 8 d; floor hits 0.
+  Shahi paneer → Vegetable khichdi → Dum aloo → Spinach paneer → Mushroom matar → Paneer curry → Kidney bean curry → Shahi paneer → Chickpeas curry → Vegetable khichdi → …
 
-Top pick within 12 h of the runner-up (the only time nutrition fit would decide): 8 of 63 picks.
+Top pick within 12 h of the runner-up (the only time nutrition fit would decide): 13 of 63 picks.
 
 Same dish within 3 days anywhere in the simulation: 0

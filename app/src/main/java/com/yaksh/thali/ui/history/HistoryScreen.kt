@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -240,7 +239,7 @@ private fun Summary(t: Trend) = Card {
         Spacer(Modifier.height(if (i == 0) 16.dp else 10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             pair.forEach { (value, label) ->
-                Column(Modifier.weight(1f).background(Thali.surfaceEdge, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
+                Column(Modifier.weight(1f).background(Thali.surfaceEdge, Thali.shapes.r(16.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
                     Text(value, style = MaterialTheme.typography.titleLarge)
                     Text(label, style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
                 }
@@ -310,7 +309,7 @@ private fun sourceNote(f: FoodStat, total: Double): String {
 @Composable
 private fun FoodRow(rank: Int, name: String, note: String) {
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(28.dp).background(if (rank == 1) Thali.accentWash else Thali.surfaceEdge, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(28.dp).background(if (rank == 1) Thali.accentWash else Thali.surfaceEdge, Thali.shapes.bubble), contentAlignment = Alignment.Center) {
             Text("$rank", style = MaterialTheme.typography.labelMedium, color = if (rank == 1) Thali.accentText else Thali.textSecondary)
         }
         Spacer(Modifier.width(12.dp))

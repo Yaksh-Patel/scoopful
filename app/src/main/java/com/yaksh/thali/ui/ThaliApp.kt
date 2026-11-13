@@ -26,8 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Insights
@@ -55,7 +53,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
@@ -249,7 +246,8 @@ fun ThaliApp(
  */
 @Composable
 private fun NavBar(selected: Tab, onAdd: () -> Unit, onSelect: (Tab) -> Unit) {
-    val shape = RoundedCornerShape(50)
+    val shape = Thali.shapes.pill
+    val inner = Thali.shapes.pill(5.dp)
     val bounds = remember { mutableStateMapOf<Tab, Rect>() }
     val target = bounds[selected]
     val left = animateFloatAsState(target?.left ?: 0f, Motion.soft(), label = "capsule left")
@@ -266,7 +264,7 @@ private fun NavBar(selected: Tab, onAdd: () -> Unit, onSelect: (Tab) -> Unit) {
         // Three labels need ~310 dp at 1× font; narrower, only the selected tab keeps its label.
         val compact = maxWidth < (310 * LocalDensity.current.fontScale).dp
         Box(
-            Modifier.shadow(if (Thali.dark) 0.dp else 12.dp, shape, ambientColor = Color(0x33000000), spotColor = Color(0x335A3A00))
+            Modifier.lift(12.dp, shape, 0x33)
                 .background(Thali.surfaceRaised, shape)
                 .then(if (Thali.dark) Modifier.border(1.dp, Thali.surfaceEdge, shape) else Modifier)
                 .padding(5.dp),
@@ -282,7 +280,7 @@ private fun NavBar(selected: Tab, onAdd: () -> Unit, onSelect: (Tab) -> Unit) {
                             layout(w, h) { p.place(left.value.roundToInt(), target.top.roundToInt()) }
                         }
                         .graphicsLayer()
-                        .background(Thali.accentFill, shape),
+                        .background(Thali.accentFill, inner),
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -307,7 +305,7 @@ private fun NavBar(selected: Tab, onAdd: () -> Unit, onSelect: (Tab) -> Unit) {
         Spacer(Modifier.width(10.dp))
         Box(
             Modifier.size(54.dp)
-                .background(Thali.accentFill, CircleShape).springClick(onClick = onAdd),
+                .background(Thali.accentFill, Thali.shapes.bubble).springClick(onClick = onAdd),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Rounded.Add, contentDescription = "Add food", tint = Thali.onAccentFill, modifier = Modifier.size(28.dp))

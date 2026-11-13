@@ -1,5 +1,6 @@
 package com.yaksh.thali.ui.settings
 
+import com.yaksh.thali.ui.ThaliButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -44,7 +45,6 @@ import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.SoupKitchen
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -66,7 +66,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -150,8 +149,10 @@ fun SettingsScreen(onWeight: () -> Unit, vm: SettingsViewModel = viewModel()) {
         Column(
             // Insets outside the scroll, or the content scrolls up under the status bar.
             Modifier.fillMaxSize().glow(Thali.accent, if (Thali.dark) 0.10f else 0.16f).windowInsetsPadding(WindowInsets.statusBars)
-                .imePadding().verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
+                .imePadding()
+                // Appearance scrolls its knobs under a pinned preview, so it scrolls itself.
+                .then(if (p == Page.APPEARANCE) Modifier else Modifier.verticalScroll(rememberScrollState()))
+                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = if (p == Page.APPEARANCE) 0.dp else 24.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 18.dp).heightIn(min = 44.dp)) {
                 if (p != Page.HOME) {
@@ -162,7 +163,7 @@ fun SettingsScreen(onWeight: () -> Unit, vm: SettingsViewModel = viewModel()) {
             }
             when (p) {
                 Page.HOME -> Home(vm, onWeight) { page = it }
-                Page.APPEARANCE -> Appearance(vm)
+                Page.APPEARANCE -> AppearancePage(vm)
                 Page.GOALS -> Goals(vm, editTarget = { editingTarget = true }, editGoal = { editingGoal = it })
                 Page.PORTIONS -> Portions(vm)
                 Page.MY_FOODS -> MyFoods(vm) { foodForm = it }
@@ -233,6 +234,7 @@ private fun Home(vm: SettingsViewModel, onWeight: () -> Unit, open: (Page) -> Un
     val parser by vm.parser.collectAsStateWithLifecycle()
     val weight by vm.latestWeight.collectAsStateWithLifecycle()
     val theme by vm.theme.collectAsStateWithLifecycle()
+    val look by vm.appearance.collectAsStateWithLifecycle()
     val target by vm.targetKcal.collectAsStateWithLifecycle()
     val goals by vm.goals.collectAsStateWithLifecycle()
     val reminders by vm.reminders.collectAsStateWithLifecycle()
@@ -273,7 +275,7 @@ private fun Home(vm: SettingsViewModel, onWeight: () -> Unit, open: (Page) -> Un
         Entry(Page.SUGGESTIONS, if (!suggestionsOn) "Off" else "On" + (if (hiddenMeals.isEmpty()) " · next meal on Today" else " · ${hiddenMeals.size} hidden"), open)
         Entry(Page.BACKUP, "To a file you choose · CSV for spreadsheets", open)
         Entry(Page.HEALTH, if (health) "On · meals out, weigh-ins in" else "Off", open)
-        Entry(Page.APPEARANCE, theme.label + if (theme == ThemeChoice.SYSTEM) " theme" else "", open)
+        Entry(Page.APPEARANCE, (listOf(theme.label + if (theme == ThemeChoice.SYSTEM) " theme" else "") + look.changes()).joinToString(" · "), open)
         Entry(Page.FOOD_DATA, "INDB · USDA · Open Food Facts · fonts", open)
         Entry(Page.ABOUT, "Scoopful ${versionName()}", open, last = true)
     }
@@ -308,7 +310,7 @@ private fun Group(content: @Composable () -> Unit) = ThaliCard { content() }
 @Composable
 private fun Entry(page: Page, summary: String, open: (Page) -> Unit, last: Boolean = false) {
     Row(
-        Modifier.fillMaxWidth().springClick { open(page) }.padding(horizontal = 16.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().springClick { open(page) }.padding(horizontal = 16.dp, vertical = Thali.space(14.dp, 9.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconBubble(page.icon, size = 40.dp)
@@ -322,14 +324,6 @@ private fun Entry(page: Page, summary: String, open: (Page) -> Unit, last: Boole
 }
 
 // ---- Pages ----
-
-@Composable
-private fun Appearance(vm: SettingsViewModel) {
-    val theme by vm.theme.collectAsStateWithLifecycle()
-    Label("Theme")
-    Segmented(ThemeChoice.entries, theme, { it.label }, vm::setTheme)
-    Hint("System follows the phone's dark theme setting.")
-}
 
 @Composable
 private fun Goals(vm: SettingsViewModel, editTarget: () -> Unit, editGoal: (Goal) -> Unit) {
@@ -512,7 +506,7 @@ internal fun ModelCard(row: SettingsViewModel.CloudRow, vm: SettingsViewModel) {
                     TextButton(onClick = { vm.testKey(p) }, enabled = !row.checking) { Text("Test") }
                 } else {
                     Spacer(Modifier.weight(1f))
-                    Button(onClick = submit, enabled = pasted.isNotBlank() && !row.checking, colors = Thali.buttonColors()) { Text("Check and save") }
+                    ThaliButton(onClick = submit, enabled = pasted.isNotBlank() && !row.checking) { Text("Check and save") }
                 }
             }
         }
@@ -542,7 +536,7 @@ private fun KeySteps(p: CloudProvider) {
     val uris = LocalUriHandler.current
     val site = p.keyUrl.removePrefix("https://")
     Column(
-        Modifier.fillMaxWidth().padding(top = 10.dp).background(Thali.surface, RoundedCornerShape(14.dp)).padding(12.dp),
+        Modifier.fillMaxWidth().padding(top = 10.dp).background(Thali.surface, Thali.shapes.r(14.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text("How to get ${if (p.free) "a free" else "a"} key", style = MaterialTheme.typography.labelLarge)
@@ -609,6 +603,7 @@ private fun FoodData() {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Credit("Bricolage Grotesque", "© The Bricolage Grotesque Project Authors · SIL Open Font License 1.1")
             Credit("Plus Jakarta Sans", "© The Plus Jakarta Sans Project Authors · SIL Open Font License 1.1")
+            Credit("JetBrains Mono", "© The JetBrains Mono Project Authors · SIL Open Font License 1.1")
             Credit("Material Icons", "© Google · Apache License 2.0")
         }
     }
@@ -629,14 +624,14 @@ private fun About() {
 // ---- Pieces ----
 
 @Composable
-private fun Label(text: String) = Text(
+internal fun Label(text: String) = Text(
     text,
     style = MaterialTheme.typography.titleMedium,
     modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 10.dp),
 )
 
 @Composable
-private fun Hint(text: String, top: Int = 8) = Text(
+internal fun Hint(text: String, top: Int = 8) = Text(
     text,
     style = MaterialTheme.typography.bodySmall,
     color = Thali.textSecondary,

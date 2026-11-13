@@ -1,5 +1,6 @@
 package com.yaksh.thali.ui.myfoods
 
+import com.yaksh.thali.ui.ThaliButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -189,7 +189,7 @@ fun MyFoodForm(
             TextButton(onClick = onCancel) { Text(cancelLabel, color = Thali.textSecondary) }
             onDelete?.let { TextButton(onClick = { confirmDelete = true }) { Text("Delete", color = Thali.textSecondary) } }
             Spacer(Modifier.weight(1f))
-            Button(onClick = { onSave(form) }, enabled = missing.isEmpty(), colors = Thali.buttonColors()) { Text("Save") }
+            ThaliButton(onClick = { onSave(form) }, enabled = missing.isEmpty()) { Text("Save") }
         }
     }
 

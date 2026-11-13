@@ -183,7 +183,6 @@ private val MorphIn = fadeIn(tween(120))
 private val MorphOut = fadeOut(tween(380))
 private val SheetOut = fadeOut(tween(160))
 
-private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
 /**
  * A bottom sheet in the app's own window, grown out of the [MorphSource] with the same [key]. With
@@ -224,7 +223,7 @@ fun MorphSheet(open: Boolean, key: Any, onClose: () -> Unit, content: @Composabl
                     enter = MorphIn,
                     exit = SheetOut,
                     boundsTransform = MorphBounds,
-                    clipInOverlayDuringTransition = OverlayClip(SheetShape),
+                    clipInOverlayDuringTransition = OverlayClip(Thali.shapes.top(28.dp)),
                 )
             }
             Surface(
@@ -232,7 +231,7 @@ fun MorphSheet(open: Boolean, key: Any, onClose: () -> Unit, content: @Composabl
                     .offset { IntOffset(0, drag.value.roundToInt()) }
                     .then(grows)
                     .fillMaxWidth(),
-                shape = SheetShape,
+                shape = Thali.shapes.top(28.dp),
                 color = Thali.surfaceRaised,
                 contentColor = Thali.textPrimary,
             ) {

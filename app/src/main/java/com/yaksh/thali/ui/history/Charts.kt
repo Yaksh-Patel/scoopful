@@ -106,7 +106,7 @@ fun BarChart(
             val isSelected = b.key == selected
             Box(
                 Modifier.weight(1f).fillMaxHeight()
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(Thali.shapes.r(8.dp))
                     .then(if (isSelected) Modifier.background(selectedSlot) else Modifier)
                     .clickable(enabled = b.key <= today) { selected = b.key }
                     .semantics {

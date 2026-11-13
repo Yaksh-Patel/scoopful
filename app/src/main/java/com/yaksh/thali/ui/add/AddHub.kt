@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -130,7 +128,7 @@ fun AddHub(
                     usuals.forEach { r ->
                         Pill(
                             Amounts.label(r.quantity, r.unit, r.name),
-                            Modifier.springClick { actions.usual(r) }.border(1.dp, Thali.surfaceEdge, RoundedCornerShape(50)),
+                            Modifier.springClick { actions.usual(r) }.border(1.dp, Thali.surfaceEdge, Thali.shapes.pill),
                             color = Thali.surface,
                             textColor = Thali.textPrimary,
                             icon = Icons.Rounded.Add,
@@ -166,7 +164,7 @@ private fun TypeField(onSend: (String) -> Unit) {
         onValueChange = { text = it },
         placeholder = { Text("Type what you ate…") },
         singleLine = true,
-        shape = RoundedCornerShape(50),
+        shape = Thali.shapes.pill,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
         keyboardActions = KeyboardActions(onSend = { send() }),
         trailingIcon = {
@@ -200,13 +198,13 @@ private fun Way(index: Int, icon: ImageVector, label: String, note: String?, mod
     Column(
         modifier
             .graphicsLayer { alpha = rise.value.coerceIn(0f, 1f); translationY = (1f - rise.value) * 24.dp.toPx() }
-            .background(Thali.surface, RoundedCornerShape(18.dp))
+            .background(Thali.surface, Thali.shapes.r(18.dp))
             .then(if (enabled) Modifier.springClick(role = Role.Button, onClick = onClick!!) else Modifier.semantics { disabled() })
             .padding(vertical = 12.dp)
             .alpha(if (enabled) 1f else 0.5f),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(42.dp).background(Thali.accentWash, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(42.dp).background(Thali.accentWash, Thali.shapes.bubble), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, tint = Thali.accentText, modifier = Modifier.size(22.dp))
         }
         Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp), textAlign = TextAlign.Center)

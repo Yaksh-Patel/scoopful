@@ -1,5 +1,6 @@
 package com.yaksh.thali.ui.today
 
+import com.yaksh.thali.ui.ThaliButton
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
@@ -20,13 +21,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -83,7 +82,7 @@ fun NextMealCard(next: NextMealUi, actions: NextMealActions, modifier: Modifier 
     val pick = next.picks[i]
 
     ThaliCard(modifier) {
-        Column(Modifier.padding(start = 18.dp, end = 8.dp, top = 14.dp, bottom = 12.dp)) {
+        Column(Modifier.padding(start = 18.dp, end = 8.dp, top = Thali.space(14.dp, 10.dp), bottom = Thali.space(12.dp, 6.dp))) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(overline(next), style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
@@ -101,7 +100,7 @@ fun NextMealCard(next: NextMealUi, actions: NextMealActions, modifier: Modifier 
                 },
                 contentKey = { it.key },
                 label = "suggestion",
-                modifier = Modifier.padding(top = 12.dp, end = 10.dp),
+                modifier = Modifier.padding(top = Thali.space(12.dp, 8.dp), end = 10.dp),
             ) { s ->
                 Column(Modifier.semantics(mergeDescendants = true) {}) {
                     Text(title(s), style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -121,12 +120,10 @@ fun NextMealCard(next: NextMealUi, actions: NextMealActions, modifier: Modifier 
                 }
             }
 
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(top = Thali.space(12.dp, 6.dp), end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (next.canLog) {
-                    Button(
+                    ThaliButton(
                         onClick = { haptics.performHapticFeedback(HapticFeedbackType.Confirm); actions.ate(pick) },
-                        colors = Thali.buttonColors(),
-                        shape = RoundedCornerShape(50),
                         contentPadding = PaddingValues(start = 14.dp, end = 18.dp, top = 10.dp, bottom = 10.dp),
                     ) {
                         Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -157,7 +154,7 @@ private fun MealSwitch(selected: Meal, onPick: (Meal) -> Unit) {
             val bg by animateColorAsState(if (on) Thali.accentFill else Thali.surfaceEdge, Motion.soft(), label = "meal bg")
             val tint by animateColorAsState(if (on) Thali.onAccentFill else Thali.textSecondary, Motion.soft(), label = "meal tint")
             Box(
-                Modifier.size(34.dp).springClick(role = null) { onPick(m) }.background(bg, CircleShape)
+                Modifier.size(34.dp).springClick(role = null) { onPick(m) }.background(bg, Thali.shapes.bubble)
                     .semantics {
                         contentDescription = "Suggest for ${Repeats.mealName(m)}"
                         this.selected = on
@@ -180,7 +177,7 @@ private fun Overflow(onSkip: () -> Unit, onHide: () -> Unit) {
         }
         DropdownMenu(
             expanded = open, onDismissRequest = { open = false },
-            containerColor = Thali.surfaceRaised, shape = RoundedCornerShape(20.dp),
+            containerColor = Thali.surfaceRaised, shape = Thali.shapes.r(20.dp),
         ) {
             DropdownMenuItem(text = { Text("Not today") }, onClick = { open = false; onSkip() })
             DropdownMenuItem(text = { Text("Don't suggest this") }, onClick = { open = false; onHide() })

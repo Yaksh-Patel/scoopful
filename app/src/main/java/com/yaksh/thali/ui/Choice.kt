@@ -7,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,7 +30,7 @@ fun Choice(selected: Boolean, label: String, note: String?, onClick: () -> Unit)
         onClick = onClick,
         interactionSource = source,
         modifier = Modifier.pressScale(source).semantics { this.selected = selected; role = Role.RadioButton },
-        shape = RoundedCornerShape(14.dp),
+        shape = Thali.shapes.r(14.dp),
         color = fill,
         border = BorderStroke(1.5.dp, edge),
     ) {

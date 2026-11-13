@@ -1,5 +1,6 @@
 package com.yaksh.thali.ui.today
 
+import com.yaksh.thali.ui.lift
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -184,12 +184,12 @@ fun InputBar(
     }
     val focused by source.collectIsFocusedAsState()
     val edge by animateColorAsState(if (focused || speech.listening) Thali.accent else Thali.surfaceEdge, label = "edge")
-    val shape = RoundedCornerShape(30.dp)
+    val shape = Thali.shapes.r(30.dp)
     val sweep = Thali.accent
 
     Surface(
         modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)
-            .shadow(if (Thali.dark) 0.dp else 10.dp, shape, ambientColor = Color(0x33000000), spotColor = Color(0x335A3A00))
+            .lift(10.dp, shape, 0x33)
             .then(if (parsing) Modifier.shimmer(sweep) else Modifier),
         shape = shape,
         color = Thali.surfaceRaised,

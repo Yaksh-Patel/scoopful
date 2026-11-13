@@ -8,6 +8,7 @@ import com.yaksh.thali.goal.Goal
 import com.yaksh.thali.log.Meal
 import com.yaksh.thali.remind.Reminder
 import com.yaksh.thali.Settings
+import com.yaksh.thali.Appearance
 import com.yaksh.thali.ThemeChoice
 import com.yaksh.thali.food.Candidate
 import com.yaksh.thali.food.Food
@@ -202,6 +203,13 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setTheme(choice: ThemeChoice) {
         viewModelScope.launch { settings.setTheme(choice) }
+    }
+
+    /** Corners, cards, buttons, density, font, motion, haptics (chunk 38). */
+    val appearance: StateFlow<Appearance> = settings.appearance
+
+    fun setAppearance(change: (Appearance) -> Appearance) {
+        viewModelScope.launch { settings.setAppearance(change(settings.appearance.value)) }
     }
 
     fun setTarget(kcal: Int) {

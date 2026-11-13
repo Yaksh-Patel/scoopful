@@ -104,6 +104,13 @@ If you ever find yourself asking the model for a calorie count, the design has g
   (text), both with tabular figures, OFL licences in `assets/licenses/`. Shared pieces in `ui/Kit.kt`
   (`Motion` springs, `CountUp`, `pressScale`/`springClick`, `ThaliCard`, `IconBubble`, `Segmented`,
   `Track`, `glow`): screens use these, not their own styling. Icons: material-icons-extended (Rounded).
+- **Look (chunk 38):** the user's `Appearance` (`Appearance.kt`, one `look_*` pref per knob) is provided by `ThaliTheme`.
+  - **Corners:** never write a `RoundedCornerShape` of your own. Use `Thali.shapes.r(<radius as in Round>)`, `.pill`, `.bubble` or `.top()`. Marks (dots, tracks, ring ends) stay round.
+  - **Cards and buttons:** `ThaliCard(round = …)` and `ThaliButton` follow the card and button styles.
+  - **Shadows:** `Modifier.lift`.
+  - **Compact gaps:** `Thali.space(comfortable, compact)`.
+  - **Calm motion:** `Motion.calm` drops bounce and count-ups, and also sets `LocalReduceMotion`.
+  - **Haptics off:** a no-op `LocalHapticFeedback`.
 - Motion (chunk 24): `ui/Morph.kt`: ThaliApp is one `SharedTransitionLayout` with an overlay above the tab bar;
   a logged row (`MorphSource`) grows into its item sheet (`MorphSheet`, in the app's window, not a
   ModalBottomSheet). Hand the overlay data (`InOverlay(value) { }`), never a lambda that captures changing state.

@@ -67,15 +67,16 @@ fun DayHero(
 ) {
     val proteinGoal = goals[Goal.PROTEIN] ?: 0
     ThaliCard(modifier) {
-        Column(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 20.dp, start = 20.dp, end = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxWidth().padding(top = Thali.space(22.dp, 14.dp), bottom = Thali.space(20.dp, 14.dp), start = 20.dp, end = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val description = "${Amounts.kcal(total.kcal)} of ${Amounts.kcal(targetKcal.toDouble())} kcal"
+            val ring = Thali.space(232.dp, 196.dp)
             CalorieRing(
                 fraction = (total.kcal / targetKcal).toFloat(),
-                size = 232.dp,
+                size = ring,
                 modifier = Modifier.semantics { contentDescription = description },
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clearAndSetSemantics { }) {
-                    CountUp(total.kcal, MaterialTheme.typography.displayLarge) { Amounts.kcal(it) }
+                    CountUp(total.kcal, MaterialTheme.typography.displayLarge, fit = ringTextWidth(ring)) { Amounts.kcal(it) }
                     Text(
                         "of ${Amounts.kcal(targetKcal.toDouble())} kcal",
                         style = MaterialTheme.typography.bodyMedium,
@@ -89,13 +90,13 @@ fun DayHero(
                     else Pill("Right on target")
                 }
             }
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(Thali.space(22.dp, 12.dp)))
             MacroTiles(total)
             if (proteinGoal > 0) {
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(Thali.space(18.dp, 12.dp)))
                 ProteinGoal(total.proteinG, proteinGoal)
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(Thali.space(18.dp, 12.dp)))
             MoreRow(total, goals, unknowns)
         }
     }
@@ -151,6 +152,12 @@ private fun goalStatus(goal: Goal, value: Double, target: Int): String {
         else -> "Goal met"
     }
 }
+
+/**
+ * How wide the number inside a [CalorieRing] of [size] may be: the inner circle's width a little above the centre,
+ * where the number sits, so "1,356" at a wide font or 1.3× text stays off the stroke.
+ */
+fun ringTextWidth(size: Dp, stroke: Dp = 18.dp): Dp = (size - stroke * 2 - 12.dp) * 0.86f
 
 /**
  * The ring. The arc is drawn as a sweep from the dim to the bright saffron with round ends of its

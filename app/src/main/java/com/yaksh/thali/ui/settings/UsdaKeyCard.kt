@@ -1,5 +1,6 @@
 package com.yaksh.thali.ui.settings
 
+import com.yaksh.thali.ui.ThaliButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,9 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -56,7 +55,7 @@ internal fun UsdaKeyCard() {
             )
             if (!saved) {
                 Column(
-                    Modifier.fillMaxWidth().padding(top = 10.dp).background(Thali.surface, RoundedCornerShape(14.dp)).padding(12.dp),
+                    Modifier.fillMaxWidth().padding(top = 10.dp).background(Thali.surface, Thali.shapes.r(14.dp)).padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text("How to get a free key", style = MaterialTheme.typography.labelLarge)
@@ -91,7 +90,7 @@ internal fun UsdaKeyCard() {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Spacer(Modifier.weight(1f))
                 if (saved) TextButton(onClick = { scope.launch { graph.usdaKey.remove() } }) { Text("Remove key", color = Thali.textSecondary) }
-                else Button(onClick = { scope.launch { graph.usdaKey.save(pasted); pasted = "" } }, enabled = pasted.length >= 20, colors = Thali.buttonColors()) { Text("Save") }
+                else ThaliButton(onClick = { scope.launch { graph.usdaKey.save(pasted); pasted = "" } }, enabled = pasted.length >= 20) { Text("Save") }
             }
         }
     }

@@ -104,6 +104,19 @@ class Settings(context: Context) {
     private val _theme = MutableStateFlow(ThemeChoice.SYSTEM)
     val theme: StateFlow<ThemeChoice> = _theme.asStateFlow()
 
+    /** Corners, cards, buttons, density, font, motion, haptics (chunk 38); today's look until changed. */
+    private val _appearance = MutableStateFlow(Appearance())
+    val appearance: StateFlow<Appearance> = _appearance.asStateFlow()
+
+    suspend fun setAppearance(a: Appearance) {
+        _appearance.value = a
+        withContext(Dispatchers.IO) {
+            val e = prefs.edit()
+            Appearance.write(a).forEach { (k, v) -> if (v is Boolean) e.putBoolean(k, v) else e.putString(k, v as String) }
+            e.apply()
+        }
+    }
+
     /**
      * The "Use in rotation" switches the user has flipped. A model never flipped is on if it's free
      * and **off if it's paid** (Yaksh, 2026-10-24): a paid model is never spent on without a tap.
@@ -134,6 +147,11 @@ class Settings(context: Context) {
         val stage = prefs.getString(ONBOARDING, null)
         val decided = onboardingStage(stage, anyPrefs = prefs.all.isNotEmpty())
         if (decided != stage) prefs.edit().putString(ONBOARDING, decided).apply()
+        // Before onboarding below: that's what first shows a screen, and it should already have the user's look.
+        _appearance.value = Appearance.read(
+            { prefs.getString(it, null) },
+            { if (prefs.contains(it)) prefs.getBoolean(it, true) else null },
+        )
         _onboarding.value = decided == STAGE_PENDING
         _theme.value = prefs.getString(THEME, null)?.let { n -> ThemeChoice.entries.firstOrNull { it.name == n } }
             ?: ThemeChoice.SYSTEM

@@ -1,5 +1,6 @@
 package com.yaksh.thali.ui.onboarding
 
+import com.yaksh.thali.ui.ThaliButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -44,7 +45,6 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.SoupKitchen
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -138,9 +138,8 @@ fun OnboardingScreen(vm: SettingsViewModel = viewModel()) {
                     }
                 }
             }
-            Button(
+            ThaliButton(
                 onClick = next,
-                colors = Thali.buttonColors(),
                 modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp, top = 4.dp).height(52.dp),
             ) {
                 Text(
@@ -245,7 +244,7 @@ private fun Demo() {
     ThaliCard(Modifier.clearAndSetSemantics { contentDescription = "Example: “$sentence” becomes ${foods.joinToString(", ")}." }) {
         Column(Modifier.padding(16.dp)) {
             Row(
-                Modifier.fillMaxWidth().background(Thali.surfaceEdge, RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().background(Thali.surfaceEdge, Thali.shapes.pill).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(

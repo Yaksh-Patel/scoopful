@@ -4,6 +4,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -15,6 +17,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,14 +27,17 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,20 +54,35 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
+import com.yaksh.thali.ButtonStyle
 import com.yaksh.thali.ui.theme.Thali
+import com.yaksh.thali.ui.theme.hasEdge
+import com.yaksh.thali.ui.theme.hasShadow
 
 /**
  * The shared pieces of the redesign (2026-10-23): one motion vocabulary (springs, count-ups, a
  * press that gives), one card, one icon bubble. Screens use these instead of styling their own.
  */
 object Motion {
+    /**
+     * Calm motion (You → Appearance, chunk 38): no give, no bounce, no count-ups. Set in MainActivity from the
+     * setting; snapshot state, so composables reading a spec follow a change. The phone's "Remove animations"
+     * goes further (Compose snaps everything) and doesn't need this.
+     */
+    var calm by mutableStateOf(false)
+
     /** Most movement: settles quickly with a hint of give. */
-    fun <T> soft() = spring<T>(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)
+    fun <T> soft(): SpringSpec<T> =
+        if (calm) spring(dampingRatio = 1f, stiffness = Spring.StiffnessMedium) else spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)
     /** Things that arrive: a little bounce, never wobbly. */
-    fun <T> bouncy() = spring<T>(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow)
+    fun <T> bouncy(): SpringSpec<T> =
+        if (calm) spring(dampingRatio = 1f, stiffness = Spring.StiffnessMedium) else spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow)
     /** Numbers counting to a new value. */
     const val COUNT_MS = 700
 }
@@ -68,7 +90,7 @@ object Motion {
 /** Shrinks a little while pressed and springs back: every tappable surface feels physical. */
 fun Modifier.pressScale(source: MutableInteractionSource, pressed: Float = 0.96f): Modifier = composed {
     val down by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (down) pressed else 1f, Motion.bouncy(), label = "press")
+    val scale by animateFloatAsState(if (down && !Motion.calm) pressed else 1f, Motion.bouncy(), label = "press")
     graphicsLayer { scaleX = scale; scaleY = scale }
 }
 
@@ -78,11 +100,33 @@ fun Modifier.springClick(enabled: Boolean = true, role: Role? = Role.Button, onC
     pressScale(source).clickable(source, indication = androidx.compose.material3.ripple(), enabled = enabled, role = role, onClick = onClick)
 }
 
-/** A number that counts to its new value instead of jumping. Tabular figures keep it still. */
+/**
+ * A number that counts to its new value instead of jumping. Tabular figures keep it still. With [fit], the
+ * size steps down until the final value fits that width (a wide font, a large font scale, a small ring);
+ * measured on the final value, so it doesn't change size while counting.
+ */
 @Composable
-fun CountUp(value: Double, style: TextStyle, modifier: Modifier = Modifier, color: Color = Color.Unspecified, format: (Double) -> String) {
-    val shown by animateFloatAsState(value.toFloat(), tween(Motion.COUNT_MS), label = "count")
-    Text(format(shown.toDouble()), style = style, color = color, modifier = modifier)
+fun CountUp(
+    value: Double,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    fit: Dp = Dp.Unspecified,
+    format: (Double) -> String,
+) {
+    val shown by animateFloatAsState(value.toFloat(), if (Motion.calm) snap() else tween(Motion.COUNT_MS), label = "count")
+    val fitted = if (fit.isSpecified) fitWidth(style, format(value), fit) else style
+    Text(format(shown.toDouble()), style = fitted, color = color, modifier = modifier, maxLines = 1, softWrap = false)
+}
+
+@Composable
+private fun fitWidth(style: TextStyle, text: String, width: Dp): TextStyle {
+    val measurer = rememberTextMeasurer()
+    val px = with(LocalDensity.current) { width.toPx() }
+    return remember(style, text, px, measurer) {
+        val w = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width
+        if (w <= px) style else (px / w).let { k -> style.copy(fontSize = style.fontSize * k, lineHeight = style.lineHeight * k) }
+    }
 }
 
 /** A warm saffron light from the top of the screen. Decoration only: nothing is read off it. */
@@ -97,31 +141,73 @@ fun Modifier.glow(color: Color, strength: Float): Modifier = drawBehind {
     )
 }
 
-/** The one card: raised surface, soft corners, a hairline edge in dark and a soft shadow in light. */
+/**
+ * A shadow in the theme's ink with a warm tint, [ambient] and [spot] as alpha out of 255. Light only unless
+ * [inDark]: on the dark surface a shadow doesn't read, a hairline does.
+ */
+fun Modifier.lift(elevation: Dp, shape: Shape, ambient: Int, spot: Int = ambient, inDark: Boolean = false): Modifier = composed {
+    if (Thali.dark && !inDark) Modifier
+    else shadow(elevation, shape, ambientColor = Color.Black.copy(alpha = ambient / 255f), spotColor = SHADOW_TINT.copy(alpha = spot / 255f))
+}
+
+private val SHADOW_TINT = Color(0xFF5A3A00)
+
+/**
+ * The one card, in the look's style (chunk 38): Raised = a soft shadow in light and a hairline in dark
+ * (today's), Outlined = a hairline in both, Flat = the raised tone alone. Corners from [ThaliShapes]:
+ * pass [round], the radius as drawn in the Round look.
+ */
 @Composable
 fun ThaliCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
+    round: Dp = 24.dp,
     color: Color = Thali.surfaceRaised,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val dark = Thali.dark
-    val edge = Thali.surfaceEdge
-    val base = modifier.fillMaxWidth()
-        .then(if (dark) Modifier else Modifier.shadow(6.dp, shape, ambientColor = Color(0x22000000), spotColor = Color(0x1A5A3A00)))
+    val style = Thali.look.cards
+    val shape = Thali.shapes.r(round)
+    val border = if (style.hasEdge(dark)) BorderStroke(1.dp, Thali.surfaceEdge) else null
+    val base = modifier.fillMaxWidth().then(if (style.hasShadow(dark)) Modifier.lift(6.dp, shape, 0x22, 0x1A) else Modifier)
     val inner: @Composable () -> Unit = { Column(content = content) }
     if (onClick != null) {
         val source = remember { MutableInteractionSource() }
         Surface(
             onClick = onClick, interactionSource = source,
             modifier = base.pressScale(source, 0.98f), shape = shape, color = color, contentColor = Thali.textPrimary,
-            border = if (dark) BorderStroke(1.dp, edge) else null, content = inner,
+            border = border, content = inner,
         )
     } else {
-        Surface(
-            modifier = base, shape = shape, color = color, contentColor = Thali.textPrimary,
-            border = if (dark) BorderStroke(1.dp, edge) else null, content = inner,
+        Surface(modifier = base, shape = shape, color = color, contentColor = Thali.textPrimary, border = border, content = inner)
+    }
+}
+
+/**
+ * The main action button, in the look's style: Filled saffron (today's), Tonal (the accent wash with
+ * accent text) or Outlined. Pill-shaped by [ThaliShapes.pill]. Text buttons stay Material's TextButton.
+ */
+@Composable
+fun ThaliButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val shape = Thali.shapes.pill
+    when (Thali.look.buttons) {
+        ButtonStyle.FILLED -> Button(onClick, modifier, enabled, shape, Thali.buttonColors(), contentPadding = contentPadding, content = content)
+        ButtonStyle.TONAL -> Button(
+            onClick, modifier, enabled, shape,
+            ButtonDefaults.buttonColors(containerColor = Thali.accentWash, contentColor = Thali.accentText),
+            contentPadding = contentPadding, content = content,
+        )
+        ButtonStyle.OUTLINED -> OutlinedButton(
+            onClick, modifier, enabled, shape,
+            ButtonDefaults.outlinedButtonColors(contentColor = Thali.accentText),
+            border = BorderStroke(1.5.dp, if (enabled) Thali.accent else Thali.surfaceEdge),
+            contentPadding = contentPadding, content = content,
         )
     }
 }
@@ -136,7 +222,7 @@ fun IconBubble(
     background: Color = Thali.accentWash,
     contentDescription: String? = null,
 ) {
-    Box(modifier.size(size).background(background, CircleShape), contentAlignment = Alignment.Center) {
+    Box(modifier.size(size).background(background, Thali.shapes.bubble), contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(size * 0.5f))
     }
 }
@@ -154,7 +240,7 @@ fun RoundButton(
     enabled: Boolean = true,
 ) {
     Box(
-        modifier.size(size).springClick(enabled = enabled, onClick = onClick).background(background, CircleShape),
+        modifier.size(size).springClick(enabled = enabled, onClick = onClick).background(background, Thali.shapes.bubble),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = contentDescription, tint = if (enabled) tint else Thali.textSecondary.copy(alpha = 0.4f), modifier = Modifier.size(22.dp))
@@ -165,7 +251,7 @@ fun RoundButton(
 @Composable
 fun Pill(text: String, modifier: Modifier = Modifier, color: Color = Thali.accentWash, textColor: Color = Thali.accentText, icon: ImageVector? = null) {
     Row(
-        modifier.background(color, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp),
+        modifier.background(color, Thali.shapes.pill).padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         icon?.let { Icon(it, contentDescription = null, tint = textColor, modifier = Modifier.size(16.dp).padding(end = 4.dp)) }
@@ -176,7 +262,7 @@ fun Pill(text: String, modifier: Modifier = Modifier, color: Color = Thali.accen
 /** Section title above a card: quiet, with an optional icon. */
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null) {
-    Row(modifier.padding(start = 4.dp, top = 22.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.padding(start = 4.dp, top = Thali.space(22.dp, 14.dp), bottom = Thali.space(10.dp, 8.dp)), verticalAlignment = Alignment.CenterVertically) {
         icon?.let { Icon(it, contentDescription = null, tint = Thali.accentText, modifier = Modifier.size(18.dp).padding(end = 6.dp)) }
         Text(text, style = MaterialTheme.typography.titleMedium)
     }
@@ -191,11 +277,12 @@ fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, onSelect:
     val index = options.indexOf(selected).coerceAtLeast(0)
     val pillColor = Thali.accentFill
     BoxWithConstraints(
-        modifier.fillMaxWidth().height(44.dp).background(Thali.surfaceEdge, RoundedCornerShape(50)).padding(4.dp),
+        modifier.fillMaxWidth().height(44.dp).background(Thali.surfaceEdge, Thali.shapes.pill).padding(4.dp),
     ) {
         val w = maxWidth / options.size
         val x by animateDpAsState(w * index, Motion.soft(), label = "segment")
-        Box(Modifier.offset(x = x).width(w).fillMaxHeight().shadow(2.dp, RoundedCornerShape(50)).background(pillColor, RoundedCornerShape(50)))
+        val inner = Thali.shapes.pill(4.dp)
+        Box(Modifier.offset(x = x).width(w).fillMaxHeight().shadow(2.dp, inner).background(pillColor, inner))
         Row(Modifier.fillMaxWidth().fillMaxHeight()) {
             options.forEachIndexed { i, o ->
                 val color by animateColorAsState(if (i == index) Thali.onAccentFill else Thali.textSecondary, label = "segment text")

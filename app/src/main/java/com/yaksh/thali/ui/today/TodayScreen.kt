@@ -1,5 +1,7 @@
 package com.yaksh.thali.ui.today
 
+import com.yaksh.thali.CardStyle
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.scaleIn
@@ -205,7 +207,7 @@ fun TodayScreen(
             SnackbarHost(snackbar) { data ->
                 Snackbar(
                     data,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = Thali.shapes.r(16.dp),
                     containerColor = Thali.textPrimary,
                     contentColor = Thali.surface,
                     actionColor = Thali.accentFill,
@@ -237,7 +239,7 @@ fun TodayScreen(
                 }
                 AnimatedVisibility(visible = ui.message != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                     // On its own surface: the bar floats over the scrolling day, and bare text read through the hero (2026-10-28).
-                    ThaliCard(Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp), shape = RoundedCornerShape(18.dp)) {
+                    ThaliCard(Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp), round = 18.dp) {
                         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 ui.message.orEmpty(),
@@ -399,17 +401,17 @@ fun DayLog(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = contentPadding.calculateBottomPadding() + 20.dp),
     ) {
-        item(key = "hero") { DayHero(total, targetKcal, onTargetTap, Modifier.padding(top = 14.dp).animateItem(), goals, unknowns) }
-        nextMeal?.let { card -> item(key = "next") { card(Modifier.padding(top = 12.dp).animateItem()) } }
+        item(key = "hero") { DayHero(total, targetKcal, onTargetTap, Modifier.padding(top = Thali.space(14.dp, 8.dp)).animateItem(), goals, unknowns) }
+        nextMeal?.let { card -> item(key = "next") { card(Modifier.padding(top = Thali.space(12.dp, 8.dp)).animateItem()) } }
         onGlass?.let { glass ->
-            item(key = "water") { WaterCard(waterMl, glassMl, glass, Modifier.padding(top = 12.dp).animateItem()) }
+            item(key = "water") { WaterCard(waterMl, glassMl, glass, Modifier.padding(top = Thali.space(12.dp, 8.dp)).animateItem()) }
         }
         if (entries?.isEmpty() == true) {
             item(key = "empty") { EmptyPlate(parserReady, onSuggestion, Modifier.padding(top = 24.dp).animateItem()) }
         }
         meals.forEach { (meal, items) ->
             item(key = "meal-$meal") {
-                MealHeader(meal, items, Modifier.padding(top = 22.dp).animateItem(), onCopy = onCopyMeal?.let { copy -> { copy(items) } })
+                MealHeader(meal, items, Modifier.padding(top = Thali.space(22.dp, 14.dp)).animateItem(), onCopy = onCopyMeal?.let { copy -> { copy(items) } })
             }
             itemsIndexed(items, key = { _, e -> "entry-${e.id}" }) { i, e ->
                 EntryRow(e, first = i == 0, last = i == items.lastIndex, open = e.id == openEntryId, onTap = onEntryTap, onDelete = onEntryDelete,
@@ -487,7 +489,7 @@ private fun WeekStrip(
                 label = "day ink",
             )
             Column(
-                Modifier.weight(1f).alpha(if (future) 0.35f else 1f).clip(RoundedCornerShape(16.dp))
+                Modifier.weight(1f).alpha(if (future) 0.35f else 1f).clip(Thali.shapes.r(16.dp))
                     .springClick(enabled = !future) { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); onPick(d) }
                     .semantics { selected = on }
                     .padding(vertical = 4.dp),
@@ -542,7 +544,7 @@ private fun QuickChips(copy: MealCopy?, today: LocalDate, usuals: List<RecentFoo
             Pill(
                 Amounts.label(r.quantity, r.unit, r.name),
                 modifier = Modifier.animateItem().springClick { onUsual(r) }
-                    .border(1.dp, Thali.surfaceEdge, RoundedCornerShape(50)),
+                    .border(1.dp, Thali.surfaceEdge, Thali.shapes.pill),
                 color = Thali.surfaceRaised,
                 textColor = Thali.textPrimary,
                 icon = Icons.Rounded.Add,
@@ -613,8 +615,8 @@ private fun EntryRow(
     onDelete: (LogEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val big = 22.dp
-    val small = 6.dp
+    val big = Thali.shapes.radius(22.dp)
+    val small = Thali.shapes.radius(6.dp)
     val shape = RoundedCornerShape(
         topStart = if (first) big else small, topEnd = if (first) big else small,
         bottomStart = if (last) big else small, bottomEnd = if (last) big else small,
@@ -643,8 +645,10 @@ private fun EntryRow(
                 }
             },
         ) {
-            Surface(shape = shape, color = Thali.surfaceRaised, contentColor = Thali.textPrimary, modifier = Modifier.fillMaxWidth().springClick(role = null) { onTap(e) }) {
-                Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Grouped rows have no shadow or edge, except in the Outlined look, where everything does.
+            val edge = if (Thali.look.cards == CardStyle.OUTLINED) BorderStroke(1.dp, Thali.surfaceEdge) else null
+            Surface(shape = shape, color = Thali.surfaceRaised, contentColor = Thali.textPrimary, border = edge, modifier = Modifier.fillMaxWidth().springClick(role = null) { onTap(e) }) {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = Thali.space(12.dp, 8.dp)), verticalAlignment = Alignment.CenterVertically) {
                     AmountBadge(e.quantity, e.unit)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
@@ -692,7 +696,7 @@ private fun SwipeBackground(direction: SwipeToDismissBoxValue, shape: Shape) {
 @Composable
 private fun AmountBadge(quantity: Double, unit: String) {
     Box(
-        Modifier.size(46.dp).background(Thali.accentWash, RoundedCornerShape(14.dp)),
+        Modifier.size(46.dp).background(Thali.accentWash, Thali.shapes.r(14.dp)),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

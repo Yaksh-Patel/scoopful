@@ -236,7 +236,11 @@ More than a light/dark switch. You'll be able to choose:
 A live preview on You → Appearance shows each change. Defaults stay exactly as today, so nobody's app changes until they
 choose something.
 
-### Chunk 38 — Appearance foundation · `opus` for the design, `sonnet` to build
+### Chunk 38 — Appearance foundation · `opus` for the design, `sonnet` to build · ✅ DONE 2026-11-13
+`Appearance.kt` (knobs, one `look_*` pref each) → `ThaliTheme(dark, appearance)`; `Thali.shapes` (`r(round)`, `pill`,
+`bubble`, `top`), `Thali.space(comfortable, compact)`, `ThaliCard(round = …)`, `ThaliButton`, `Modifier.lift`, `Motion.calm`.
+Page: `ui/settings/AppearancePage.kt` (pinned preview). Defaults pixel-identical on the AVD (light and dark, 5 screens).
+The hero number now fits its ring (`CountUp(fit = …)`): it overlapped at 1.3× font before this chunk too.
 - **Settings:** an `Appearance` value in `Settings`, one pref key per knob (backups carry prefs already).
 - **Theme locals:** `LocalThaliShapes`, `LocalThaliType` and a density scale, next to `LocalThali`.
 - **Tokens:**

@@ -1,7 +1,13 @@
 # Status — Plan 2
 
-**Current chunk:** 38 (Appearance foundation). Appearance scoped and decided 2026-11-13: chunks 38–43 in PLAN.md, with
-scope and decisions in `docs/brainstorming/appearance.md`.
+**Current chunk:** 39 (Colour). Appearance scoped and decided 2026-11-13: chunks 38–43 in PLAN.md, with scope and
+decisions in `docs/brainstorming/appearance.md`.
+- **Chunk 38 (done 2026-11-13):** You → Appearance has a pinned live preview, plus corners, cards, buttons, font, density, motion and haptics.
+- **Defaults** are pixel-identical to 1.1, compared on the AVD across 5 screens in light and dark.
+- **Hero number:** it now shrinks to fit its ring. At 1.3× font it overlapped the stroke even before this chunk.
+- **For 39:** `ThaliColors` becomes palette tables. The light-mode shadow tint (`SHADOW_TINT` in `ui/Kit.kt`) is warm brown and may need to follow the palette.
+- **AVD helper:** set look prefs on the AVD with a small script that edits `shared_prefs/settings.xml` through `run-as`. It's not in the repo; rewrite it if needed.
+- **Phone check to add:** that the haptics switch silences everything.
 Next-meal suggestions (36a, 36, 37) were done 2026-11-13:
 - **Engine:** `log/Suggestions.kt`. `SuggestionsParityTest` holds it to `tools/suggest_dryrun.py`, so a rule changes in the script first.
 - **Card:** `ui/today/NextMealCard.kt`, plus You → Meal suggestions.

@@ -1,6 +1,8 @@
 package com.yaksh.thali.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
@@ -12,15 +14,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yaksh.thali.Appearance
+import com.yaksh.thali.CardStyle
+import com.yaksh.thali.Corners
+import com.yaksh.thali.Density
+import com.yaksh.thali.FontChoice
 import com.yaksh.thali.R
 import com.yaksh.thali.ThemeChoice
 
@@ -134,6 +148,16 @@ object Thali {
     /** For decoration that differs by theme (glow strength, shadows). */
     val dark: Boolean @Composable @ReadOnlyComposable get() = LocalThali.current === DarkThali
 
+    /** The user's look (chunk 38): corners, cards, buttons, density, font, motion, haptics. */
+    val look: Appearance @Composable @ReadOnlyComposable get() = LocalLook.current.appearance
+    /** Corner radii for the chosen [Corners]: use these, never a RoundedCornerShape of your own. */
+    val shapes: ThaliShapes @Composable @ReadOnlyComposable get() = LocalLook.current.shapes
+    val compact: Boolean @Composable @ReadOnlyComposable get() = LocalLook.current.appearance.density == Density.COMPACT
+
+    /** A gap or padding that tightens in Compact: [comfortable] is today's value. */
+    @Composable @ReadOnlyComposable
+    fun space(comfortable: Dp, compact: Dp): Dp = if (LocalLook.current.appearance.density == Density.COMPACT) compact else comfortable
+
     /** A filled button: saffron with dark text, in both themes. */
     @Composable
     fun buttonColors(): ButtonColors = LocalThali.current.let {
@@ -243,9 +267,103 @@ fun isDark(choice: ThemeChoice): Boolean = when (choice) {
     ThemeChoice.DARK -> true
 }
 
-@Composable
-fun ThaliTheme(dark: Boolean, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalThali provides if (dark) DarkThali else LightThali) {
-        MaterialTheme(colorScheme = if (dark) darkScheme else lightScheme, typography = typography, content = content)
+/**
+ * Corner radii for one [Corners] choice. Call sites give the radius as designed for Round (today's look);
+ * Soft and Sharp scale it down, so one token covers every card, field and sheet. Pills and icon bubbles
+ * are the two shapes that change kind rather than size. Marks (dots, ring ends, tracks) stay round.
+ */
+@Immutable
+class ThaliShapes(val corners: Corners) {
+    fun radius(round: Dp): Dp = when (corners) {
+        Corners.ROUND -> round
+        Corners.SOFT -> round * 0.6f
+        Corners.SHARP -> round * 0.25f
+    }
+
+    /** A card, field or tile drawn at [round] in the Round look. */
+    fun r(round: Dp): Shape = RoundedCornerShape(radius(round))
+
+    /** A sheet: rounded on top only. */
+    fun top(round: Dp): Shape = radius(round).let { RoundedCornerShape(topStart = it, topEnd = it) }
+
+    private val pillRadius: Dp? = when (corners) {
+        Corners.ROUND -> null
+        Corners.SOFT -> 14.dp
+        Corners.SHARP -> 6.dp
+    }
+
+    /** Buttons, chips, the tab bar, the segmented track: a capsule in Round. */
+    val pill: Shape = pillRadius?.let { RoundedCornerShape(it) } ?: RoundedCornerShape(50)
+
+    /** A pill inside another, [inset] in from its edge, so the two curves stay concentric. */
+    fun pill(inset: Dp): Shape = pillRadius?.let { RoundedCornerShape((it - inset).coerceAtLeast(2.dp)) } ?: RoundedCornerShape(50)
+
+    /** Icon bubbles, round buttons, the + button: a circle in Round. */
+    val bubble: Shape = when (corners) {
+        Corners.ROUND -> CircleShape
+        Corners.SOFT -> RoundedCornerShape(30)
+        Corners.SHARP -> RoundedCornerShape(20)
     }
 }
+
+@Immutable
+private class Look(val appearance: Appearance) {
+    val shapes = ThaliShapes(appearance.corners)
+}
+
+private val LocalLook = staticCompositionLocalOf { Look(Appearance()) }
+
+/** Bricolage for numbers and titles (today's look). */
+private val expressive = typography
+
+/** Jakarta everywhere: the display sizes a little bolder so a big number still holds the page. */
+private val plain = typography.copy(
+    displayLarge = style(TextFont, 64, 68, 760, -2.0),
+    displayMedium = style(TextFont, 46, 50, 760, -1.2),
+    displaySmall = style(TextFont, 34, 38, 740, -0.6),
+    headlineLarge = style(TextFont, 32, 38, 720, -0.6),
+    headlineMedium = style(TextFont, 27, 33, 720, -0.4),
+    headlineSmall = style(TextFont, 23, 29, 700, -0.2),
+    titleLarge = style(TextFont, 21, 27, 700, -0.1),
+    titleMedium = style(TextFont, 17, 23, 700),
+)
+
+/** JetBrains Mono, a clock face for the numbers (display sizes); words stay in Jakarta. */
+@OptIn(ExperimentalTextApi::class)
+private fun mono(weight: Int) = FontFamily(
+    Font(R.font.jetbrains_mono, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight))),
+)
+
+private val digital = plain.copy(
+    displayLarge = style(mono(600), 60, 68, 600, -2.5),
+    displayMedium = style(mono(600), 42, 50, 600, -1.5),
+    displaySmall = style(mono(600), 31, 38, 600, -0.8),
+)
+
+private fun FontChoice.typography() = when (this) {
+    FontChoice.EXPRESSIVE -> expressive
+    FontChoice.PLAIN -> plain
+    FontChoice.DIGITAL -> digital
+}
+
+/** Haptics off: every LocalHapticFeedback reader gets this. */
+private object NoHaptics : HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
+}
+
+@Composable
+fun ThaliTheme(dark: Boolean, appearance: Appearance = Appearance(), content: @Composable () -> Unit) {
+    val look = remember(appearance) { Look(appearance) }
+    val haptics = LocalHapticFeedback.current
+    CompositionLocalProvider(
+        LocalThali provides if (dark) DarkThali else LightThali,
+        LocalLook provides look,
+        LocalHapticFeedback provides if (appearance.haptics) haptics else NoHaptics,
+    ) {
+        MaterialTheme(colorScheme = if (dark) darkScheme else lightScheme, typography = appearance.font.typography(), content = content)
+    }
+}
+
+/** Whether a card in this look draws a hairline edge (Raised in dark, Outlined always) and a shadow (Raised in light). */
+internal fun CardStyle.hasEdge(dark: Boolean) = this == CardStyle.OUTLINED || (this == CardStyle.RAISED && dark)
+internal fun CardStyle.hasShadow(dark: Boolean) = this == CardStyle.RAISED && !dark

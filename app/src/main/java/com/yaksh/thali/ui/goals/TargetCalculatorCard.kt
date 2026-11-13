@@ -1,5 +1,6 @@
 package com.yaksh.thali.ui.goals
 
+import com.yaksh.thali.ui.ThaliButton
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -107,10 +107,9 @@ fun TargetCalculatorCard(
             if (working != null) {
                 val logsWeight = latestKg == null || abs(latestKg - working.body.weightKg) >= 0.05
                 Spacer(Modifier.height(14.dp))
-                Button(
+                ThaliButton(
                     onClick = { onUse(Profile(sex, working.body.ageYears, working.body.heightCm, activity, pace), working.body.weightKg, working.suggested) },
                     enabled = working.suggested != currentTarget || logsWeight,
-                    colors = Thali.buttonColors(),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     val kcal = Amounts.kcal(working.suggested.toDouble())

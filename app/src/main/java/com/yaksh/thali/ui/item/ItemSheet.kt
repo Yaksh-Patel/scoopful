@@ -1,5 +1,6 @@
 package com.yaksh.thali.ui.item
 
+import com.yaksh.thali.ui.ThaliButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -26,12 +27,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -217,7 +215,7 @@ private fun Editor(item: DraftItem, meal: Meal?, deleteLabel: String, actions: I
 
     Section("Amount")
     Row(
-        Modifier.fillMaxWidth().background(Thali.surfaceEdge.copy(alpha = 0.5f), RoundedCornerShape(50)).padding(6.dp),
+        Modifier.fillMaxWidth().background(Thali.surfaceEdge.copy(alpha = 0.5f), Thali.shapes.pill).padding(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RoundButton(Icons.Rounded.Remove, "Less", { actions.step(up = false) }, size = 52.dp, background = Thali.surfaceRaised, enabled = est != null)
@@ -271,7 +269,7 @@ private fun Editor(item: DraftItem, meal: Meal?, deleteLabel: String, actions: I
         TextButton(onClick = { actions.searching(true) }) { Text("Not this dish?", color = Thali.accentText) }
         TextButton(onClick = actions::delete) { Text(deleteLabel, color = Thali.textSecondary) }
         Spacer(Modifier.weight(1f))
-        Button(onClick = actions::close, colors = Thali.buttonColors()) { Text("Done") }
+        ThaliButton(onClick = actions::close) { Text("Done") }
     }
 }
 

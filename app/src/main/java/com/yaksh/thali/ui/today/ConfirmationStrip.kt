@@ -1,5 +1,7 @@
 package com.yaksh.thali.ui.today
 
+import com.yaksh.thali.ui.lift
+import com.yaksh.thali.ui.ThaliButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.MutableTransitionState
@@ -22,8 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import com.yaksh.thali.ui.CountUp
 import com.yaksh.thali.ui.IconBubble
@@ -40,8 +40,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -95,9 +93,9 @@ fun ConfirmationStrip(
     modifier: Modifier = Modifier,
     saveLabel: String = "Save to log",
 ) {
-    val shape = RoundedCornerShape(28.dp)
+    val shape = Thali.shapes.r(28.dp)
     Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 10.dp).shadow(16.dp, shape, ambientColor = Color(0x40000000), spotColor = Color(0x405A3A00)),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 10.dp).lift(16.dp, shape, 0x40, inDark = true),
         color = Thali.surfaceRaised,
         contentColor = Thali.textPrimary,
         shape = shape,
@@ -134,10 +132,9 @@ fun ConfirmationStrip(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = actions::discard) { Text("Discard", color = Thali.textSecondary) }
                     Spacer(Modifier.weight(1f))
-                    Button(
+                    ThaliButton(
                         onClick = actions::save,
                         enabled = draft.canSave,
-                        colors = Thali.buttonColors(),
                         contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
                     ) {
                         Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -166,7 +163,7 @@ private fun Arriving(index: Int, content: @Composable () -> Unit) {
 @Composable
 private fun Placeholder(width: Dp) {
     Box(
-        Modifier.width(width).height(46.dp).clip(RoundedCornerShape(14.dp)).background(Thali.surfaceEdge).shimmer(Thali.accent),
+        Modifier.width(width).height(46.dp).clip(Thali.shapes.r(14.dp)).background(Thali.surfaceEdge).shimmer(Thali.accent),
     )
 }
 
@@ -180,7 +177,7 @@ private fun DraftChip(item: DraftItem, actions: DraftActions) {
             onClick = { open = true },
             interactionSource = source,
             modifier = Modifier.pressScale(source),
-            shape = RoundedCornerShape(14.dp),
+            shape = Thali.shapes.r(14.dp),
             color = if (state == DraftState.OK) Thali.surfaceEdge else Thali.accentWash,
             border = if (state == DraftState.NEEDS_INPUT) BorderStroke(1.5.dp, Thali.accent) else null,
         ) {
@@ -215,7 +212,7 @@ private fun DraftChip(item: DraftItem, actions: DraftActions) {
             expanded = open,
             onDismissRequest = { open = false },
             containerColor = Thali.surfaceRaised,
-            shape = RoundedCornerShape(20.dp),
+            shape = Thali.shapes.r(20.dp),
         ) {
             ChipMenu(item, actions, close = { open = false })
         }

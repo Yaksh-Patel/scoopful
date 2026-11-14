@@ -2,22 +2,22 @@
 
 prompt `c2-supplements` · model `gemini-3.5-flash-lite` · cloud (JVM on Mac) · golden `golden.jsonl` (279 rows)
 
-> ⚠️ **Partial run: 20 of 279 rows scored.** Blocked, not scored: 259 not run.
+> ⚠️ **Partial run: 43 of 279 rows scored.** Blocked, not scored: 236 not run.
 > Accuracy below is over the scored rows only, so treat it as indicative.
 
 | Metric | Value |
 |---|---|
-| Coverage (rows that actually ran) | 7.2% (20/279) |
-| **Exact rows** (everything right) | **85.0%** (17/20) |
-| Item precision / recall / **F1** | 0.962 / 1.000 / **0.980** |
+| Coverage (rows that actually ran) | 15.4% (43/279) |
+| **Exact rows** (everything right) | **93.0%** (40/43) |
+| Item precision / recall / **F1** | 0.981 / 1.000 / **0.991** |
 | Names matched only as spelling variants | 0 |
-| Quantity accuracy (matched items) | 95.7% (22/23) |
-| Unit accuracy (matched items) | 100.0% (25/25) |
-| Basis accuracy (stated/assumed/vague) | 92.0% (23/25) |
+| Quantity accuracy (matched items) | 98.0% (49/50) |
+| Unit accuracy (matched items) | 100.0% (50/50) |
+| Basis accuracy (stated/assumed/vague) | 96.2% (51/53) |
 | Sugar modifier | 100.0% (2/2) |
-| False logs (non-food input → items) | 0.0% (0/2) |
-| Model errors (bad/empty structured output) | 0 of 20 |
-| Latency p50 / p95 / max | 19706.0 / 54317 / 54317 ms |
+| False logs (non-food input → items) | 0.0% (0/5) |
+| Model errors (bad/empty structured output) | 0 of 43 |
+| Latency p50 / p95 / max | 7906 / 39257 / 54317 ms |
 
 
 ## Dev vs holdout vs fresh
@@ -28,17 +28,17 @@ prompt `c2-supplements` · model `gemini-3.5-flash-lite` · cloud (JVM on Mac) �
 
 | Rows | Scored | Exact | Item F1 | Unit | Basis |
 |---|---|---|---|---|---|
-| dev (39) | 0/39 | n/a | 0.000 | - | - |
+| dev (39) | 3/39 | 100.0% | 1.000 | 100.0% | 100.0% |
 | holdout (200) | 0/200 | n/a | 0.000 | - | - |
-| **fresh (40)** | 20/40 | 85.0% | 0.980 | 100.0% | 92.0% |
+| **fresh (40)** | 40/40 | 92.5% | 0.990 | 100.0% | 96.0% |
 
 ## By category
 
 | Category | Scored | Exact | Item F1 |
 |---|---|---|---|
-| fresh | 20/40 | 85.0% | 0.98 |
-| english | 0/25 | — | — |
-| hinglish | 0/40 | — | — |
+| english | 2/25 | 100.0% | 1.00 |
+| hinglish | 1/40 | 100.0% | 1.00 |
+| fresh | 40/40 | 92.5% | 0.99 |
 | hindi | 0/20 | — | — |
 | fractions | 0/20 | — | — |
 | measures | 0/15 | — | — |

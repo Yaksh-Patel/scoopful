@@ -4,40 +4,40 @@
   "model": "openai/gpt-oss-120b",
   "device": "cloud (JVM on Mac)",
   "rows": 279,
-  "scored": 139,
+  "scored": 218,
   "blocked": {
-    "not run": 140
+    "not run": 61
   },
   "model_errors": 0,
-  "exact_rows": 132,
+  "exact_rows": 207,
   "fuzzy_matches": 0,
-  "item_precision": 0.9901477832512315,
-  "item_recall": 0.995049504950495,
-  "item_f1": 0.9925925925925926,
+  "item_precision": 0.9942028985507246,
+  "item_recall": 0.997093023255814,
+  "item_f1": 0.9956458635703919,
   "quantity": [
-    194,
-    194
+    332,
+    332
   ],
   "unit": [
-    190,
-    194
+    324,
+    331
   ],
   "basis": [
-    199,
-    201
+    336,
+    343
   ],
   "sugar": [
-    4,
-    4
+    5,
+    5
   ],
   "false_logs": [
     0,
-    10
+    11
   ],
-  "latency_p50": 983,
-  "latency_p95": 2390,
+  "latency_p50": 1008.0,
+  "latency_p95": 3614,
   "latency_max": 11366,
-  "drift_first50": 843.5,
+  "drift_first50": 850.0,
   "drift_last50": 1159.0,
   "subset": "full"
 }

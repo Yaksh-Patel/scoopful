@@ -32,6 +32,15 @@ Plan 2's chunks 18–35 are done; Backlog still open.
 **Waiting on Yaksh (not blocking):** a few of his own packet labels to add to `evals/labels/` (29 was built on 19 Open Food
 Facts photos); 5–10 of his own meals with what was in them, to score chunk 30.
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` (Gemini free tier: 20 calls/day/model).
+**Prompt c2 eval, 2026-11-14 (Yaksh asked):**
+- **Groq** (GPT-OSS 120B): 218/279 rows, **95.0% exact** (fresh 92.5%, dev 100%, holdout 94.2%), F1 0.996, 0 false logs. Groq stopped at its daily token limit; 61 holdout rows are left.
+- **Gemini, fresh rows:**
+  - 3.5 Flash-Lite: all 40 fresh rows done, **92.5%** (3 dev rows too).
+  - 3.6 Flash: 32/40 fresh, **87.5%**.
+  - 3.1 Flash-Lite: 27/40 fresh, **85.2%**.
+- **All of them pass Nano's 82.5% gate**, with no false logs.
+- **Gemini latency:** often over the app's 10 s timeout (p50 8–11 s on the Flash models; p95 30–50 s). The rotation and its timeout absorb this.
+- **Gemini's first pass** answered 1 row per model; Google was likely refusing under load. A second pass minutes later got 19–20 rows each.
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
 (~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.

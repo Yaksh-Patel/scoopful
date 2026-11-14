@@ -2,22 +2,22 @@
 
 prompt `c2-supplements` · model `gemini-3.1-flash-lite` · cloud (JVM on Mac) · golden `golden.jsonl` (279 rows)
 
-> ⚠️ **Partial run: 6 of 279 rows scored.** Blocked, not scored: 273 not run.
+> ⚠️ **Partial run: 27 of 279 rows scored.** Blocked, not scored: 252 not run.
 > Accuracy below is over the scored rows only, so treat it as indicative.
 
 | Metric | Value |
 |---|---|
-| Coverage (rows that actually ran) | 2.2% (6/279) |
-| **Exact rows** (everything right) | **83.3%** (5/6) |
-| Item precision / recall / **F1** | 1.000 / 1.000 / **1.000** |
+| Coverage (rows that actually ran) | 9.7% (27/279) |
+| **Exact rows** (everything right) | **85.2%** (23/27) |
+| Item precision / recall / **F1** | 1.000 / 0.967 / **0.983** |
 | Names matched only as spelling variants | 0 |
-| Quantity accuracy (matched items) | 100.0% (8/8) |
-| Unit accuracy (matched items) | 87.5% (7/8) |
-| Basis accuracy (stated/assumed/vague) | 100.0% (8/8) |
-| Sugar modifier | 100.0% (1/1) |
-| False logs (non-food input → items) | n/a (0/0) |
-| Model errors (bad/empty structured output) | 0 of 6 |
-| Latency p50 / p95 / max | 34898.0 / 87049 / 87049 ms |
+| Quantity accuracy (matched items) | 96.3% (26/27) |
+| Unit accuracy (matched items) | 96.6% (28/29) |
+| Basis accuracy (stated/assumed/vague) | 93.1% (27/29) |
+| Sugar modifier | 100.0% (2/2) |
+| False logs (non-food input → items) | 0.0% (0/5) |
+| Model errors (bad/empty structured output) | 0 of 27 |
+| Latency p50 / p95 / max | 2323 / 48559 / 87049 ms |
 
 
 ## Dev vs holdout vs fresh
@@ -30,13 +30,13 @@ prompt `c2-supplements` · model `gemini-3.1-flash-lite` · cloud (JVM on Mac) �
 |---|---|---|---|---|---|
 | dev (39) | 0/39 | n/a | 0.000 | - | - |
 | holdout (200) | 0/200 | n/a | 0.000 | - | - |
-| **fresh (40)** | 6/40 | 83.3% | 1.000 | 87.5% | 100.0% |
+| **fresh (40)** | 27/40 | 85.2% | 0.983 | 96.6% | 93.1% |
 
 ## By category
 
 | Category | Scored | Exact | Item F1 |
 |---|---|---|---|
-| fresh | 6/40 | 83.3% | 1.00 |
+| fresh | 27/40 | 85.2% | 0.98 |
 | english | 0/25 | — | — |
 | hinglish | 0/40 | — | — |
 | hindi | 0/20 | — | — |
@@ -53,9 +53,21 @@ prompt `c2-supplements` · model `gemini-3.1-flash-lite` · cloud (JVM on Mac) �
 | junk | 0/10 | — | — |
 | packaged | 0/6 | — | — |
 
-## Failures (1)
+## Failures (4)
 
 - `fresh-001` **2 thepla aur chunda**
   - expected: thepla × 2 piece · chunda × 1 teaspoon
   - got: thepla × 2 piece · chunda × 1 katori
   - why: chunda: unit katori ≠ teaspoon
+- `fresh-009` **litti chokha**
+  - expected: litti × ? piece · chokha × 1 katori
+  - got: litti × 1 piece · chokha × 1 katori
+  - why: litti: basis assumed ≠ vague
+- `fresh-017` **dal baati 2**
+  - expected: dal × 1 katori · baati × 2 piece
+  - got: dal × 2 katori · baati × 2 piece
+  - why: dal: quantity 2 ≠ 1; baati: basis assumed ≠ stated
+- `fresh-018` **skipped dinner, just had green tea**
+  - expected: green tea × 1 cup
+  - got: ∅
+  - why: missing green tea

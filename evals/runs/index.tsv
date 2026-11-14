@@ -10,7 +10,7 @@ run_id	subset	prompt	model	coverage	exact	item_f1	quantity	unit	basis	sugar	fals
 cloud-gemini-3.6-flash-c1-conventions	full	c1-conventions	gemini-3.6-flash	6.5%	94.4%	1.000	100.0%	96.4%	100.0%	100.0%	-	1804.5	74256
 20261024-202234	full	c1-conventions	openai/gpt-oss-120b	20.2%	94.6%	0.989	100.0%	97.8%	100.0%	-	-	927.5	1450
 cloud-openai_gpt-oss-120b-c1-conventions	full	c1-conventions	openai/gpt-oss-120b	28.5%	91.1%	0.980	97.8%	97.8%	97.9%	100.0%	0.0%	860	1840
-cloud-gemini-3.6-flash-c2-supplements	full	c2-supplements	gemini-3.6-flash	4.3%	83.3%	1.000	100.0%	94.1%	94.1%	-	-	14821.0	35020
-cloud-gemini-3.5-flash-lite-c2-supplements	full	c2-supplements	gemini-3.5-flash-lite	7.2%	85.0%	0.980	95.7%	100.0%	92.0%	100.0%	0.0%	19706.0	54317
-cloud-gemini-3.1-flash-lite-c2-supplements	full	c2-supplements	gemini-3.1-flash-lite	2.2%	83.3%	1.000	100.0%	87.5%	100.0%	100.0%	-	34898.0	87049
-cloud-openai_gpt-oss-120b-c2-supplements	full	c2-supplements	openai/gpt-oss-120b	49.8%	95.0%	0.993	100.0%	97.9%	99.0%	100.0%	0.0%	983	2390
+cloud-openai_gpt-oss-120b-c2-supplements	full	c2-supplements	openai/gpt-oss-120b	78.1%	95.0%	0.996	100.0%	97.9%	98.0%	100.0%	0.0%	1008.0	3614
+cloud-gemini-3.6-flash-c2-supplements	full	c2-supplements	gemini-3.6-flash	11.5%	87.5%	0.959	100.0%	93.9%	97.1%	100.0%	0.0%	11429.0	31325
+cloud-gemini-3.5-flash-lite-c2-supplements	full	c2-supplements	gemini-3.5-flash-lite	15.4%	93.0%	0.991	98.0%	100.0%	96.2%	100.0%	0.0%	7906	39257
+cloud-gemini-3.1-flash-lite-c2-supplements	full	c2-supplements	gemini-3.1-flash-lite	9.7%	85.2%	0.983	96.3%	96.6%	93.1%	100.0%	0.0%	2323	48559

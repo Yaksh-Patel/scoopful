@@ -4,38 +4,38 @@
   "model": "gemini-3.1-flash-lite",
   "device": "cloud (JVM on Mac)",
   "rows": 279,
-  "scored": 6,
+  "scored": 27,
   "blocked": {
-    "not run": 273
+    "not run": 252
   },
   "model_errors": 0,
-  "exact_rows": 5,
+  "exact_rows": 23,
   "fuzzy_matches": 0,
   "item_precision": 1.0,
-  "item_recall": 1.0,
-  "item_f1": 1.0,
+  "item_recall": 0.9666666666666667,
+  "item_f1": 0.983050847457627,
   "quantity": [
-    8,
-    8
+    26,
+    27
   ],
   "unit": [
-    7,
-    8
+    28,
+    29
   ],
   "basis": [
-    8,
-    8
+    27,
+    29
   ],
   "sugar": [
-    1,
-    1
+    2,
+    2
   ],
   "false_logs": [
     0,
-    0
+    5
   ],
-  "latency_p50": 34898.0,
-  "latency_p95": 87049,
+  "latency_p50": 2323,
+  "latency_p95": 48559,
   "latency_max": 87049,
   "drift_first50": null,
   "drift_last50": null,

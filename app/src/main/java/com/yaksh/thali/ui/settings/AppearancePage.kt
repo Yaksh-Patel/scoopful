@@ -321,6 +321,7 @@ private fun Tracker.hint() = when (this) {
     Tracker.BARS -> "kcal and the three macros on one scale, your target, so the macros add up to the kcal bar."
     Tracker.CALCULATOR -> "The day as a sum on a seven-segment display. The digits roll as you log."
     Tracker.CONCENTRIC -> "kcal outside; inside, protein, carbs and fat as shares of what you've eaten. With a protein goal, its ring follows the goal."
+    Tracker.PLATE -> "A thali from above: the rim fills with kcal, three katoris with protein, carbs and fat."
     Tracker.TIMELINE -> "The day as one bar of your meals in the order you ate them, each as wide as its kcal, with what's left at the end."
 }
 
@@ -338,10 +339,10 @@ private fun TrackerPicker(selected: Tracker, onSelect: (Tracker) -> Unit) {
         val widest = remember(label, density) {
             with(density) { Tracker.entries.maxOf { measurer.measure(it.label, label, maxLines = 1).size.width }.toDp() }
         }
-        // Of the counts whose names fit, the one leaving the fewest empty places (6 → 3 + 3, 7 → 4 + 3).
+        // Of the counts whose names fit: fewest rows, then fewest empty places (6 → 3 + 3, 7 → 4 + 3).
         val fits = (4 downTo 2).filter { n -> (maxWidth - 8.dp * (n - 1)) / n - 12.dp >= widest }.ifEmpty { listOf(2) }
         val n = Tracker.entries.size
-        val columns = fits.minBy { c -> (c - n % c) % c }
+        val columns = fits.minWith(compareBy({ c -> (n + c - 1) / c }, { c -> (c - n % c) % c }))
         Column {
             Tracker.entries.chunked(columns).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -382,6 +383,7 @@ private fun TrackerIcon(t: Tracker) {
     fun fixed(dp: Float) = with(density) { dp.dp.toSp() }
     val accent = Thali.accent
     val dim = Thali.accentDim
+    val plateTone = Thali.surface
     val edge = Thali.surfaceEdge
     val macros = listOf(Thali.protein, Thali.carbs, Thali.fat)
     when (t) {
@@ -414,6 +416,18 @@ private fun TrackerIcon(t: Tracker) {
                 val box = Size(size.width - inset * 2, size.height - inset * 2)
                 drawArc(edge, 0f, 360f, false, Offset(inset, inset), box, style = Stroke(w))
                 drawArc(c, -90f, 360f * f, false, Offset(inset, inset), box, style = Stroke(w, cap = StrokeCap.Round))
+            }
+        }
+        Tracker.PLATE -> Canvas(Modifier.size(40.dp)) {
+            val u = size.minDimension / 100f
+            drawCircle(plateTone, 48f * u)
+            drawCircle(edge, 43f * u, style = Stroke(9f * u))
+            drawArc(accent, -90f, 223f, false, Offset(7f * u, 7f * u), Size(86f * u, 86f * u), style = Stroke(9f * u, cap = StrokeCap.Round))
+            listOf(-155f, -90f, -25f).forEachIndexed { i, a ->
+                val r = Math.toRadians(a.toDouble())
+                val p = center + Offset((kotlin.math.cos(r) * 20 * u).toFloat(), (kotlin.math.sin(r) * 20 * u).toFloat())
+                drawCircle(edge, 11f * u, p)
+                drawCircle(macros[i], 8f * u, p)
             }
         }
         Tracker.TIMELINE -> Canvas(Modifier.size(width = 52.dp, height = 14.dp)) {

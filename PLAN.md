@@ -327,7 +327,15 @@ disagree; `ui/today/Trackers.kt` holds the styles and `MacroBar`.
 
 **Done when:** the same checks as chunk 40 pass.
 
-### Chunk 42 — Thali plate tracker · `opus`
+### Chunk 42 — Thali plate tracker · `opus` · ✅ DONE 2026-11-14
+Built as `ui/today/PlateTracker.kt` ("Thali" in the picker). It's a top-down plate in the icon's flat style:
+- **Plate:** the page tone, a lip line and a steel shine.
+- **Rim:** fills with kcal, dim to bright like the Ring.
+- **Katoris:** three, whose contents spread by area, using the same fractions as Rings (`innerRings`). The contents are flat: a shine made them look like marbles.
+- **Number:** in the plate's open lower half, with the "left" pill and a three-column macro legend under it (`macroLegend`, shared with Rings).
+- **Checked:** it reads in Mono (an ink rim) and in high contrast, light and dark.
+- **Picker:** with 7 styles, the column count picks the fewest rows, then the fewest empty places (4 + 3; 3 + 3 + 1 at 1.3×).
+
 - A plate seen from above:
   - the rim fills with kcal,
   - three katoris fill with protein, carbs and fat,

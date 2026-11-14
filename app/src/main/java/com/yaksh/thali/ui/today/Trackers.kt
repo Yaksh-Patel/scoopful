@@ -119,13 +119,14 @@ fun DayTracker(
             Tracker.CALCULATOR -> CalculatorTracker(f, total, target, headline, small, onTargetTap)
             Tracker.CONCENTRIC -> ConcentricTracker(f, total, proteinGoal, small, onTargetTap)
             Tracker.TIMELINE -> TimelineTracker(f, total, target, sittings, small, onTargetTap)
+            Tracker.PLATE -> PlateTracker(f, total, proteinGoal, small, onTargetTap)
         }
     }
 }
 
 /** The target words, tappable where the target can be changed from here. */
 @Composable
-private fun Caption(text: String, style: TextStyle, onTap: (() -> Unit)?, modifier: Modifier = Modifier) = Text(
+internal fun Caption(text: String, style: TextStyle, onTap: (() -> Unit)?, modifier: Modifier = Modifier) = Text(
     text, style = style, color = Thali.textSecondary,
     modifier = modifier.then(if (onTap != null) Modifier.clickable(onClick = onTap) else Modifier).padding(4.dp),
 )
@@ -143,15 +144,33 @@ private fun Modifier.figureBox() = layout { measurable, constraints ->
     layout(p.width, base - top) { p.place(0, -top) }
 }
 
+/**
+ * What the Rings and the Plate say beside each macro: the amount ("45 of 60 g" for protein with a goal, else grams)
+ * and, for the others, the share of kcal ("63% of kcal"). No share on an empty day, as the macro tiles: 0% of
+ * nothing isn't a figure.
+ */
+internal data class MacroNote(val name: String, val amount: String, val share: String?)
+
+internal fun macroLegend(total: Nutrients, proteinGoal: Int): List<MacroNote> {
+    val split = total.energySplit()
+    fun share(i: Int) = split?.get(i)?.let { "$it% of kcal" }
+    return listOf(
+        if (proteinGoal > 0) MacroNote("Protein", "${grams(total.proteinG)} of $proteinGoal g", null)
+        else MacroNote("Protein", "${grams(total.proteinG)} g", share(0)),
+        MacroNote("Carbs", "${grams(total.carbG)} g", share(1)),
+        MacroNote("Fat", "${grams(total.fatG)} g", share(2)),
+    )
+}
+
 /** Grams as the macro tiles show them: nothing is "0", not "0.0". */
-private fun grams(g: Double) = if (g < 0.05) "0" else Amounts.grams(g)
+internal fun grams(g: Double) = if (g < 0.05) "0" else Amounts.grams(g)
 
 /** "of 2,000 kcal" → "of 2,000", "kcal left of 2,000" → "left of 2,000": the preview's narrower words. */
-private fun DayFigures.shortCaption() = caption.removeSuffix(" kcal").removePrefix("kcal ")
+internal fun DayFigures.shortCaption() = caption.removeSuffix(" kcal").removePrefix("kcal ")
 
 /** "760 left" in saffron's wash; past the target the quiet edge colour, never red. */
 @Composable
-private fun OtherPill(f: DayFigures) =
+internal fun OtherPill(f: DayFigures) =
     if (f.over) Pill(f.other, color = Thali.surfaceEdge, textColor = Thali.textSecondary) else Pill(f.other)
 
 // ---- Ring (today's) ---------------------------------------------------------------------------------------------
@@ -498,15 +517,8 @@ private fun ConcentricTracker(f: DayFigures, total: Nutrients, proteinGoal: Int,
         }
         return
     }
-    val split = total.energySplit()
-    // No share on an empty day, as the macro tiles: 0% of nothing isn't a figure.
-    fun share(i: Int) = split?.get(i)?.let { " · $it%" } ?: ""
-    val legend = listOf(
-        "kcal" to "${f.percent}% of target",
-        "Protein" to if (proteinGoal > 0) "${grams(total.proteinG)} of $proteinGoal g" else "${grams(total.proteinG)} g${share(0)}",
-        "Carbs" to "${grams(total.carbG)} g${share(1)}",
-        "Fat" to "${grams(total.fatG)} g${share(2)}",
-    )
+    val legend = listOf("kcal" to "${f.percent}% of target") +
+        macroLegend(total, proteinGoal).map { m -> m.name to (m.amount + (m.share?.let { " · ${it.removeSuffix(" of kcal")}" } ?: "")) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Rings(fractions, colors, Thali.space(172.dp, 148.dp), outer = 14.dp, inner = 10.dp, gap = 3.dp)
         Spacer(Modifier.width(18.dp))

@@ -371,6 +371,20 @@ fun ThaliTheme(dark: Boolean, appearance: Appearance = Appearance(), content: @C
     }
 }
 
+/**
+ * [content] drawn in another look's colours, shapes and type (chunk 43): the Looks picker shows each look in itself,
+ * whatever the app is wearing now. No wallpaper, no haptics change: a sample, not a theme.
+ */
+@Composable
+fun LookSample(appearance: Appearance, dark: Boolean, content: @Composable () -> Unit) {
+    val colors = remember(appearance, dark) { appearance.colors(dark, null) }
+    val look = remember(appearance) { Look(appearance) }
+    val scheme = remember(colors) { colors.scheme(dark) }
+    CompositionLocalProvider(LocalThali provides colors, LocalLook provides look) {
+        MaterialTheme(colorScheme = scheme, typography = appearance.font.typography(), content = content)
+    }
+}
+
 /** Whether a card in this look draws a hairline edge (Raised in dark, Outlined always) and a shadow (Raised in light). */
 internal fun CardStyle.hasEdge(dark: Boolean) = this == CardStyle.OUTLINED || (this == CardStyle.RAISED && dark)
 internal fun CardStyle.hasShadow(dark: Boolean) = this == CardStyle.RAISED && !dark

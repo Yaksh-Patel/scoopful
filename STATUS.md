@@ -1,6 +1,6 @@
 # Status — Plan 2
 
-**Current chunk:** 43 (Looks and Today layout, then release 1.2). Appearance scoped and decided 2026-11-13: chunks 38–43 in PLAN.md, with scope and
+**Current chunk:** none planned. Appearance (chunks 38–43) is done and released as 1.2; the Backlog is what's left. Appearance scoped and decided 2026-11-13: chunks 38–43 in PLAN.md, with scope and
 decisions in `docs/brainstorming/appearance.md`.
 - **Chunk 38 (done 2026-11-13):** You → Appearance has a pinned live preview, plus corners, cards, buttons, font, density, motion and haptics.
 - **Defaults** are pixel-identical to 1.1, compared on the AVD across 5 screens in light and dark.
@@ -18,6 +18,7 @@ decisions in `docs/brainstorming/appearance.md`.
   - **Checked on the AVD:** light and dark, an empty day, an over-target day, 1.3× font, one sitting and six; the picker at 3 + 3.
   - **AVD gotcha:** a blind tap once set the app's own Theme to Dark. If shots come out dark with night mode off, check the `theme` pref.
 - **Chunk 42 (done 2026-11-14):** the Thali plate tracker. Checked in light and dark, Mono, high contrast (Saffron light, Neel dark), over target, empty, 1.3× and Compact.
+- **Chunk 43 (done 2026-11-14):** looks (Thali, Minimal, Data, Night, Plate) with Custom detection, and reorder or hide Today's cards. See PLAN for the decisions.
 - **AVD helper:** set look prefs on the AVD with a small script that edits `shared_prefs/settings.xml` through `run-as`. It's not in the repo; rewrite it if needed.
 - **Phone check to add:** that the haptics switch silences everything.
 Next-meal suggestions (36a, 36, 37) were done 2026-11-13:
@@ -34,6 +35,10 @@ Facts photos); 5–10 of his own meals with what was in them, to score chunk 30.
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
 (~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.
+**Release 1.2 (2026-11-14):** `scoopful-1.2.apk` (git-ignored), versionCode 4, the same certificate as 1.0 and 1.1 (checked
+with apksigner). Adds appearance: 7 tracker styles, 5 palettes, light and dark variants, high contrast, Match wallpaper, shape,
+font, density, motion and haptics, looks, and Today's layout. The minified build was smoke-tested on the AVD.
+**Phone check to add:** the haptics switch, and dragging a Today card on a real touch screen.
 **Release 1.1 (2026-11-13):** `scoopful-1.1.apk` (git-ignored), versionCode 3, same key as 1.0 (certificate checked): adds
 next-meal suggestions. Installs over 1.0 and keeps the log.
 **Release 1.0 (2026-10-29):** `scoopful-1.0.apk` in this folder (git-ignored), signed with `~/.thali/thali-release.jks`,

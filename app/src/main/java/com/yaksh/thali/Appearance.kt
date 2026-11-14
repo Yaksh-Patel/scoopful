@@ -28,29 +28,44 @@ data class Appearance(
     val proteinTrack: Boolean = true,
     /** Fibre and cholesterol, under everything. */
     val extras: Boolean = true,
+    /** Today's cards: their order and which are hidden (chunk 43). */
+    val today: TodayLayout = TodayLayout(),
 ) {
-    /** The knobs that differ from the defaults, for You's summary line: "Sharp corners · Plain font". */
+    /** The look these knobs make, or null for a mix of one's own ("Custom"). */
+    val preset: Preset? get() = Preset.entries.firstOrNull { it.applyTo(this) == this }
+
+    /**
+     * The knobs that differ from the defaults, for You's summary line: "Sharp corners · Plain font". A look stands for
+     * its knobs ("Minimal look"); the rest (what's shown, accessibility, Today's layout) are named after it.
+     */
     fun changes(): List<String> {
         val d = Appearance()
-        return listOfNotNull(
-            "${tracker.label} tracker".takeIf { tracker != d.tracker },
+        val look = when (val p = preset) {
+            Preset.THALI -> emptyList()
+            null -> listOfNotNull(
+                "${tracker.label} tracker".takeIf { tracker != d.tracker },
+                "Wallpaper colour".takeIf { matchWallpaper },
+                palette.label.takeIf { !matchWallpaper && palette != d.palette },
+                light.label.takeIf { light != d.light },
+                dark.label.takeIf { dark != d.dark },
+                "${corners.label} corners".takeIf { corners != d.corners },
+                "${cards.label} cards".takeIf { cards != d.cards },
+                "${buttons.label} buttons".takeIf { buttons != d.buttons },
+                density.label.takeIf { density != d.density },
+                "${font.label} font".takeIf { font != d.font },
+            )
+            else -> listOf("${p.label} look")
+        }
+        return look + listOfNotNull(
             "Counts down".takeIf { headline == Headline.LEFT },
             "Macro bar".takeIf { macros == MacroStyle.BAR },
             "Macros hidden".takeIf { macros == MacroStyle.HIDDEN },
             "No protein track".takeIf { !proteinTrack },
             "No fibre row".takeIf { !extras },
-            "Wallpaper colour".takeIf { matchWallpaper },
-            palette.label.takeIf { !matchWallpaper && palette != d.palette },
-            light.label.takeIf { light != d.light },
-            dark.label.takeIf { dark != d.dark },
             "High contrast".takeIf { highContrast },
-            "${corners.label} corners".takeIf { corners != d.corners },
-            "${cards.label} cards".takeIf { cards != d.cards },
-            "${buttons.label} buttons".takeIf { buttons != d.buttons },
-            density.label.takeIf { density != d.density },
-            "${font.label} font".takeIf { font != d.font },
             "${motion.label} motion".takeIf { motion != d.motion },
             "No haptics".takeIf { haptics != d.haptics },
+            "Today rearranged".takeIf { today != d.today },
         )
     }
 
@@ -72,6 +87,7 @@ data class Appearance(
         const val MACROS = "look_macros"
         const val PROTEIN = "look_protein"
         const val EXTRAS = "look_extras"
+        const val TODAY = "look_today"
 
         /** Reads what's stored; a missing or unknown value (a newer backup, say) is the default. */
         fun read(string: (String) -> String?, boolean: (String) -> Boolean?): Appearance {
@@ -94,6 +110,7 @@ data class Appearance(
                 macros = enumOr(string(MACROS), d.macros),
                 proteinTrack = boolean(PROTEIN) ?: d.proteinTrack,
                 extras = boolean(EXTRAS) ?: d.extras,
+                today = TodayLayout.decode(string(TODAY)),
             )
         }
 
@@ -104,7 +121,7 @@ data class Appearance(
             PALETTE to a.palette.name, WALLPAPER to a.matchWallpaper, LIGHT to a.light.name, DARK to a.dark.name,
             CONTRAST to a.highContrast,
             TRACKER to a.tracker.name, HEADLINE to a.headline.name, MACROS to a.macros.name, PROTEIN to a.proteinTrack,
-            EXTRAS to a.extras,
+            EXTRAS to a.extras, TODAY to a.today.encode(),
         )
 
         private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
@@ -152,7 +169,7 @@ enum class SurfaceStyle(override val label: String, val dark: Boolean) : Labelle
  */
 enum class Tracker(override val label: String, val macros: Boolean = false) : Labelled {
     RING("Ring"), NUMBER("Big number"), BARS("Bars", macros = true), CALCULATOR("Calculator", macros = true),
-    CONCENTRIC("Rings", macros = true), TIMELINE("Timeline"), PLATE("Thali", macros = true),
+    CONCENTRIC("Rings", macros = true), TIMELINE("Timeline"), PLATE("Plate", macros = true),
 }
 
 /** What the big number counts: up as the day is eaten, or down to what's left. */
@@ -160,3 +177,76 @@ enum class Headline(override val label: String) : Labelled { EATEN("Eaten"), LEF
 
 /** The macros under the tracker: three tiles (today's), one bar split three ways, or not at all. */
 enum class MacroStyle(override val label: String) : Labelled { TILES("Tiles"), BAR("Bar"), HIDDEN("Hidden") }
+
+/**
+ * Looks (chunk 43): one tap sets the tracker, colour and shape knobs together; anything changed after that makes the
+ * look Custom ([Appearance.preset] is null). A look leaves alone what's personal rather than a style: high contrast,
+ * motion and haptics, what the tracker shows (headline, macro rows, extra rows) and Today's layout.
+ */
+enum class Preset(
+    override val label: String,
+    val tracker: Tracker,
+    val palette: Palette,
+    val light: SurfaceStyle,
+    val dark: SurfaceStyle,
+    val corners: Corners,
+    val cards: CardStyle,
+    val buttons: ButtonStyle,
+    val density: Density,
+    val font: FontChoice,
+) : Labelled {
+    /** Today's look, every default. */
+    THALI("Thali", Tracker.RING, Palette.SAFFRON, SurfaceStyle.WARM, SurfaceStyle.DARK, Corners.ROUND, CardStyle.RAISED, ButtonStyle.FILLED, Density.COMFORTABLE, FontChoice.EXPRESSIVE),
+    /** The number and nothing else: ink on cool white, square, flat, plain type. */
+    MINIMAL("Minimal", Tracker.NUMBER, Palette.MONO, SurfaceStyle.COOL, SurfaceStyle.DARK, Corners.SHARP, CardStyle.FLAT, ButtonStyle.OUTLINED, Density.COMFORTABLE, FontChoice.PLAIN),
+    /** Bars on one scale, blue, outlined and tight, monospace figures. */
+    DATA("Data", Tracker.BARS, Palette.NEEL, SurfaceStyle.COOL, SurfaceStyle.DIM, Corners.SOFT, CardStyle.OUTLINED, ButtonStyle.TONAL, Density.COMPACT, FontChoice.DIGITAL),
+    /** Rings in haldi on true black, like a watch face at night. Picking it also turns the app's theme to Dark. */
+    NIGHT("Night", Tracker.CONCENTRIC, Palette.HALDI, SurfaceStyle.WARM, SurfaceStyle.BLACK, Corners.ROUND, CardStyle.FLAT, ButtonStyle.FILLED, Density.COMFORTABLE, FontChoice.EXPRESSIVE),
+    /** The thali plate in geru on warm paper. */
+    PLATE("Plate", Tracker.PLATE, Palette.GERU, SurfaceStyle.WARM, SurfaceStyle.DARK, Corners.ROUND, CardStyle.RAISED, ButtonStyle.FILLED, Density.COMFORTABLE, FontChoice.EXPRESSIVE);
+
+    fun applyTo(a: Appearance) = a.copy(
+        tracker = tracker, palette = palette, matchWallpaper = false, light = light, dark = dark,
+        corners = corners, cards = cards, buttons = buttons, density = density, font = font,
+    )
+}
+
+/** Today's cards, in the order they can be arranged. The meal list can move but never hide: it's where a logged item is corrected. */
+enum class TodayCard(override val label: String, val canHide: Boolean = true) : Labelled {
+    HERO("The day"), NEXT("Next meal"), WATER("Water"), MEALS("Meals", canHide = false),
+}
+
+/**
+ * Today's cards in the user's order, and the ones hidden. Stored as one string ("NEXT,HERO,-WATER,MEALS": a minus is
+ * hidden) so a backup carries it like any setting. Reading forgives: unknown names are dropped, a card the string
+ * doesn't name (one added by a later version) goes at the end, shown, and the meal list is never hidden.
+ */
+data class TodayLayout(val order: List<TodayCard> = TodayCard.entries, val hidden: Set<TodayCard> = emptySet()) {
+    val shown: List<TodayCard> get() = order.filter { it !in hidden }
+
+    fun encode(): String = order.joinToString(",") { if (it in hidden) "-${it.name}" else it.name }
+
+    fun moved(card: TodayCard, to: Int): TodayLayout =
+        copy(order = order.toMutableList().apply { remove(card); add(to.coerceIn(0, size), card) })
+
+    fun showing(card: TodayCard, on: Boolean): TodayLayout =
+        if (!card.canHide) this else copy(hidden = if (on) hidden - card else hidden + card)
+
+    companion object {
+        fun decode(s: String?): TodayLayout {
+            if (s.isNullOrBlank()) return TodayLayout()
+            val order = mutableListOf<TodayCard>()
+            val hidden = mutableSetOf<TodayCard>()
+            for (part in s.split(',')) {
+                val name = part.trim().removePrefix("-")
+                val card = TodayCard.entries.firstOrNull { it.name == name } ?: continue
+                if (card in order) continue
+                order += card
+                if (part.trim().startsWith("-") && card.canHide) hidden += card
+            }
+            order += TodayCard.entries.filter { it !in order }
+            return TodayLayout(order, hidden)
+        }
+    }
+}

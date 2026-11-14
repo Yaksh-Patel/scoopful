@@ -112,6 +112,7 @@ If you ever find yourself asking the model for a calorie count, the design has g
   - **Compact gaps:** `Thali.space(comfortable, compact)`.
   - **Calm motion:** `Motion.calm` drops bounce and count-ups, and also sets `LocalReduceMotion`.
   - **Haptics off:** a no-op `LocalHapticFeedback`.
+  - **Looks and Today layout (chunk 43):** `Preset` sets only the tracker, colour and shape knobs; Custom is derived (`Appearance.preset`), never stored. `TodayLayout` is the `look_today` pref; `TodayScreen` draws cards in `shown` order.
   - **Tracker styles (chunk 40+):** each is a composable in `ui/today/Trackers.kt`, shown by `DayTracker`, and takes its words from `dayFigures()` (`DayFigures.kt`) only. Never work out "left", "over" or the spoken words in a style. A style that draws the macros sets `Tracker.macros`.
 - Motion (chunk 24): `ui/Morph.kt`: ThaliApp is one `SharedTransitionLayout` with an overlay above the tab bar;
   a logged row (`MorphSource`) grows into its item sheet (`MorphSheet`, in the app's window, not a

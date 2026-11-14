@@ -18,8 +18,8 @@ android {
         // but the dependency will refuse to build below it.
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.1"
+        versionCode = 4
+        versionName = "1.2"
         ndk {
             // Every phone sold in India in years: 64-bit ARM, plus 32-bit ARM for older/cheaper ones (2026-10-29).
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")

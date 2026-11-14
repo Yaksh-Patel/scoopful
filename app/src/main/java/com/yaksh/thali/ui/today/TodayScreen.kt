@@ -118,6 +118,7 @@ import com.yaksh.thali.food.Candidate
 import com.yaksh.thali.food.LabelForm
 import com.yaksh.thali.goal.Goal
 import com.yaksh.thali.log.Amounts
+import com.yaksh.thali.TodayCard
 import com.yaksh.thali.log.Days
 import com.yaksh.thali.log.LogEntry
 import com.yaksh.thali.log.Meal
@@ -398,29 +399,52 @@ fun DayLog(
     val unknowns = remember(entries) { Days.unknowns(entries.orEmpty()) }
     val meals = remember(entries) { Days.byMeal(entries.orEmpty()) }
     val sittings = remember(entries) { Days.sittings(entries.orEmpty()) }
+    val layout = Thali.look.today
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = contentPadding.calculateBottomPadding() + 20.dp),
     ) {
-        item(key = "hero") { DayHero(total, targetKcal, onTargetTap, Modifier.padding(top = Thali.space(14.dp, 8.dp)).animateItem(), goals, unknowns, sittings) }
-        nextMeal?.let { card -> item(key = "next") { card(Modifier.padding(top = Thali.space(12.dp, 8.dp)).animateItem()) } }
-        onGlass?.let { glass ->
-            item(key = "water") { WaterCard(waterMl, glassMl, glass, Modifier.padding(top = Thali.space(12.dp, 8.dp)).animateItem()) }
-        }
-        if (entries?.isEmpty() == true) {
-            item(key = "empty") { EmptyPlate(parserReady, onSuggestion, Modifier.padding(top = 24.dp).animateItem()) }
-        }
-        meals.forEach { (meal, items) ->
-            item(key = "meal-$meal") {
-                MealHeader(meal, items, Modifier.padding(top = Thali.space(22.dp, 14.dp)).animateItem(), onCopy = onCopyMeal?.let { copy -> { copy(items) } })
+        // Today's cards in the look's order (chunk 43), leaving out the hidden ones and any this day doesn't have.
+        val cards = layout.shown.filter { card ->
+            when (card) {
+                TodayCard.NEXT -> nextMeal != null
+                TodayCard.WATER -> onGlass != null
+                else -> true
             }
-            itemsIndexed(items, key = { _, e -> "entry-${e.id}" }) { i, e ->
-                EntryRow(e, first = i == 0, last = i == items.lastIndex, open = e.id == openEntryId, onTap = onEntryTap, onDelete = onEntryDelete,
-                    modifier = Modifier.animateItem())
+        }
+        cards.forEachIndexed { index, card ->
+            // The first card sits a little further from the week strip than the cards from each other.
+            val first = index == 0
+            when (card) {
+                TodayCard.HERO -> item(key = "hero") {
+                    DayHero(total, targetKcal, onTargetTap, Modifier.padding(top = cardGap(first)).animateItem(), goals, unknowns, sittings)
+                }
+                TodayCard.NEXT -> nextMeal?.let { c -> item(key = "next") { c(Modifier.padding(top = cardGap(first)).animateItem()) } }
+                TodayCard.WATER -> onGlass?.let { glass ->
+                    item(key = "water") { WaterCard(waterMl, glassMl, glass, Modifier.padding(top = cardGap(first)).animateItem()) }
+                }
+                TodayCard.MEALS -> {
+                    if (entries?.isEmpty() == true) {
+                        item(key = "empty") { EmptyPlate(parserReady, onSuggestion, Modifier.padding(top = 24.dp).animateItem()) }
+                    }
+                    meals.forEach { (meal, items) ->
+                        item(key = "meal-$meal") {
+                            MealHeader(meal, items, Modifier.padding(top = Thali.space(22.dp, 14.dp)).animateItem(), onCopy = onCopyMeal?.let { copy -> { copy(items) } })
+                        }
+                        itemsIndexed(items, key = { _, e -> "entry-${e.id}" }) { i, e ->
+                            EntryRow(e, first = i == 0, last = i == items.lastIndex, open = e.id == openEntryId, onTap = onEntryTap, onDelete = onEntryDelete,
+                                modifier = Modifier.animateItem())
+                        }
+                    }
+                }
             }
         }
     }
 }
+
+/** The space above one of Today's cards: the first a little more, as the hero always had. */
+@Composable
+private fun cardGap(first: Boolean) = if (first) Thali.space(14.dp, 8.dp) else Thali.space(12.dp, 8.dp)
 
 /** The heading over the week strip. [onToday]: on another day in the Today tab, a way back. */
 @Composable

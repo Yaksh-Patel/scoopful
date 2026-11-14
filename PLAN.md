@@ -53,7 +53,7 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
 - **Done when:** JVM tests for enabled/disabled and free-first ordering; AVD both themes, every
   page opened and backed out of; a switched-off model is never called.
 
-### Chunk 20 — Free providers · `sonnet`, prompt checks on `opus`
+### Chunk 20 — Free providers · `sonnet`, prompt checks on `opus` · ✅ DONE 2026-10-24 (`6826171`)
 > Changed 2026-10-24 (Yaksh): **no Mistral** (its API now needs a paid plan). Groq plus **three
 > Gemini models**; Claude and ChatGPT kept but **off by default**.
 - `GroqMealParser` (Chat Completions + `response_format: json_schema`, strict) for **Groq**
@@ -68,7 +68,7 @@ rarely, in batches. Each chunk ends with STATUS.md updated and a local commit by
 - **Needs from Yaksh:** a free Groq key (console.groq.com). ✅ `~/.thali/groq-key`, 2026-10-24.
 - **Done when:** the parser JVM-tested on recorded responses, live on the AVD, eval rows recorded.
 
-### Chunk 21 — Today, faster to use · `sonnet`
+### Chunk 21 — Today, faster to use · `sonnet` · ✅ DONE 2026-10-24 (`03d637c`)
 - Swipe a logged row: left = delete (with Undo), right = open the item sheet.
 - Swipe between days on Today, with a week strip under the greeting (dots for logged days).
 - **"Your usuals"** chips on Today (from `Recents`): one tap adds the usual amount to the strip.
@@ -328,7 +328,7 @@ disagree; `ui/today/Trackers.kt` holds the styles and `MacroBar`.
 **Done when:** the same checks as chunk 40 pass.
 
 ### Chunk 42 — Thali plate tracker · `opus` · ✅ DONE 2026-11-14
-Built as `ui/today/PlateTracker.kt` ("Thali" in the picker). It's a top-down plate in the icon's flat style:
+Built as `ui/today/PlateTracker.kt` ("Plate" in the picker since chunk 43). It's a top-down plate in the icon's flat style:
 - **Plate:** the page tone, a lip line and a steel shine.
 - **Rim:** fills with kcal, dim to bright like the Ring.
 - **Katoris:** three, whose contents spread by area, using the same fractions as Rings (`innerRings`). The contents are flat: a shine made them look like marbles.
@@ -347,7 +347,16 @@ Built as `ui/today/PlateTracker.kt` ("Thali" in the picker). It's a top-down pla
 - The same checks as chunk 40 pass.
 - It still reads in Mono and in high contrast.
 
-### Chunk 43 — Looks and Today layout · `sonnet`, preset picks on `opus` · then release 1.2
+### Chunk 43 — Looks and Today layout · `sonnet`, preset picks on `opus` · then release 1.2 · ✅ DONE 2026-11-14
+Built as planned, plus these decisions:
+- **Night look:** uses **Rings** (Half gauge was dropped in chunk 40). Picking it also sets the app's theme to Dark.
+- **What a look sets:** only the tracker, colour and shape knobs (`Preset.applyTo`). High contrast, motion, haptics, what the tracker shows, and Today's layout stay as they are.
+- **Custom:** derived, not stored. `Appearance.preset` is the look whose knobs match, or null.
+- **Tracker renamed:** the plate tracker is now "Plate", because "Thali" is the default look's name.
+- **Today layout:** stored as one string pref, `look_today` (`TodayLayout`). The meal list can move but never hides, because it's where an item is corrected.
+- **Checked on the AVD:** every look; a drag on the handle; the new order surviving a restart and a real backup and restore; the minified release APK on the AVD.
+- **Release 1.2:** versionCode 4, the same certificate as 1.1.
+
 - **Looks:** Thali, Minimal, Data, Night and Plate, as listed in the scope doc. One tap sets every knob. Any change after that shows the look as **Custom**.
 - **Today layout:** reorder (drag) and hide Today's cards: the hero, the next-meal suggestion, water and the meal list.
 - **Release 1.2:** versionCode 4, the same key.

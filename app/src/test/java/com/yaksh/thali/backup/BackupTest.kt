@@ -95,4 +95,17 @@ class BackupTest {
         assertEquals("date,kg\r\n2026-10-25,72.4\r\n", LogCsv.weights(listOf(WeightEntry(LocalDate.parse("2026-10-25"), 72.4))))
         assertEquals("date,ml\r\n2026-10-26,500\r\n", LogCsv.water(mapOf(LocalDate.parse("2026-10-26") to 500.0)))
     }
+
+    @Test fun `Today's card order and the look come back from a backup`() {
+        val look = com.yaksh.thali.Preset.NIGHT.applyTo(com.yaksh.thali.Appearance()).copy(
+            today = com.yaksh.thali.TodayLayout().moved(com.yaksh.thali.TodayCard.WATER, 0).showing(com.yaksh.thali.TodayCard.NEXT, false),
+        )
+        val settings = com.yaksh.thali.Appearance.write(look)
+        val out = ByteArrayOutputStream()
+        logDb().inputStream().use { Backup.write(out, manifest, it, mapOf("settings" to settings)) }
+        val back = Backup.read(ByteArrayInputStream(out.toByteArray()), LogSchema.VERSION).prefs.getValue("settings")
+        val restored = com.yaksh.thali.Appearance.read({ back[it] as String? }, { back[it] as Boolean? })
+        assertEquals(look, restored)
+        assertEquals("WATER,HERO,-NEXT,MEALS", back[com.yaksh.thali.Appearance.TODAY])
+    }
 }

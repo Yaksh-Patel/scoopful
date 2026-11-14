@@ -70,6 +70,22 @@ import com.yaksh.thali.ui.theme.Thali
 import com.yaksh.thali.Headline
 import com.yaksh.thali.MacroStyle
 import com.yaksh.thali.Tracker
+import com.yaksh.thali.Preset
+import com.yaksh.thali.TodayCard
+import com.yaksh.thali.TodayLayout
+import com.yaksh.thali.ui.theme.LookSample
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.zIndex
 import com.yaksh.thali.log.Meal
 import com.yaksh.thali.log.Sitting
 import java.time.LocalTime
@@ -119,6 +135,14 @@ internal fun ColumnScope.AppearancePage(vm: SettingsViewModel) {
 
 @Composable
 private fun Knobs(vm: SettingsViewModel, theme: ThemeChoice, look: Appearance) {
+    Label("Look")
+    LookPicker(look) { p ->
+        vm.setAppearance { p.applyTo(it) }
+        // Night is a dark look: it would be warm paper by day otherwise.
+        if (p == Preset.NIGHT) vm.setTheme(ThemeChoice.DARK)
+    }
+    Hint(look.preset?.hint() ?: "Custom: your own mix of the knobs below. Pick a look to start again from it.")
+
     Label("Tracker")
     TrackerPicker(look.tracker) { t -> vm.setAppearance { it.copy(tracker = t) } }
     Hint(look.tracker.hint())
@@ -179,6 +203,10 @@ private fun Knobs(vm: SettingsViewModel, theme: ThemeChoice, look: Appearance) {
     SwitchCard("Haptics", "Small taps as you pick, save and swipe. Try the preview's button.", look.haptics) { on ->
         vm.setAppearance { it.copy(haptics = on) }
     }
+
+    Label("Today")
+    TodayArranger(look.today) { t -> vm.setAppearance { it.copy(today = t) } }
+    Hint("Drag a card by its handle to move it. The meal list always shows: it's where you fix something you logged.")
 
     if (look != Appearance()) {
         TextButton(onClick = { vm.setAppearance { Appearance() } }, modifier = Modifier.padding(top = 8.dp)) {
@@ -310,6 +338,136 @@ private fun Preview(look: Appearance) {
                 look.tracker.macros || look.macros == MacroStyle.HIDDEN -> Spacer(Modifier.height(Thali.space(16.dp, 12.dp)))
                 look.macros == MacroStyle.BAR -> MacroBar(SAMPLE, pad)
                 else -> MacroTiles(SAMPLE, pad)
+            }
+        }
+    }
+}
+
+private fun Preset.hint() = when (this) {
+    Preset.THALI -> "The original: a saffron ring on warm paper, round and raised."
+    Preset.MINIMAL -> "The number and nothing else: ink on cool white, square, flat, plain type."
+    Preset.DATA -> "Bars on one scale in neel, outlined and tight, with monospace figures."
+    Preset.NIGHT -> "Rings in haldi on true black, like a watch face. Turns the app's theme to Dark."
+    Preset.PLATE -> "The thali plate in geru on warm paper."
+}
+
+/**
+ * The looks, each tile drawn in its own look ([LookSample]): its colours, corners and type, its tracker's picture.
+ * The one the knobs make now is ringed in ink; none is when they make a mix of their own.
+ */
+@Composable
+private fun LookPicker(look: Appearance, onPick: (Preset) -> Unit) {
+    val dark = Thali.dark
+    val ink = Thali.textPrimary
+    val current = look.preset
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Preset.entries.forEach { p ->
+            val on = p == current
+            val sample = remember(p, look) { p.applyTo(look) }
+            val outer = Thali.shapes.r(18.dp)
+            Box(
+                Modifier.clip(outer)
+                    .border(if (on) 2.dp else 0.dp, if (on) ink else Color.Transparent, outer)
+                    .padding(if (on) 4.dp else 0.dp)
+                    .springClick(role = Role.RadioButton) { onPick(p) }
+                    .semantics { this.selected = on; contentDescription = "${p.label} look" },
+            ) {
+                LookSample(sample, dark) {
+                    val shape = Thali.shapes.r(14.dp)
+                    Column(
+                        Modifier.width(96.dp).background(Thali.surface, shape).border(1.dp, Thali.surfaceEdge, shape).padding(vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(Modifier.size(width = 56.dp, height = 40.dp), contentAlignment = Alignment.Center) { TrackerIcon(p.tracker) }
+                        Text(
+                            p.label, style = MaterialTheme.typography.labelLarge, color = Thali.textPrimary, maxLines = 1, softWrap = false,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                        Box(Modifier.padding(top = 6.dp).size(width = 28.dp, height = 6.dp).background(Thali.accentFill, Thali.shapes.pill))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Today's cards in order, each with a handle to drag it by and a switch to hide it (the meal list has none). The
+ * dragged card follows the finger and the others make room as it passes half of one; the new order is saved when it's
+ * let go. A screen reader gets Move up and Move down instead.
+ */
+@Composable
+private fun TodayArranger(layout: TodayLayout, onChange: (TodayLayout) -> Unit) {
+    val current by rememberUpdatedState(layout)
+    var order by remember(layout) { mutableStateOf(layout.order) }
+    var dragging by remember { mutableStateOf<TodayCard?>(null) }
+    var offset by remember { mutableFloatStateOf(0f) }
+    val rowHeight = 60.dp
+    val rowPx = with(LocalDensity.current) { rowHeight.toPx() }
+    val haptics = LocalHapticFeedback.current
+    val raised = Thali.surfaceRaised
+    ThaliCard {
+        Column(Modifier.padding(vertical = 4.dp)) {
+            order.forEachIndexed { i, card ->
+                key(card) {
+                    val held = dragging == card
+                    Row(
+                        Modifier.fillMaxWidth().height(rowHeight)
+                            .zIndex(if (held) 1f else 0f)
+                            .graphicsLayer { translationY = if (held) offset else 0f; shadowElevation = if (held) 8f else 0f }
+                            .background(if (held) raised else Color.Transparent)
+                            .semantics(mergeDescendants = true) {
+                                customActions = listOfNotNull(
+                                    CustomAccessibilityAction("Move up") { onChange(current.copy(order = order).moved(card, i - 1)); true }.takeIf { i > 0 },
+                                    CustomAccessibilityAction("Move down") { onChange(current.copy(order = order).moved(card, i + 1)); true }.takeIf { i < order.lastIndex },
+                                )
+                            }
+                            .padding(start = 4.dp, end = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Rounded.DragHandle, contentDescription = null, tint = Thali.textSecondary,
+                            modifier = Modifier.size(48.dp).pointerInput(card) {
+                                detectDragGestures(
+                                    onDragStart = { dragging = card; offset = 0f },
+                                    onDrag = { change, delta ->
+                                        change.consume()
+                                        offset += delta.y
+                                        val at = order.indexOf(card)
+                                        val to = when {
+                                            offset > rowPx / 2 && at < order.lastIndex -> at + 1
+                                            offset < -rowPx / 2 && at > 0 -> at - 1
+                                            else -> at
+                                        }
+                                        if (to != at) {
+                                            order = order.toMutableList().apply { removeAt(at); add(to, card) }
+                                            offset -= (to - at) * rowPx
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                    },
+                                    onDragEnd = { dragging = null; offset = 0f; onChange(current.copy(order = order)) },
+                                    onDragCancel = { dragging = null; offset = 0f; onChange(current.copy(order = order)) },
+                                )
+                            }.padding(12.dp),
+                        )
+                        Text(card.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        if (card.canHide) {
+                            Switch(
+                                checked = card !in layout.hidden,
+                                onCheckedChange = { on -> onChange(current.copy(order = order).showing(card, on)) },
+                                colors = SwitchDefaults.colors(
+                                    checkedTrackColor = Thali.accentFill, checkedThumbColor = Thali.onAccentFill, checkedBorderColor = Thali.accentFill,
+                                    uncheckedTrackColor = Thali.surface, uncheckedThumbColor = Thali.textSecondary, uncheckedBorderColor = Thali.textSecondary,
+                                ),
+                            )
+                        } else {
+                            Text("Always shown", style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+                        }
+                    }
+                }
             }
         }
     }

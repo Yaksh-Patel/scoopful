@@ -311,7 +311,14 @@ disagree; `ui/today/Trackers.kt` holds the styles and `MacroBar`.
 
 **Done when:** each style is checked on the AVD in light and dark mode, on an empty day, an over-target day, and at 1.3× font.
 
-### Chunk 41 — Tracker styles II · `opus` for the design, `sonnet` to build
+### Chunk 41 — Tracker styles II · `opus` for the design, `sonnet` to build · ✅ DONE 2026-11-14
+- **Concentric rings** ("Rings"): kcal outside; protein, carbs and fat inside, each its share of the kcal eaten
+  (`innerRings`). With a protein goal, protein's ring is progress to the goal. A legend beside the rings gives the figures.
+- **Meal timeline:** `Days.meal` has only three meals, so a segment is a **sitting** (`Days.sittings`: items within
+  45 min of each other in the same meal). Sittings never cross meals; a day can have one or six. Segments go dim to
+  bright through the day, with a 2 dp gap; past the target a tick marks where it fell. Labels sit under their segments
+  when they fit in one row, and otherwise form a grid in time order (rows that zig-zag read out of order).
+
 - **Concentric rings:** kcal on the outside. Decide what the inner rings show without goals; see the scope doc.
 - **Meal timeline:**
   - One bar of the day split into meals, sized by kcal and placed by time, from Today's entries with the same meal grouping as `Days.meal`.

@@ -39,6 +39,7 @@ import com.yaksh.thali.food.Nutrients
 import com.yaksh.thali.goal.Goal
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.log.Amounts.plural
+import com.yaksh.thali.log.Sitting
 import com.yaksh.thali.log.Unknowns
 import com.yaksh.thali.ui.CountUp
 import com.yaksh.thali.ui.ThaliCard
@@ -62,12 +63,14 @@ fun DayHero(
     /** The day's own goals; 0 or absent = none. */
     goals: Map<Goal, Int> = emptyMap(),
     unknowns: Unknowns = Unknowns.NONE,
+    /** The day's sittings ([com.yaksh.thali.log.Days.sittings]), for the Meal timeline. */
+    sittings: List<Sitting> = emptyList(),
 ) {
     val look = Thali.look
     val proteinGoal = goals[Goal.PROTEIN] ?: 0
     ThaliCard(modifier) {
         Column(Modifier.fillMaxWidth().padding(top = Thali.space(22.dp, 14.dp), bottom = Thali.space(20.dp, 14.dp), start = 20.dp, end = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            DayTracker(look.tracker, total, targetKcal, look.headline, onTargetTap = onTargetTap)
+            DayTracker(look.tracker, total, targetKcal, look.headline, onTargetTap = onTargetTap, sittings = sittings, proteinGoal = proteinGoal)
             val rows = buildList<@Composable () -> Unit> {
                 if (!look.tracker.macros && look.macros != MacroStyle.HIDDEN) {
                     add { if (look.macros == MacroStyle.BAR) MacroBar(total) else MacroTiles(total) }

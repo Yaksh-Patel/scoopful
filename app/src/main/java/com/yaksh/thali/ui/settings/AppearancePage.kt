@@ -70,6 +70,9 @@ import com.yaksh.thali.ui.theme.Thali
 import com.yaksh.thali.Headline
 import com.yaksh.thali.MacroStyle
 import com.yaksh.thali.Tracker
+import com.yaksh.thali.log.Meal
+import com.yaksh.thali.log.Sitting
+import java.time.LocalTime
 import com.yaksh.thali.ui.Track
 import com.yaksh.thali.ui.theme.SegFont
 import com.yaksh.thali.ui.today.DayTracker
@@ -259,6 +262,11 @@ private fun <T : Labelled> Knob(title: String, options: List<T>, selected: T, on
 
 private val SAMPLE = Nutrients(kcal = 1240.0, proteinG = 48.0, carbG = 160.0, fatG = 38.0, freeSugarG = null)
 private const val SAMPLE_TARGET = 2000
+private val SAMPLE_SITTINGS = listOf(
+    Sitting(Meal.MORNING, LocalTime.of(8, 10), 310.0, 2),
+    Sitting(Meal.AFTERNOON, LocalTime.of(13, 20), 560.0, 3),
+    Sitting(Meal.EVENING, LocalTime.of(17, 30), 370.0, 2),
+)
 
 /** A small Today drawn with the real pieces; the screen reader hears what it is, not the sample numbers. */
 @Composable
@@ -274,7 +282,7 @@ private fun Preview(look: Appearance) {
                 Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = Thali.space(16.dp, 10.dp)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DayTracker(look.tracker, SAMPLE, SAMPLE_TARGET, look.headline, Modifier.width(156.dp), small = true)
+                DayTracker(look.tracker, SAMPLE, SAMPLE_TARGET, look.headline, Modifier.width(156.dp), small = true, sittings = SAMPLE_SITTINGS)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -312,6 +320,8 @@ private fun Tracker.hint() = when (this) {
     Tracker.NUMBER -> "Just the number, a line that fills, and the rest in plain words."
     Tracker.BARS -> "kcal and the three macros on one scale, your target, so the macros add up to the kcal bar."
     Tracker.CALCULATOR -> "The day as a sum on a seven-segment display. The digits roll as you log."
+    Tracker.CONCENTRIC -> "kcal outside; inside, protein, carbs and fat as shares of what you've eaten. With a protein goal, its ring follows the goal."
+    Tracker.TIMELINE -> "The day as one bar of your meals in the order you ate them, each as wide as its kcal, with what's left at the end."
 }
 
 /**
@@ -328,7 +338,10 @@ private fun TrackerPicker(selected: Tracker, onSelect: (Tracker) -> Unit) {
         val widest = remember(label, density) {
             with(density) { Tracker.entries.maxOf { measurer.measure(it.label, label, maxLines = 1).size.width }.toDp() }
         }
-        val columns = (4 downTo 2).firstOrNull { n -> (maxWidth - 8.dp * (n - 1)) / n - 12.dp >= widest } ?: 2
+        // Of the counts whose names fit, the one leaving the fewest empty places (6 → 3 + 3, 7 → 4 + 3).
+        val fits = (4 downTo 2).filter { n -> (maxWidth - 8.dp * (n - 1)) / n - 12.dp >= widest }.ifEmpty { listOf(2) }
+        val n = Tracker.entries.size
+        val columns = fits.minBy { c -> (c - n % c) % c }
         Column {
             Tracker.entries.chunked(columns).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -392,6 +405,26 @@ private fun TrackerIcon(t: Tracker) {
                 val y = i * step
                 drawRoundRect(edge, Offset(0f, y), Size(size.width, h), CornerRadius(h / 2))
                 drawRoundRect(c, Offset(0f, y), Size(size.width * f, h), CornerRadius(h / 2))
+            }
+        }
+        Tracker.CONCENTRIC -> Canvas(Modifier.size(38.dp)) {
+            val w = 4.dp.toPx()
+            listOf(0.62f to accent, 0.5f to macros[0], 0.8f to macros[1], 0.4f to macros[2]).forEachIndexed { i, (f, c) ->
+                val inset = w / 2 + i * (w + 1.5.dp.toPx())
+                val box = Size(size.width - inset * 2, size.height - inset * 2)
+                drawArc(edge, 0f, 360f, false, Offset(inset, inset), box, style = Stroke(w))
+                drawArc(c, -90f, 360f * f, false, Offset(inset, inset), box, style = Stroke(w, cap = StrokeCap.Round))
+            }
+        }
+        Tracker.TIMELINE -> Canvas(Modifier.size(width = 52.dp, height = 14.dp)) {
+            val h = size.height
+            val gap = 2.dp.toPx()
+            drawRoundRect(edge, cornerRadius = CornerRadius(h / 2))
+            var x = 0f
+            listOf(0.18f to dim, 0.34f to androidx.compose.ui.graphics.lerp(dim, accent, 0.5f), 0.16f to accent).forEach { (f, c) ->
+                val w = size.width * f
+                drawRoundRect(c, Offset(x, 0f), Size(w, h), CornerRadius(h / 2))
+                x += w + gap
             }
         }
         Tracker.CALCULATOR -> {

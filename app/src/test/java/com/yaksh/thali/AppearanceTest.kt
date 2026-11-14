@@ -64,7 +64,7 @@ class AppearanceTrackerTest {
         assertEquals(listOf("Macros hidden", "No protein track"), Appearance(macros = MacroStyle.HIDDEN, proteinTrack = false).changes())
     }
 
-    @Test fun `bars and the calculator draw their own macros, the ring and big number don't`() {
-        assertEquals(setOf(Tracker.BARS, Tracker.CALCULATOR), Tracker.entries.filter { it.macros }.toSet())
+    @Test fun `bars, calculator and rings draw their own macros, ring, big number and timeline don't`() {
+        assertEquals(setOf(Tracker.BARS, Tracker.CALCULATOR, Tracker.CONCENTRIC), Tracker.entries.filter { it.macros }.toSet())
     }
 }

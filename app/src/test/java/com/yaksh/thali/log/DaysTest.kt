@@ -100,4 +100,26 @@ class DaysTest {
         assertEquals(28, feb.size)
         assertEquals(LocalDate.parse("2026-02-01"), feb.first())
     }
+
+    @Test fun `sittings split on a long gap and at a meal boundary, never merge across meals`() {
+        val d = "2026-10-22"
+        val day = listOf(
+            entry(d, "${d}T07:00", 24.0),   // chai
+            entry(d, "${d}T09:00", 300.0),  // breakfast: 2 h later, a new sitting
+            entry(d, "${d}T09:20", 100.0),  // same sitting
+            entry(d, "${d}T11:50", 50.0),   // fruit
+            entry(d, "${d}T12:10", 600.0),  // 20 min later but lunch: a new sitting
+            entry(d, "${d}T16:30", 80.0),   // evening chai
+            entry(d, "${d}T20:30", 500.0),  // dinner
+            entry(d, "2026-10-23T00:50", 90.0), // late snack, still this evening's log day
+        )
+        val s = Days.sittings(day.shuffled(java.util.Random(1)))
+        assertEquals(7, s.size)
+        assertEquals(listOf(Meal.MORNING, Meal.MORNING, Meal.MORNING, Meal.AFTERNOON, Meal.EVENING, Meal.EVENING, Meal.EVENING), s.map { it.meal })
+        assertEquals(LocalTime.of(9, 0), s[1].at)
+        assertEquals(400.0, s[1].kcal, 0.0)
+        assertEquals(2, s[1].items)
+        assertEquals(day.sumOf { it.nutrients.kcal }, s.sumOf { it.kcal }, 1e-9)
+        assertEquals(emptyList<Sitting>(), Days.sittings(emptyList()))
+    }
 }

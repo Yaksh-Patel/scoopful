@@ -152,6 +152,7 @@ enum class SurfaceStyle(override val label: String, val dark: Boolean) : Labelle
  */
 enum class Tracker(override val label: String, val macros: Boolean = false) : Labelled {
     RING("Ring"), NUMBER("Big number"), BARS("Bars", macros = true), CALCULATOR("Calculator", macros = true),
+    CONCENTRIC("Rings", macros = true), TIMELINE("Timeline"),
 }
 
 /** What the big number counts: up as the day is eaten, or down to what's left. */

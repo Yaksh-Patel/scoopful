@@ -397,11 +397,12 @@ fun DayLog(
     val total = remember(entries) { Days.total(entries.orEmpty()) }
     val unknowns = remember(entries) { Days.unknowns(entries.orEmpty()) }
     val meals = remember(entries) { Days.byMeal(entries.orEmpty()) }
+    val sittings = remember(entries) { Days.sittings(entries.orEmpty()) }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = contentPadding.calculateBottomPadding() + 20.dp),
     ) {
-        item(key = "hero") { DayHero(total, targetKcal, onTargetTap, Modifier.padding(top = Thali.space(14.dp, 8.dp)).animateItem(), goals, unknowns) }
+        item(key = "hero") { DayHero(total, targetKcal, onTargetTap, Modifier.padding(top = Thali.space(14.dp, 8.dp)).animateItem(), goals, unknowns, sittings) }
         nextMeal?.let { card -> item(key = "next") { card(Modifier.padding(top = Thali.space(12.dp, 8.dp)).animateItem()) } }
         onGlass?.let { glass ->
             item(key = "water") { WaterCard(waterMl, glassMl, glass, Modifier.padding(top = Thali.space(12.dp, 8.dp)).animateItem()) }

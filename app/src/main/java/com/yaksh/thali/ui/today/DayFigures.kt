@@ -61,3 +61,22 @@ fun macroBars(total: Nutrients, target: Int): List<Float> =
 
 /** A kcal figure as seven-segment digits show it: whole, no thousands comma (DSEG7 has none, nor do calculators). */
 fun segments(kcal: Double): String = Amounts.kcal(kcal).replace(",", "")
+
+/**
+ * The Concentric rings' three inner rings, protein, carbs and fat (chunk 41): each one's share of the kcal eaten,
+ * so they show the day's balance whatever its size. With a protein goal, protein's ring is the way to the goal
+ * instead (and stops full when it's met). An empty day is three empty rings.
+ */
+fun innerRings(total: Nutrients, proteinGoal: Int): List<Float> {
+    val parts = listOf(total.proteinG * 4, total.carbG * 4, total.fatG * 9)
+    val sum = parts.sum()
+    val shares = parts.map { if (sum > 0) (it / sum).toFloat() else 0f }
+    val protein = if (proteinGoal > 0) (total.proteinG / proteinGoal).toFloat().coerceIn(0f, 1f) else shares[0]
+    return listOf(protein, shares[1], shares[2])
+}
+
+/**
+ * The Meal timeline's scale: the target, or what was eaten when that's more, so the bar always holds the whole day.
+ * Past the target the bar is all meals, and a tick marks where the target was.
+ */
+fun timelineScale(kcal: Double, target: Int): Double = maxOf(kcal, target.toDouble(), 1.0)

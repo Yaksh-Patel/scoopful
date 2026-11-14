@@ -70,10 +70,34 @@ object Days {
         return cells + List((7 - cells.size % 7) % 7) { null }
     }
 
+    /** Two items logged further apart than this are two sittings (chai at 7, breakfast at 9). */
+    const val SITTING_GAP_MINUTES = 45L
+
+    /**
+     * The day as sittings, in the order eaten (chunk 41, the Meal timeline): items logged within
+     * [SITTING_GAP_MINUTES] of the one before, in the same [Meal], are one sitting. Never across meals, so a
+     * sitting always sits inside [byMeal]'s grouping; a day can have one or six.
+     */
+    fun sittings(entries: List<LogEntry>): List<Sitting> {
+        val out = mutableListOf<MutableList<LogEntry>>()
+        for (e in entries.sortedBy { it.loggedAt }) {
+            val last = out.lastOrNull()?.last()
+            if (last != null && last.meal == e.meal && java.time.Duration.between(last.loggedAt, e.loggedAt).toMinutes() <= SITTING_GAP_MINUTES) {
+                out.last() += e
+            } else {
+                out += mutableListOf(e)
+            }
+        }
+        return out.map { es -> Sitting(es.first().meal, es.first().loggedAt.toLocalTime(), es.sumOf { it.nutrients.kcal }, es.size) }
+    }
+
     /** Entries grouped by meal, meals in day order, entries in the order they were logged. */
     fun byMeal(entries: List<LogEntry>): List<Pair<Meal, List<LogEntry>>> =
         entries.sortedBy { it.loggedAt }.groupBy { it.meal }.toSortedMap().toList()
 }
+
+/** One sitting of a day ([Days.sittings]): which meal, when it started, its kcal and how many items. */
+data class Sitting(val meal: Meal, val at: LocalTime, val kcal: Double, val items: Int)
 
 data class DaySummary(val day: LocalDate, val items: Int, val total: Nutrients)
 

@@ -78,4 +78,23 @@ class DayFiguresTest {
         assertEquals("12500", segments(12_500.0))
         assertEquals("0", segments(0.0))
     }
+
+    @Test fun `inner rings are shares of the kcal eaten, protein's the goal once there is one`() {
+        // 48 g protein, 160 g carbs, 38 g fat = 192 + 640 + 342 = 1,174 kcal from macros.
+        val day = Nutrients(kcal = 1174.0, proteinG = 48.0, carbG = 160.0, fatG = 38.0, freeSugarG = null)
+        val shares = innerRings(day, proteinGoal = 0)
+        assertEquals(listOf(0.164f, 0.545f, 0.291f), shares.map { Math.round(it * 1000) / 1000f })
+        assertEquals(1f, shares.sum(), 1e-5f)
+        val goal = innerRings(day, proteinGoal = 60)
+        assertEquals(0.8f, goal[0], 1e-6f)
+        assertEquals(shares[1], goal[1], 0f)
+        assertEquals(1f, innerRings(day.copy(proteinG = 90.0), 60)[0], 0f)
+        assertEquals(listOf(0f, 0f, 0f), innerRings(Nutrients.ZERO, 0))
+    }
+
+    @Test fun `the timeline holds the whole day`() {
+        assertEquals(2000.0, timelineScale(1240.0, 2000), 0.0)
+        assertEquals(2649.0, timelineScale(2649.0, 2000), 0.0)
+        assertEquals(1.0, timelineScale(0.0, 0), 0.0)
+    }
 }

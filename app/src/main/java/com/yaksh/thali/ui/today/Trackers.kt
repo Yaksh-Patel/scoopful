@@ -1,6 +1,10 @@
 package com.yaksh.thali.ui.today
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
@@ -69,6 +73,7 @@ import androidx.compose.ui.unit.sp
 import com.yaksh.thali.Headline
 import com.yaksh.thali.Tracker
 import com.yaksh.thali.food.Nutrients
+import com.yaksh.thali.log.Sitting
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.ui.CountUp
 import com.yaksh.thali.ui.LocalReduceMotion
@@ -93,6 +98,10 @@ fun DayTracker(
     modifier: Modifier = Modifier,
     small: Boolean = false,
     onTargetTap: (() -> Unit)? = null,
+    /** The day's sittings, for the Meal timeline. */
+    sittings: List<Sitting> = emptyList(),
+    /** For the Concentric rings: protein's ring follows the goal when there is one. */
+    proteinGoal: Int = 0,
 ) {
     val f = dayFigures(total.kcal, target, headline)
     Crossfade(
@@ -108,6 +117,8 @@ fun DayTracker(
             Tracker.NUMBER -> NumberTracker(f, small, onTargetTap)
             Tracker.BARS -> BarsTracker(f, total, target, small, onTargetTap)
             Tracker.CALCULATOR -> CalculatorTracker(f, total, target, headline, small, onTargetTap)
+            Tracker.CONCENTRIC -> ConcentricTracker(f, total, proteinGoal, small, onTargetTap)
+            Tracker.TIMELINE -> TimelineTracker(f, total, target, sittings, small, onTargetTap)
         }
     }
 }
@@ -461,6 +472,229 @@ fun MacroBar(total: Nutrients, modifier: Modifier = Modifier) {
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
+            }
+        }
+    }
+}
+
+// ---- Concentric rings --------------------------------------------------------------------------------------------
+
+/**
+ * Four rings, one inside the other: kcal outside (the share of the target, in the accent), then protein, carbs and
+ * fat, each its share of the kcal eaten ([innerRings]); protein's follows the goal once one is set. A legend beside
+ * them gives each ring's figure in ink, its colour as the dot.
+ */
+@Composable
+private fun ConcentricTracker(f: DayFigures, total: Nutrients, proteinGoal: Int, small: Boolean, onTargetTap: (() -> Unit)?) {
+    val type = MaterialTheme.typography
+    val inner = innerRings(total, proteinGoal)
+    val fractions = listOf(f.fraction) + inner
+    val colors = listOf(Thali.accent, Thali.protein, Thali.carbs, Thali.fat)
+    if (small) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Rings(fractions, colors, 104.dp, outer = 9.dp, inner = 6.dp, gap = 2.dp)
+            CountUp(f.big, type.headlineMedium, Modifier.padding(top = 6.dp), fit = 150.dp) { Amounts.kcal(it) }
+            Text(f.shortCaption(), style = type.labelMedium, color = Thali.textSecondary)
+        }
+        return
+    }
+    val split = total.energySplit()
+    // No share on an empty day, as the macro tiles: 0% of nothing isn't a figure.
+    fun share(i: Int) = split?.get(i)?.let { " · $it%" } ?: ""
+    val legend = listOf(
+        "kcal" to "${f.percent}% of target",
+        "Protein" to if (proteinGoal > 0) "${grams(total.proteinG)} of $proteinGoal g" else "${grams(total.proteinG)} g${share(0)}",
+        "Carbs" to "${grams(total.carbG)} g${share(1)}",
+        "Fat" to "${grams(total.fatG)} g${share(2)}",
+    )
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Rings(fractions, colors, Thali.space(172.dp, 148.dp), outer = 14.dp, inner = 10.dp, gap = 3.dp)
+        Spacer(Modifier.width(18.dp))
+        Column(Modifier.weight(1f)) {
+            CountUp(f.big, type.displaySmall, fit = 160.dp) { Amounts.kcal(it) }
+            Caption(f.caption, type.bodyMedium, onTargetTap, Modifier.offset(x = (-4).dp))
+            Text(f.other, style = type.labelLarge, modifier = Modifier.padding(top = 2.dp))
+            Spacer(Modifier.height(Thali.space(14.dp, 10.dp)))
+            legend.forEachIndexed { i, (name, value) ->
+                if (i > 0) Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(8.dp).background(colors[i], CircleShape))
+                    Spacer(Modifier.width(6.dp))
+                    Column {
+                        Text(name, style = type.labelMedium, color = Thali.textSecondary)
+                        Text(value, style = type.labelLarge)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Rings in [colors], outermost first, each filled to its fraction from the top with round ends, on a track in the
+ * edge colour. They fill from empty when first drawn and move with a soft spring (Calm: no overshoot).
+ */
+@Composable
+private fun Rings(fractions: List<Float>, colors: List<Color>, size: Dp, outer: Dp, inner: Dp, gap: Dp) {
+    val shown = fractions.mapIndexed { i, target ->
+        val a = remember { Animatable(0f) }
+        LaunchedEffect(target) { a.animateTo(target.coerceIn(0f, 1f), Motion.soft()) }
+        a.value
+    }
+    val track = Thali.surfaceEdge
+    Canvas(Modifier.size(size)) {
+        var edge = 2.dp.toPx()
+        shown.forEachIndexed { i, f ->
+            val w = (if (i == 0) outer else inner).toPx()
+            val r = this.size.minDimension / 2 - edge - w / 2
+            val c = center
+            drawCircle(track, r, c, style = Stroke(w))
+            if (f > 0.001f) {
+                drawArc(
+                    colors[i], -90f, 360f * f, false, Offset(c.x - r, c.y - r), Size(r * 2, r * 2),
+                    style = Stroke(w, cap = if (f >= 0.999f) StrokeCap.Butt else StrokeCap.Round),
+                )
+            }
+            edge += w + gap.toPx()
+        }
+    }
+}
+
+// ---- Meal timeline -----------------------------------------------------------------------------------------------
+
+/**
+ * The day as one bar of its sittings in the order eaten, each as wide as its kcal and a step brighter than the one
+ * before (dim to bright, as the ring fills), with the room still left to eat at the end. Under it each sitting's
+ * meal, time and kcal, stacked onto a second row where they'd collide, so one meal and six both read. Past the target
+ * the bar is all meals and a tick in ink marks where the target fell.
+ */
+@Composable
+private fun TimelineTracker(f: DayFigures, total: Nutrients, target: Int, sittings: List<Sitting>, small: Boolean, onTargetTap: (() -> Unit)?) {
+    val type = MaterialTheme.typography
+    val scale = timelineScale(total.kcal, target)
+    val tones = timelineTones(sittings.size)
+    Column(Modifier.fillMaxWidth()) {
+        if (small) {
+            CountUp(f.big, type.displaySmall) { Amounts.kcal(it) }
+            Text(f.shortCaption(), style = type.labelMedium, color = Thali.textSecondary)
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                CountUp(f.big, type.displaySmall) { Amounts.kcal(it) }
+                Caption(f.caption, type.bodyMedium, onTargetTap, Modifier.padding(start = 4.dp))
+                Spacer(Modifier.weight(1f))
+                Text(f.other, style = type.labelLarge, modifier = Modifier.padding(bottom = 6.dp))
+            }
+        }
+        Spacer(Modifier.height(if (small) 10.dp else Thali.space(16.dp, 12.dp)))
+        TimelineBar(sittings.map { (it.kcal / scale).toFloat() }, tones, (target / scale).toFloat(), f.over, if (small) 12.dp else 22.dp)
+        if (small) {
+            Text(
+                "${sittings.size} ${if (sittings.size == 1) "meal" else "meals"}", style = type.labelSmall,
+                color = Thali.textSecondary, modifier = Modifier.padding(top = 6.dp),
+            )
+        } else if (sittings.isEmpty()) {
+            Text("Meals line up here as you log them.", style = type.labelMedium, color = Thali.textSecondary, modifier = Modifier.padding(top = 8.dp))
+        } else {
+            var start = 0f
+            val starts = sittings.map { s -> start.also { start += (s.kcal / scale).toFloat() } }
+            TimelineLabels(starts, Modifier.padding(top = 8.dp)) {
+                sittings.forEachIndexed { i, s ->
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(8.dp).background(tones[i], CircleShape))
+                            Spacer(Modifier.width(5.dp))
+                            Text(s.meal.label, style = type.labelMedium, maxLines = 1, softWrap = false)
+                        }
+                        Text(
+                            "${clock(s.at)} · ${Amounts.kcal(s.kcal)}", style = type.labelSmall, color = Thali.textSecondary,
+                            maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 13.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** "8:10", "13:05": the 24-hour clock, the way the log list shows times. */
+private fun clock(t: java.time.LocalTime) = "%d:%02d".format(t.hour, t.minute)
+
+/** The sittings' colours: dim to bright through the day, in the accent's own two ends. One sitting is the bright end. */
+@Composable
+private fun timelineTones(n: Int): List<Color> {
+    val dim = Thali.accentDim
+    val bright = Thali.accent
+    return List(n) { i -> if (n == 1) bright else androidx.compose.ui.graphics.lerp(dim, bright, i / (n - 1f)) }
+}
+
+/**
+ * The bar: [parts] (fractions of the scale) side by side with a 2 dp gap, on the edge-colour track, round at the two
+ * ends only. It grows in from the left when the day changes. [targetAt]: where the target falls, ticked when [over].
+ */
+@Composable
+private fun TimelineBar(parts: List<Float>, tones: List<Color>, targetAt: Float, over: Boolean, height: Dp) {
+    val filled = parts.sum().coerceIn(0f, 1f)
+    val grow = remember { Animatable(0f) }
+    LaunchedEffect(filled) { grow.animateTo(filled, Motion.soft()) }
+    val track = Thali.surfaceEdge
+    val tick = Thali.textPrimary
+    val surface = Thali.surfaceRaised
+    Canvas(Modifier.fillMaxWidth().height(height + 8.dp)) {
+        val top = 4.dp.toPx()
+        val h = height.toPx()
+        val gap = 2.dp.toPx()
+        val minW = 3.dp.toPx()
+        val clip = Path().apply { addRoundRect(RoundRect(0f, top, size.width, top + h, CornerRadius(h / 2))) }
+        clipPath(clip) {
+            drawRect(track, Offset(0f, top), Size(size.width, h))
+            val shown = grow.value * size.width
+            var x = 0f
+            parts.forEachIndexed { i, p ->
+                val w = maxOf(p * size.width, minW)
+                val end = minOf(x + w, shown)
+                if (end > x) drawRect(tones[i], Offset(x, top), Size(end - x, h))
+                x += w
+                // The gap between two sittings, in the card's colour.
+                if (i < parts.lastIndex && x < shown) drawRect(surface, Offset(x - gap / 2, top), Size(gap, h))
+            }
+        }
+        if (over) {
+            val tx = targetAt * size.width
+            drawLine(surface, Offset(tx, top), Offset(tx, top + h), 4.dp.toPx())
+            drawLine(tick, Offset(tx, 0f), Offset(tx, top + h + 4.dp.toPx()), 2.dp.toPx(), cap = StrokeCap.Round)
+        }
+    }
+}
+
+/**
+ * The sittings' labels. When they all fit in one row, each sits under the start of its sitting ([starts], fractions
+ * of the width), kept inside the width. When they'd run into each other (a busy day), they go in a grid in the order
+ * eaten instead, read left to right like the bar: rows that zig-zag between positions read out of order.
+ */
+@Composable
+private fun TimelineLabels(starts: List<Float>, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val space = with(LocalDensity.current) { 10.dp.roundToPx() }
+    val rowGap = with(LocalDensity.current) { 8.dp.roundToPx() }
+    androidx.compose.ui.layout.Layout(content, modifier.fillMaxWidth()) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        val rowHeight = placeables.maxOfOrNull { it.height } ?: 0
+        var end = Int.MIN_VALUE
+        var fits = true
+        val xs = placeables.mapIndexed { i, p ->
+            val x = (starts.getOrElse(i) { 0f } * width).toInt().coerceIn(0, maxOf(0, width - p.width))
+            if (x < end + space) fits = false
+            end = x + p.width
+            x
+        }
+        if (fits) {
+            layout(width, rowHeight) { placeables.forEachIndexed { i, p -> p.place(xs[i], 0) } }
+        } else {
+            val widest = placeables.maxOf { it.width } + space
+            val columns = (width / widest).coerceIn(1, placeables.size)
+            val rows = (placeables.size + columns - 1) / columns
+            layout(width, rows * rowHeight + (rows - 1) * rowGap) {
+                placeables.forEachIndexed { i, p -> p.place((i % columns) * (width / columns), (i / columns) * (rowHeight + rowGap)) }
             }
         }
     }

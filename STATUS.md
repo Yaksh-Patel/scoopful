@@ -1,6 +1,6 @@
 # Status — Plan 2
 
-**Current chunk:** 41 (Tracker styles II). Appearance scoped and decided 2026-11-13: chunks 38–43 in PLAN.md, with scope and
+**Current chunk:** 42 (Thali plate tracker). Appearance scoped and decided 2026-11-13: chunks 38–43 in PLAN.md, with scope and
 decisions in `docs/brainstorming/appearance.md`.
 - **Chunk 38 (done 2026-11-13):** You → Appearance has a pinned live preview, plus corners, cards, buttons, font, density, motion and haptics.
 - **Defaults** are pixel-identical to 1.1, compared on the AVD across 5 screens in light and dark.
@@ -14,6 +14,9 @@ decisions in `docs/brainstorming/appearance.md`.
   - **Checked on the AVD:** every style in light and dark, on an empty day, an over-target day and at 1.3× font; Plain and Digital fonts; Calm with Compact; digits rolling (10× animator scale).
   - **Screen reader:** every style says "1,380 of 2,000 kcal, 620 left" and offers "Change the daily target".
   - **Lesson:** the AVD had been up a day and was swapping (ANR on start). Restart it before a long screenshot session.
+- **Chunk 41 (done 2026-11-14):** Rings (concentric) and Timeline trackers; see PLAN for what the rings show and what a sitting is.
+  - **Checked on the AVD:** light and dark, an empty day, an over-target day, 1.3× font, one sitting and six; the picker at 3 + 3.
+  - **AVD gotcha:** a blind tap once set the app's own Theme to Dark. If shots come out dark with night mode off, check the `theme` pref.
 - **AVD helper:** set look prefs on the AVD with a small script that edits `shared_prefs/settings.xml` through `run-as`. It's not in the repo; rewrite it if needed.
 - **Phone check to add:** that the haptics switch silences everything.
 Next-meal suggestions (36a, 36, 37) were done 2026-11-13:

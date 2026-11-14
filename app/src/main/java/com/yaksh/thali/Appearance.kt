@@ -3,7 +3,7 @@ package com.yaksh.thali
 /**
  * How the app looks, beyond light and dark (chunk 38; scope in docs/brainstorming/appearance.md). Every default is
  * today's look, so nobody's app changes until they choose something. One pref key per knob ([Appearance.KEYS]), so a
- * backup carries them like any other setting. Colour (39), tracker styles (40–42) and looks (43) add their knobs here.
+ * backup carries them like any other setting. Looks (43) add theirs here.
  */
 data class Appearance(
     val corners: Corners = Corners.ROUND,
@@ -20,11 +20,25 @@ data class Appearance(
     val light: SurfaceStyle = SurfaceStyle.WARM,
     val dark: SurfaceStyle = SurfaceStyle.DARK,
     val highContrast: Boolean = false,
+    /** How the day is shown (chunk 40): the tracker's picture, what its big number counts, and the rows under it. */
+    val tracker: Tracker = Tracker.RING,
+    val headline: Headline = Headline.EATEN,
+    val macros: MacroStyle = MacroStyle.TILES,
+    /** The protein-goal track under the macros (only ever shown with a goal set). */
+    val proteinTrack: Boolean = true,
+    /** Fibre and cholesterol, under everything. */
+    val extras: Boolean = true,
 ) {
     /** The knobs that differ from the defaults, for You's summary line: "Sharp corners · Plain font". */
     fun changes(): List<String> {
         val d = Appearance()
         return listOfNotNull(
+            "${tracker.label} tracker".takeIf { tracker != d.tracker },
+            "Counts down".takeIf { headline == Headline.LEFT },
+            "Macro bar".takeIf { macros == MacroStyle.BAR },
+            "Macros hidden".takeIf { macros == MacroStyle.HIDDEN },
+            "No protein track".takeIf { !proteinTrack },
+            "No fibre row".takeIf { !extras },
             "Wallpaper colour".takeIf { matchWallpaper },
             palette.label.takeIf { !matchWallpaper && palette != d.palette },
             light.label.takeIf { light != d.light },
@@ -53,6 +67,11 @@ data class Appearance(
         const val LIGHT = "look_light"
         const val DARK = "look_dark"
         const val CONTRAST = "look_contrast"
+        const val TRACKER = "look_tracker"
+        const val HEADLINE = "look_headline"
+        const val MACROS = "look_macros"
+        const val PROTEIN = "look_protein"
+        const val EXTRAS = "look_extras"
 
         /** Reads what's stored; a missing or unknown value (a newer backup, say) is the default. */
         fun read(string: (String) -> String?, boolean: (String) -> Boolean?): Appearance {
@@ -70,6 +89,11 @@ data class Appearance(
                 light = enumOr<SurfaceStyle>(string(LIGHT), d.light).takeIf { !it.dark } ?: d.light,
                 dark = enumOr<SurfaceStyle>(string(DARK), d.dark).takeIf { it.dark } ?: d.dark,
                 highContrast = boolean(CONTRAST) ?: d.highContrast,
+                tracker = enumOr(string(TRACKER), d.tracker),
+                headline = enumOr(string(HEADLINE), d.headline),
+                macros = enumOr(string(MACROS), d.macros),
+                proteinTrack = boolean(PROTEIN) ?: d.proteinTrack,
+                extras = boolean(EXTRAS) ?: d.extras,
             )
         }
 
@@ -79,6 +103,8 @@ data class Appearance(
             FONT to a.font.name, MOTION to a.motion.name, HAPTICS to a.haptics,
             PALETTE to a.palette.name, WALLPAPER to a.matchWallpaper, LIGHT to a.light.name, DARK to a.dark.name,
             CONTRAST to a.highContrast,
+            TRACKER to a.tracker.name, HEADLINE to a.headline.name, MACROS to a.macros.name, PROTEIN to a.proteinTrack,
+            EXTRAS to a.extras,
         )
 
         private inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
@@ -118,3 +144,18 @@ enum class SurfaceStyle(override val label: String, val dark: Boolean) : Labelle
     WARM("Warm paper", false), COOL("Cool white", false),
     DARK("Dark", true), BLACK("True black", true), DIM("Dim", true),
 }
+
+/**
+ * The day's picture on Today (chunks 40–42). Every style shows the same figures ([com.yaksh.thali.ui.today.dayFigures])
+ * and reads the same words aloud; only the picture changes. [macros]: the style draws the macros itself, so the
+ * Macros rows under it are left out rather than said twice.
+ */
+enum class Tracker(override val label: String, val macros: Boolean = false) : Labelled {
+    RING("Ring"), NUMBER("Big number"), BARS("Bars", macros = true), CALCULATOR("Calculator", macros = true),
+}
+
+/** What the big number counts: up as the day is eaten, or down to what's left. */
+enum class Headline(override val label: String) : Labelled { EATEN("Eaten"), LEFT("Left") }
+
+/** The macros under the tracker: three tiles (today's), one bar split three ways, or not at all. */
+enum class MacroStyle(override val label: String) : Labelled { TILES("Tiles"), BAR("Bar"), HIDDEN("Hidden") }

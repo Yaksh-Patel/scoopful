@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,29 +30,28 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yaksh.thali.MacroStyle
 import com.yaksh.thali.food.Nutrients
 import com.yaksh.thali.goal.Goal
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.log.Amounts.plural
 import com.yaksh.thali.log.Unknowns
 import com.yaksh.thali.ui.CountUp
-import com.yaksh.thali.ui.Pill
 import com.yaksh.thali.ui.ThaliCard
 import com.yaksh.thali.ui.Track
 import com.yaksh.thali.ui.theme.Thali
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * The day at a glance: a ring for the share of the target eaten, the total counting up inside it,
- * how much is left, and the three macros. One hue (saffron, dim → bright as the ring fills), no
- * red past the target: a full ring and "over" in plain text (UI-PLAN).
+ * The day at a glance (chunk 40 split it): the tracker slot, in the look's style ([DayTracker]: a ring, a big number,
+ * bars or a calculator), then the details under it as the look has them: the macros (tiles, one bar, or not at all;
+ * left out when the tracker draws them itself), the protein-goal track, and fibre and cholesterol. One hue, no red
+ * past the target in any of them: a full picture and "over" in plain text (UI-PLAN).
  */
 @Composable
 fun DayHero(
@@ -65,39 +63,23 @@ fun DayHero(
     goals: Map<Goal, Int> = emptyMap(),
     unknowns: Unknowns = Unknowns.NONE,
 ) {
+    val look = Thali.look
     val proteinGoal = goals[Goal.PROTEIN] ?: 0
     ThaliCard(modifier) {
         Column(Modifier.fillMaxWidth().padding(top = Thali.space(22.dp, 14.dp), bottom = Thali.space(20.dp, 14.dp), start = 20.dp, end = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            val description = "${Amounts.kcal(total.kcal)} of ${Amounts.kcal(targetKcal.toDouble())} kcal"
-            val ring = Thali.space(232.dp, 196.dp)
-            CalorieRing(
-                fraction = (total.kcal / targetKcal).toFloat(),
-                size = ring,
-                modifier = Modifier.semantics { contentDescription = description },
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clearAndSetSemantics { }) {
-                    CountUp(total.kcal, MaterialTheme.typography.displayLarge, fit = ringTextWidth(ring)) { Amounts.kcal(it) }
-                    Text(
-                        "of ${Amounts.kcal(targetKcal.toDouble())} kcal",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Thali.textSecondary,
-                        modifier = (if (onTargetTap != null) Modifier.clickable(onClick = onTargetTap) else Modifier).padding(4.dp),
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    val left = targetKcal - total.kcal
-                    if (left >= 0.5) Pill("${Amounts.kcal(left)} left")
-                    else if (left <= -0.5) Pill("${Amounts.kcal(abs(left))} over", color = Thali.surfaceEdge, textColor = Thali.textSecondary)
-                    else Pill("Right on target")
+            DayTracker(look.tracker, total, targetKcal, look.headline, onTargetTap = onTargetTap)
+            val rows = buildList<@Composable () -> Unit> {
+                if (!look.tracker.macros && look.macros != MacroStyle.HIDDEN) {
+                    add { if (look.macros == MacroStyle.BAR) MacroBar(total) else MacroTiles(total) }
                 }
+                if (proteinGoal > 0 && look.proteinTrack) add { ProteinGoal(total.proteinG, proteinGoal) }
+                if (look.extras) add { MoreRow(total, goals, unknowns) }
             }
-            Spacer(Modifier.height(Thali.space(22.dp, 12.dp)))
-            MacroTiles(total)
-            if (proteinGoal > 0) {
-                Spacer(Modifier.height(Thali.space(18.dp, 12.dp)))
-                ProteinGoal(total.proteinG, proteinGoal)
+            rows.forEachIndexed { i, row ->
+                // The first row sits a little further from the tracker than the rows from each other.
+                Spacer(Modifier.height(if (i == 0) Thali.space(22.dp, 12.dp) else Thali.space(18.dp, 12.dp)))
+                row()
             }
-            Spacer(Modifier.height(Thali.space(18.dp, 12.dp)))
-            MoreRow(total, goals, unknowns)
         }
     }
 }

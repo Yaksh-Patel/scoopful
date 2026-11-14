@@ -604,6 +604,7 @@ private fun FoodData() {
             Credit("Bricolage Grotesque", "© The Bricolage Grotesque Project Authors · SIL Open Font License 1.1")
             Credit("Plus Jakarta Sans", "© The Plus Jakarta Sans Project Authors · SIL Open Font License 1.1")
             Credit("JetBrains Mono", "© The JetBrains Mono Project Authors · SIL Open Font License 1.1")
+            Credit("DSEG", "© keshikan · SIL Open Font License 1.1")
             Credit("Material Icons", "© Google · Apache License 2.0")
         }
     }

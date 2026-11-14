@@ -61,29 +61,44 @@ import com.yaksh.thali.Labelled
 import com.yaksh.thali.MotionChoice
 import com.yaksh.thali.ThemeChoice
 import com.yaksh.thali.food.Nutrients
-import com.yaksh.thali.log.Amounts
-import com.yaksh.thali.ui.CountUp
 import com.yaksh.thali.ui.IconBubble
 import com.yaksh.thali.ui.Pill
 import com.yaksh.thali.ui.Segmented
 import com.yaksh.thali.ui.ThaliButton
 import com.yaksh.thali.ui.ThaliCard
 import com.yaksh.thali.ui.theme.Thali
-import com.yaksh.thali.ui.today.CalorieRing
+import com.yaksh.thali.Headline
+import com.yaksh.thali.MacroStyle
+import com.yaksh.thali.Tracker
+import com.yaksh.thali.ui.Track
+import com.yaksh.thali.ui.theme.SegFont
+import com.yaksh.thali.ui.today.DayTracker
+import com.yaksh.thali.ui.today.MacroBar
 import com.yaksh.thali.ui.today.MacroTiles
-import com.yaksh.thali.ui.today.ringTextWidth
+import com.yaksh.thali.ui.today.dayFigures
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 
 /**
  * You → Appearance (chunk 38): the theme and the look's knobs, under a preview drawn by the real pieces
  * (the ring, the macro tiles, a card, a button, a pill) with sample numbers, so every tap shows what it does.
- * Colour (39) and the tracker styles (40–42) add their sections here.
+ * Tracker (40) sits first: the preview draws the chosen style at a small size with the same composables as Today.
  */
 @Composable
 internal fun ColumnScope.AppearancePage(vm: SettingsViewModel) {
     val theme by vm.theme.collectAsStateWithLifecycle()
     val look by vm.appearance.collectAsStateWithLifecycle()
 
-    Preview()
+    Preview(look)
     // The knobs scroll under the preview, which stays in sight while they change it.
     Column(
         Modifier.weight(1f)
@@ -101,6 +116,25 @@ internal fun ColumnScope.AppearancePage(vm: SettingsViewModel) {
 
 @Composable
 private fun Knobs(vm: SettingsViewModel, theme: ThemeChoice, look: Appearance) {
+    Label("Tracker")
+    TrackerPicker(look.tracker) { t -> vm.setAppearance { it.copy(tracker = t) } }
+    Hint(look.tracker.hint())
+    Knob("The big number counts", Headline.entries, look.headline) { h -> vm.setAppearance { it.copy(headline = h) } }
+    Hint("Eaten counts up through the day. Left counts down to what's left, and past the target says how far over.")
+    if (look.tracker.macros) {
+        Hint("This tracker shows the macros itself, so there are no macro rows under it.")
+    } else {
+        Knob("Macros", MacroStyle.entries, look.macros) { m -> vm.setAppearance { it.copy(macros = m) } }
+    }
+    Spacer(Modifier.height(12.dp))
+    SwitchCard("Protein goal track", "Under the macros, while a protein goal is set.", look.proteinTrack) { on ->
+        vm.setAppearance { it.copy(proteinTrack = on) }
+    }
+    Spacer(Modifier.height(8.dp))
+    SwitchCard("Fibre and cholesterol", "The row at the bottom of the day.", look.extras) { on ->
+        vm.setAppearance { it.copy(extras = on) }
+    }
+
     Label("Theme")
     Segmented(ThemeChoice.entries, theme, { it.label }, vm::setTheme)
     Hint("System follows the phone's dark theme setting.")
@@ -228,7 +262,7 @@ private const val SAMPLE_TARGET = 2000
 
 /** A small Today drawn with the real pieces; the screen reader hears what it is, not the sample numbers. */
 @Composable
-private fun Preview() {
+private fun Preview(look: Appearance) {
     val haptics = LocalHapticFeedback.current
     Text(
         "Preview", style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary,
@@ -240,12 +274,7 @@ private fun Preview() {
                 Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = Thali.space(16.dp, 10.dp)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CalorieRing(fraction = (SAMPLE.kcal / SAMPLE_TARGET).toFloat(), size = 150.dp, stroke = 12.dp) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CountUp(SAMPLE.kcal, MaterialTheme.typography.displaySmall, fit = ringTextWidth(150.dp, 12.dp)) { Amounts.kcal(it) }
-                        Text("of 2,000", style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
-                    }
-                }
+                DayTracker(look.tracker, SAMPLE, SAMPLE_TARGET, look.headline, Modifier.width(156.dp), small = true)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -256,7 +285,7 @@ private fun Preview() {
                         )
                     }
                     Text("Rajma chawal", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
-                    Pill("760 left", modifier = Modifier.padding(top = 8.dp))
+                    Pill(dayFigures(SAMPLE.kcal, SAMPLE_TARGET, look.headline).other, modifier = Modifier.padding(top = 8.dp))
                     ThaliButton(
                         onClick = { haptics.performHapticFeedback(HapticFeedbackType.Confirm) },
                         modifier = Modifier.padding(top = 10.dp),
@@ -268,7 +297,111 @@ private fun Preview() {
                     }
                 }
             }
-            MacroTiles(SAMPLE, Modifier.padding(start = 16.dp, end = 16.dp, top = Thali.space(12.dp, 8.dp), bottom = Thali.space(16.dp, 12.dp)))
+            val pad = Modifier.padding(start = 16.dp, end = 16.dp, top = Thali.space(12.dp, 8.dp), bottom = Thali.space(16.dp, 12.dp))
+            when {
+                look.tracker.macros || look.macros == MacroStyle.HIDDEN -> Spacer(Modifier.height(Thali.space(16.dp, 12.dp)))
+                look.macros == MacroStyle.BAR -> MacroBar(SAMPLE, pad)
+                else -> MacroTiles(SAMPLE, pad)
+            }
+        }
+    }
+}
+
+private fun Tracker.hint() = when (this) {
+    Tracker.RING -> "A ring that fills as you eat, the number inside it."
+    Tracker.NUMBER -> "Just the number, a line that fills, and the rest in plain words."
+    Tracker.BARS -> "kcal and the three macros on one scale, your target, so the macros add up to the kcal bar."
+    Tracker.CALCULATOR -> "The day as a sum on a seven-segment display. The digits roll as you log."
+}
+
+/**
+ * The tracker styles as small pictures of themselves, four to a row, in the theme's colours: pick by look, not by
+ * name. The chosen one is ringed in ink, as the colour swatches are.
+ */
+@Composable
+private fun TrackerPicker(selected: Tracker, onSelect: (Tracker) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Four to a row, or fewer when the names don't fit at the phone's font size: never a clipped name.
+        val label = MaterialTheme.typography.labelMedium
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val widest = remember(label, density) {
+            with(density) { Tracker.entries.maxOf { measurer.measure(it.label, label, maxLines = 1).size.width }.toDp() }
+        }
+        val columns = (4 downTo 2).firstOrNull { n -> (maxWidth - 8.dp * (n - 1)) / n - 12.dp >= widest } ?: 2
+        Column {
+            Tracker.entries.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { t -> TrackerTile(t, t == selected, label, Modifier.weight(1f)) { onSelect(t) } }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrackerTile(t: Tracker, on: Boolean, label: TextStyle, modifier: Modifier, onClick: () -> Unit) {
+    val shape = Thali.shapes.r(16.dp)
+    Column(
+        modifier.clip(shape)
+            .background(Thali.surfaceRaised, shape)
+            .border(if (on) 2.dp else 1.dp, if (on) Thali.textPrimary else Thali.surfaceEdge, shape)
+            .springClick(role = Role.RadioButton, onClick = onClick)
+            .semantics { this.selected = on; contentDescription = t.label }
+            .padding(top = 12.dp, bottom = 8.dp, start = 6.dp, end = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(width = 56.dp, height = 40.dp), contentAlignment = Alignment.Center) { TrackerIcon(t) }
+        Text(
+            t.label, style = label, maxLines = 1, softWrap = false,
+            color = if (on) Thali.textPrimary else Thali.textSecondary, modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+}
+
+/** Each style's picture: a ring, a number over a line, four bars, a little display. */
+@Composable
+private fun TrackerIcon(t: Tracker) {
+    // Pictures, not text: sized in dp so they keep their shape at any font size.
+    val density = LocalDensity.current
+    fun fixed(dp: Float) = with(density) { dp.dp.toSp() }
+    val accent = Thali.accent
+    val dim = Thali.accentDim
+    val edge = Thali.surfaceEdge
+    val macros = listOf(Thali.protein, Thali.carbs, Thali.fat)
+    when (t) {
+        Tracker.RING -> Canvas(Modifier.size(38.dp)) {
+            val w = 5.dp.toPx()
+            val inset = w / 2
+            drawCircle(edge, size.minDimension / 2 - inset, style = Stroke(w))
+            drawArc(
+                Brush.sweepGradient(listOf(dim, accent)), -90f, 223f, false,
+                Offset(inset, inset), Size(size.width - w, size.height - w), style = Stroke(w, cap = StrokeCap.Round),
+            )
+        }
+        Tracker.NUMBER -> Column(horizontalAlignment = Alignment.Start, modifier = Modifier.width(52.dp)) {
+            Text("1,240", style = MaterialTheme.typography.titleLarge.copy(fontSize = fixed(19f), lineHeight = fixed(22f)), maxLines = 1, softWrap = false)
+            Track(0.62f, accent, height = 2.dp)
+        }
+        Tracker.BARS -> Canvas(Modifier.size(width = 52.dp, height = 34.dp)) {
+            val h = 4.dp.toPx()
+            val step = (size.height - h) / 3
+            listOf(0.62f to accent, 0.3f to macros[0], 0.75f to macros[1], 0.45f to macros[2]).forEachIndexed { i, (f, c) ->
+                val y = i * step
+                drawRoundRect(edge, Offset(0f, y), Size(size.width, h), CornerRadius(h / 2))
+                drawRoundRect(c, Offset(0f, y), Size(size.width * f, h), CornerRadius(h / 2))
+            }
+        }
+        Tracker.CALCULATOR -> {
+            val shape = Thali.shapes.r(8.dp)
+            Box(
+                Modifier.size(width = 54.dp, height = 34.dp).background(Thali.surface, shape).border(1.dp, edge, shape).padding(end = 6.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Text("760", style = TextStyle(fontFamily = SegFont, fontSize = fixed(15f)), color = Thali.textPrimary, maxLines = 1, softWrap = false)
+            }
         }
     }
 }

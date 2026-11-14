@@ -328,6 +328,9 @@ private val plain = typography.copy(
     titleMedium = style(TextFont, 17, 23, 700),
 )
 
+/** DSEG7, seven-segment digits for the Calculator tracker (chunk 40); digits and a minus only, all one width. */
+val SegFont = FontFamily(Font(R.font.dseg7_classic_bold))
+
 /** JetBrains Mono, a clock face for the numbers (display sizes); words stay in Jakarta. */
 @OptIn(ExperimentalTextApi::class)
 private fun mono(weight: Int) = FontFamily(

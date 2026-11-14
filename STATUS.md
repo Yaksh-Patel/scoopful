@@ -1,6 +1,6 @@
 # Status — Plan 2
 
-**Current chunk:** 40 (Tracker styles I). Appearance scoped and decided 2026-11-13: chunks 38–43 in PLAN.md, with scope and
+**Current chunk:** 41 (Tracker styles II). Appearance scoped and decided 2026-11-13: chunks 38–43 in PLAN.md, with scope and
 decisions in `docs/brainstorming/appearance.md`.
 - **Chunk 38 (done 2026-11-13):** You → Appearance has a pinned live preview, plus corners, cards, buttons, font, density, motion and haptics.
 - **Defaults** are pixel-identical to 1.1, compared on the AVD across 5 screens in light and dark.
@@ -9,6 +9,11 @@ decisions in `docs/brainstorming/appearance.md`.
   - **Generated colours:** they come from `tools/palette_check.py --write`. Never edit `Palettes.kt` by hand.
   - **Default look** is unchanged: `PalettesTest` pins it to the old hand-written values, and the AVD screenshots match.
   - **Shadow tint:** `SHADOW_TINT` stays warm brown in every palette. It's subtle enough not to matter.
+- **Chunk 40 (done 2026-11-14):** tracker styles Ring, Big number, Bars and Calculator; headline Eaten/Left; macros as tiles, one bar, or hidden; protein-track and fibre-row switches.
+  - **Default look** is unchanged: Today, History and You are pixel-identical to chunk 39 on the AVD (only a 2 px swipe difference when scrolled).
+  - **Checked on the AVD:** every style in light and dark, on an empty day, an over-target day and at 1.3× font; Plain and Digital fonts; Calm with Compact; digits rolling (10× animator scale).
+  - **Screen reader:** every style says "1,380 of 2,000 kcal, 620 left" and offers "Change the daily target".
+  - **Lesson:** the AVD had been up a day and was swapping (ANR on start). Restart it before a long screenshot session.
 - **AVD helper:** set look prefs on the AVD with a small script that edits `shared_prefs/settings.xml` through `run-as`. It's not in the repo; rewrite it if needed.
 - **Phone check to add:** that the haptics switch silences everything.
 Next-meal suggestions (36a, 36, 37) were done 2026-11-13:

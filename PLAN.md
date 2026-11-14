@@ -286,7 +286,16 @@ The non-Saffron accents are solved, not picked by eye, and the port is pinned to
 - AVD screenshots of each palette in light and dark.
 - The widget is re-checked.
 
-### Chunk 40 — Tracker styles I · `opus` for the design, `sonnet` to build
+### Chunk 40 — Tracker styles I · `opus` for the design, `sonnet` to build · ✅ DONE 2026-11-14
+Built as below. `ui/today/DayFigures.kt` (pure, tested) holds every figure, so the styles and the screen reader can't
+disagree; `ui/today/Trackers.kt` holds the styles and `MacroBar`.
+- **Bars** draw all four bars on one scale, the target in kcal, so the macros add up to the kcal bar.
+- **Bars and Calculator** draw the macros themselves, so the Macros rows under them are left out (`Tracker.macros`).
+- **Calculator:** DSEG7 has no comma or `=`, so its figures have no thousands comma (as on a calculator) and the
+  operators are in the text font. Counting down past the target it shows `−649` with an OVER label, in ink.
+- **Big number** is trimmed to its digits by `Modifier.figureBox()`; the text engine ignored a shorter line height.
+- **The preview's** picker and small calculator are sized in dp (pictures); Today's text scales with the phone.
+
 - **Split `DayHero`** into a **tracker slot** (the picture and the headline) and the **details** under it:
   - the macros: tiles, a stacked bar, or hidden,
   - the protein-goal track: shown or hidden,

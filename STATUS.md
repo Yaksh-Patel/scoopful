@@ -1,7 +1,7 @@
 # Status — Plan 2
 
 **Current chunk:** none planned. Health conditions (chunks 44–45) are done: You → About you ticks diabetes, high BP or high
-cholesterol, and Today marks foods to watch and adds their figures. Not yet in a release (1.2 predates it).
+cholesterol, and Today marks foods to watch and adds their figures. Released in 1.3.
 **Phone check to add:** the marks on the confirmation chips. Yaksh may ask for them to be removed (2026-11-18). Health conditions were scoped 2026-11-18 as chunks 44–45 in PLAN.md; decisions in
 `docs/brainstorming/health-conditions.md`. Appearance scoped and decided 2026-11-13: chunks 38–43 in PLAN.md, with scope and
 decisions in `docs/brainstorming/appearance.md`.
@@ -47,6 +47,9 @@ Facts photos); 5–10 of his own meals with what was in them, to score chunk 30.
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
 (~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.
+**Release 1.3 (2026-11-18):** `scoopful-1.3.apk` (git-ignored), versionCode 5, the same certificate as 1.0–1.2. Adds health
+conditions (About you, the marks, the figures row) and saturated fat (log DB v7). Upgrade rehearsed on the AVD: 1.2 with the
+520-entry backup restored, then 1.3 installed over it. History was pixel-identical afterwards, and About you and Today worked.
 **Release 1.2 (2026-11-14):** `scoopful-1.2.apk` (git-ignored), versionCode 4, the same certificate as 1.0 and 1.1 (checked
 with apksigner). Adds appearance: 7 tracker styles, 5 palettes, light and dark variants, high contrast, Match wallpaper, shape,
 font, density, motion and haptics, looks, and Today's layout. The minified build was smoke-tested on the AVD.

@@ -7,6 +7,7 @@ import com.yaksh.thali.parse.Sugar
  * (USDA reports total sugar; fruit's and milk's sugar isn't free sugar). [fibreG] and
  * [cholesterolMg] are null when unknown: logged before chunk 28, a label without them, or an INDB
  * dish whose cholesterol left out its milk, paneer or mutton (tools/cholesterol_gaps.csv).
+ * [satFatG] (chunk 44) the same way: unknown for entries logged before it, My foods and online foods.
  */
 data class Nutrients(
     val kcal: Double,
@@ -16,9 +17,11 @@ data class Nutrients(
     val freeSugarG: Double?,
     val fibreG: Double? = null,
     val cholesterolMg: Double? = null,
+    val satFatG: Double? = null,
 ) {
     operator fun times(k: Double) = Nutrients(
         kcal * k, proteinG * k, carbG * k, fatG * k, freeSugarG?.times(k), fibreG?.times(k), cholesterolMg?.times(k),
+        satFatG?.times(k),
     )
 
     /**
@@ -29,6 +32,7 @@ data class Nutrients(
     operator fun plus(o: Nutrients) = Nutrients(
         kcal + o.kcal, proteinG + o.proteinG, carbG + o.carbG, fatG + o.fatG,
         known(freeSugarG, o.freeSugarG), known(fibreG, o.fibreG), known(cholesterolMg, o.cholesterolMg),
+        known(satFatG, o.satFatG),
     )
 
     private fun known(a: Double?, b: Double?) = if (a == null && b == null) null else (a ?: 0.0) + (b ?: 0.0)
@@ -71,7 +75,7 @@ object Nutrition {
 
     /**
      * Parts made into one food (a composite plate, a home recipe): grams and numbers added up. One
-     * part without a fibre or cholesterol figure makes the whole one's unknown, since a sum of the
+     * part without a fibre, cholesterol or saturated-fat figure makes the whole one's unknown, since a sum of the
      * rest would undercount it (unlike a day's total, [Nutrients.plus]).
      */
     fun whole(parts: List<Estimate>): Estimate {
@@ -81,6 +85,7 @@ object Nutrition {
             sum.copy(
                 fibreG = sum.fibreG.takeIf { parts.all { it.nutrients.fibreG != null } },
                 cholesterolMg = sum.cholesterolMg.takeIf { parts.all { it.nutrients.cholesterolMg != null } },
+                satFatG = sum.satFatG.takeIf { parts.all { it.nutrients.satFatG != null } },
             ),
         )
     }

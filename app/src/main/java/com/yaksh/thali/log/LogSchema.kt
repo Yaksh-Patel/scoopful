@@ -8,7 +8,7 @@ package com.yaksh.thali.log
  * upgraded. To change the schema: bump [VERSION] and add a step to [upgrade]. Never drop user data.
  */
 object LogSchema {
-    const val VERSION = 6
+    const val VERSION = 7
 
     const val ENTRIES = "entries"
     const val MY_FOODS = "my_foods"
@@ -26,6 +26,7 @@ object LogSchema {
         if (from < 4) V4.forEach(exec)
         if (from < 5) V5.forEach(exec)
         if (from < 6) V6.forEach(exec)
+        if (from < 7) V7.forEach(exec)
     }
 
     // logged_at is local wall-clock time (ISO), as the user lived it; day is fixed at save.
@@ -105,4 +106,10 @@ object LogSchema {
 
     // Chunk 35: a home recipe's ingredients and servings (Recipe JSON), so it can be edited; NULL for label foods.
     private val V6 = listOf("ALTER TABLE $MY_FOODS ADD COLUMN recipe TEXT")
+
+    // Chunk 44: saturated fat (g), snapshotted like the rest; older rows stay NULL, shown as unknown.
+    private val V7 = listOf(
+        "ALTER TABLE $ENTRIES ADD COLUMN sat_fat_g REAL",
+        "ALTER TABLE $MY_FOODS ADD COLUMN sat_fat_g REAL",
+    )
 }

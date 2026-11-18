@@ -1,0 +1,33 @@
+# Watch tags (chunk 44): foods a health condition wants marked when they're logged. Names, never numbers:
+# a tag says what kind of food it is, and the app decides which ticked condition cares (food/Watch.kt).
+#   salty  for high BP. INDB's sodium leaves out cooking salt (pickle shows 86 mg/100 g), so salt can't be
+#          summed; these are the foods that are salty by nature or by how they're made.
+#   fried  for high cholesterol, on top of every fried-corrected row (row_fixes.csv, fried:<class>).
+# pattern and except are SQL LIKE patterns on the lower-cased food name; except may list several, split by ';'.
+# Every tagged food is listed in evals/db-audit.md for review.
+tag,pattern,except,note
+salty,%pickle%,,"pickles of every kind: salt is how they keep"
+salty,%achar%,,
+salty,%achaar%,,
+salty,%aachar%,,
+salty,%papad%,,
+salty,%pappad%,,
+salty,%namkeen%,namkeen daliya%;vegetable namkeen jave%,"savoury snacks; namkeen daliya and jave are home-cooked dishes"
+salty,sev (%,,"fried gram-flour noodles (sev, omapodi)"
+salty,%mathri%,,"salted fried crackers"
+salty,%khakhra%,,
+salty,%chaat%,,"chaat masala is mostly black salt"
+salty,bhel puri%,,
+salty,%chips%,fried fish and chips%,"packet chips; fish and chips is fried, not a snack"
+salty,aloo bhujia%,,"the packet snack; mooli and bathua bhujia are cooked vegetables, left alone"
+salty,bikaneri bhujia%,,
+salty,%salami%,,"cured meats"
+salty,%sausage%,,
+salty,%bacon%,,
+salty,%pizza%,,
+salty,%ketchup%,,
+salty,cheese straws%,,
+salty,savoury cheese horns%,,
+fried,french fries%,,"not fried-corrected: USDA's numbers already include the oil"
+fried,fried egg%,,
+fried,fried chicken%,,

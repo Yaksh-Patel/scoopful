@@ -1,6 +1,7 @@
 # Status — Plan 2
 
-**Current chunk:** none planned. Appearance (chunks 38–43) is done and released as 1.2; the Backlog is what's left. Appearance scoped and decided 2026-11-13: chunks 38–43 in PLAN.md, with scope and
+**Current chunk:** 45 (About you and the marks). Chunk 44 is done: saturated fat end to end, `food_tags`, `food/Watch.kt`. Health conditions were scoped 2026-11-18 as chunks 44–45 in PLAN.md; decisions in
+`docs/brainstorming/health-conditions.md`. Appearance scoped and decided 2026-11-13: chunks 38–43 in PLAN.md, with scope and
 decisions in `docs/brainstorming/appearance.md`.
 - **Chunk 38 (done 2026-11-13):** You → Appearance has a pinned live preview, plus corners, cards, buttons, font, density, motion and haptics.
 - **Defaults** are pixel-identical to 1.1, compared on the AVD across 5 screens in light and dark.

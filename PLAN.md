@@ -368,6 +368,62 @@ Built as planned, plus these decisions:
 
 ---
 
+## Health conditions (scoped 2026-11-18)
+
+Scope and decisions: `docs/brainstorming/health-conditions.md` ("Agreed scope"). A tick in You → About you (diabetes
+or prediabetes, high BP, high cholesterol) **marks foods to watch** when logged, on the confirmation chips, the logged
+rows and the meal headers. It also **adds that condition's figures** to the day. The marks come from fixed rules in
+code, never from the model. Not medical advice: the app never sets limits by itself.
+
+| Ticked | Marked | Day figures |
+|---|---|---|
+| Diabetes / prediabetes | High sugar: free sugar > 22.5 g per 100 g (drinks > 11.25 g per 100 ml) | free sugar (carbs and fibre already show) |
+| High BP | Salty: a curated name list (`tools/watch_tags.csv`) | salty items today |
+| High cholesterol | High sat fat (> 5 g per 100 g; drinks > 2.5) or fried (fried-corrected rows plus the list) | saturated fat (cholesterol already shows) |
+
+### Chunk 44 — Watch data · `opus` · ✅ DONE 2026-11-18
+Built as below, plus these decisions:
+- **Sugary drinks:** marked from 5 g free sugar per 100 ml, the UK Soft Drinks Industry Levy line. The traffic light's 11.25 g would leave cola (9.9) unmarked.
+- **Tags:** 128 fried (125 corrections plus French fries, fried egg, fried chicken) and 35 salty. "Bhujia" only matches the snack, not mooli or bathua bhujia.
+- **My foods and online foods:** saturated fat is unknown for now.
+
+- **Saturated fat end to end:**
+  - `Nutrients.satFatG`, nullable: null means unknown, shown as "–", never 0.
+  - Read from the food database's `food_nutrients.sfa_mg` (INDB has it for every dish, already scaled by the fried-food
+    correction).
+  - USDA staples get nutrient 1258 in `build_db.py`.
+  - Composites and recipes sum their parts, and are unknown if any part is.
+  - Log DB v7: entries and My foods snapshot it. Older entries stay unknown.
+- **Tags:** a new `food_tags(food_code, tag)` table in the food database (`fried`, `salty`):
+  - fried: the fried-corrected rows, plus name patterns.
+  - salty: name patterns in `tools/watch_tags.csv` (with exceptions).
+  - Listed in `evals/db-audit.md` for Yaksh to review.
+  - Bump `FoodDatabase.VERSION`.
+- **`food/Watch.kt`, pure:** `Condition`, `Mark`, and `Watch.marks(per100g, tags, liquid)`, plus the per-day figures.
+  - Thresholds: UK front-of-pack "high" levels, checked at build time.
+  - Drinks: decided by the unit (glass, cup, ml, litre, bottle, can).
+- **Done when:**
+  - JVM tests on the real DB: gulab jamun high sugar, samosa fried, achar salty, roti and dal unmarked, a cola high sugar.
+  - The log migration is tested.
+  - The audit lists every tagged food.
+
+### Chunk 45 — About you and the marks · `sonnet`, wording on `opus`
+- **You → About you:**
+  - Three checkboxes, each with a line on what it turns on.
+  - "Not medical advice: check limits with your doctor."
+  - Stored as the `health_conditions` pref, so backups carry it.
+- **Marks for the ticked conditions only:**
+  - On the confirmation chips before saving.
+  - A tag on each logged row, and "N to watch" on the meal header.
+  - Screen readers hear them.
+  - Quiet ink and accent, never red. Wording: "to watch".
+- **Day figures:** a row under the hero, shown whenever a condition is ticked (whatever the Appearance extras switch
+  says): Free sugar, Salty items, Sat fat.
+- **Done when:** the AVD shows each condition in light and dark mode, on an empty day and a day with marked foods, and
+  at 1.3× font. Yaksh judges the chip marks on the phone and may ask for them to be removed.
+
+---
+
 ## Backlog (after chunk 30; Yaksh, 2026-10-26: "look at them after you finish")
 
 Ordered roughly by value. Each is small unless marked.

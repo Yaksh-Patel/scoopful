@@ -28,6 +28,8 @@ data class Food(
     /** Per-food unit overrides: grams in one unit (tools/portions.csv). */
     val unitGrams: Map<String, Double> = emptyMap(),
     val parts: List<Part> = emptyList(),
+    /** "salty", "fried" (food_tags, chunk 44): what the health conditions mark. A composite has its parts' too. */
+    val tags: Set<String> = emptySet(),
 ) {
     data class Part(val food: Food, val quantity: Double, val unit: String)
 
@@ -52,9 +54,13 @@ class FoodLoader(private val sql: SqlReader) {
             servingUnit = r[3] as String?,
             servingGrams = (r[4] as Number?)?.toDouble(),
             per100g = (r[5] as Number?)?.let {
-                Nutrients(it.toDouble(), r[6].dbl(), r[7].dbl(), r[8].dbl(), r[9].orNull(), r[10].orNull(), r[11].orNull())
+                Nutrients(
+                    it.toDouble(), r[6].dbl(), r[7].dbl(), r[8].dbl(), r[9].orNull(), r[10].orNull(), r[11].orNull(),
+                    r[12].orNull()?.div(Nutrients.MG_PER_G),
+                )
             },
             unitGrams = units,
+            tags = sql.rows("SELECT tag FROM food_tags WHERE food_code = ?", arrayOf(code)).map { it[0] as String }.toSet(),
         )
         if (r[2] != "composite") return food
         val parts = sql.rows(
@@ -66,10 +72,11 @@ class FoodLoader(private val sql: SqlReader) {
     }
 
     private fun composite(shell: Food, parts: List<Food.Part>): Food {
+        val withTags = shell.copy(tags = shell.tags + parts.flatMap { it.food.tags })
         val estimates = parts.map { Nutrition.estimate(it.food, it.quantity, it.unit) }
-        if (estimates.any { it == null }) return shell.copy(parts = parts)
+        if (estimates.any { it == null }) return withTags.copy(parts = parts)
         val total = Nutrition.whole(estimates.map { it!! })
-        return shell.copy(servingGrams = total.grams, per100g = total.nutrients * (100 / total.grams), parts = parts)
+        return withTags.copy(servingGrams = total.grams, per100g = total.nutrients * (100 / total.grams), parts = parts)
     }
 
     private fun Any?.dbl() = (this as Number?)?.toDouble() ?: 0.0
@@ -79,7 +86,9 @@ class FoodLoader(private val sql: SqlReader) {
     companion object {
         private const val FOOD_SQL =
             "SELECT food_code, name, dataset, serving_unit, serving_grams, " +
-                "energy_kcal, protein_g, carb_g, fat_g, freesugar_g, fibre_g, cholesterol_mg FROM foods WHERE food_code = ?"
+                "energy_kcal, protein_g, carb_g, fat_g, freesugar_g, fibre_g, cholesterol_mg, " +
+                "(SELECT per_100g FROM food_nutrients n WHERE n.food_code = foods.food_code AND n.nutrient = 'sfa_mg') " +
+                "FROM foods WHERE food_code = ?"
     }
 }
 
@@ -149,7 +158,7 @@ class FoodDatabase(
 
     companion object {
         private const val ASSET = "thali-foods.db"
-        private const val VERSION = 5
+        private const val VERSION = 6
 
         /** Must stay identical to `norm()` in tools/build_db.py, or lookups silently miss. */
         fun normalise(term: String) = term.lowercase().replace(Regex("[^a-z0-9]"), "")

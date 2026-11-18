@@ -18,6 +18,7 @@ foods, names, roles and which correction applies; they never carry a nutrient va
   portions.csv         per-food unit overrides (a handful of nuts, one coconut's water)
   composites.csv       plates and drinks made of other foods (chole bhature...)
   cholesterol_gaps.csv INDB rows whose cholesterol leaves out milk, paneer or mutton: stored NULL
+  watch_tags.csv       foods tagged salty or fried for the health conditions (chunk 44); names only, no numbers
 Corrections keep INDB's original values in food_corrections. Each build writes
 evals/db-audit.md (generated; don't edit) and fails on any implausible row nobody decided on.
 """
@@ -173,7 +174,7 @@ def add_terms(db, code, terms, kind):
 USDA_ROOT = 'FoodData_Central_sr_legacy_food_csv_2018-04/'
 # SR Legacy nutrient ids. Fibre, sugar and cholesterol may be absent for some foods; energy and macros may not.
 USDA_NUTRIENTS = {'1008': 'energy_kcal', '1003': 'protein_g', '1005': 'carb_g', '1004': 'fat_g',
-                  '1079': 'fibre_g', '2000': 'totalsugar_g', '1253': 'cholesterol_mg'}
+                  '1079': 'fibre_g', '2000': 'totalsugar_g', '1253': 'cholesterol_mg', '1258': 'sfa_g'}
 
 
 class Usda:
@@ -232,6 +233,10 @@ def ingest_usda(db, usda, staples):
             db.execute('INSERT INTO food_nutrients VALUES (?,?,?,?)',
                        (code, 'totalsugar_g', round(n['totalsugar_g'], 2),
                         round(n['totalsugar_g'] * grams / 100, 2)))
+        # Saturated fat in INDB's unit (mg), so the app reads one nutrient for both sources (chunk 44).
+        if 'sfa_g' in n:
+            mg = n['sfa_g'] * 1000
+            db.execute('INSERT INTO food_nutrients VALUES (?,?,?,?)', (code, 'sfa_mg', round(mg, 1), round(mg * grams / 100, 1)))
         add_terms(db, code, [s['name']] + s['synonyms'].split(';'), 'usda')
     return len(staples)
 
@@ -429,6 +434,14 @@ def write_audit(db):
             'INDB left out the milk, paneer, khoa or mutton (tools/cholesterol_gaps.csv). The app shows "-".', '',
             '| code | food |', '|---|---|']
     out += [f'| {c} | {n} |' for c, n in gaps]
+    tagged = q("""SELECT t.tag, f.food_code, f.name, coalesce(f.correction, '') FROM food_tags t JOIN foods f USING (food_code)
+                 ORDER BY t.tag, f.name""")
+    out += ['', f'## Watch tags ({len(tagged)})', '',
+            'Marked for a ticked health condition (chunk 44): salty for high BP, fried for high cholesterol. '
+            'From tools/watch_tags.csv and every fried correction.', '',
+            '| tag | code | food | from |', '|---|---|---|---|']
+    out += [f'| {t} | {c} | {n} | {"fried correction" if k.startswith("fried:") and t == "fried" else "watch_tags.csv"} |'
+            for t, c, n, k in tagged]
     out += ['', '## Not offered by the matcher', '', '| code | food | role |', '|---|---|---|']
     out += [f'| {c} | {n} | {r} |' for c, n, r in q("SELECT food_code, name, role FROM foods WHERE role != 'dish' ORDER BY role, name")]
     out += ['', '## Still worth a look (report only, nothing fails)', '',
@@ -490,6 +503,11 @@ SCHEMA = '''
         note TEXT,
         PRIMARY KEY (food_code, unit)
     );
+    CREATE TABLE food_tags (         -- tools/watch_tags.csv + fried corrections: salty | fried (chunk 44)
+        food_code TEXT NOT NULL REFERENCES foods(food_code),
+        tag TEXT NOT NULL,
+        PRIMARY KEY (food_code, tag)
+    );
     CREATE TABLE composite_parts (   -- tools/composites.csv; one serving of the composite
         composite_code TEXT NOT NULL REFERENCES foods(food_code),
         seq INTEGER NOT NULL,
@@ -500,6 +518,24 @@ SCHEMA = '''
     );
     CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
 '''
+
+
+WATCH_TAGS = {'salty', 'fried'}
+
+
+def add_watch_tags(db, rules):
+    """Tag dishes salty or fried (chunk 44): every fried-corrected row, then tools/watch_tags.csv's name patterns."""
+    db.execute("INSERT INTO food_tags SELECT food_code, 'fried' FROM foods WHERE correction LIKE 'fried:%'")
+    for r in rules:
+        if r['tag'] not in WATCH_TAGS:
+            sys.exit(f'watch_tags.csv: unknown tag {r["tag"]!r} (one of {sorted(WATCH_TAGS)})')
+        excepts = [e for e in r['except'].split(';') if e]
+        for (code, name) in db.execute("SELECT food_code, name FROM foods WHERE role = 'dish' AND lower(name) LIKE ?",
+                                       (r['pattern'],)).fetchall():
+            if any(db.execute('SELECT ? LIKE ?', (name.lower(), e)).fetchone()[0] for e in excepts):
+                continue
+            db.execute('INSERT OR IGNORE INTO food_tags VALUES (?, ?)', (code, r['tag']))
+    return db.execute('SELECT count(*) FROM food_tags').fetchone()[0]
 
 
 def build(xlsx, db_path, usda_zip):
@@ -561,6 +597,7 @@ def build(xlsx, db_path, usda_zip):
     apply_cholesterol_gaps(db, read_csv('cholesterol_gaps.csv'))
     add_portions(db, portions, usda)
     composite_n = add_composites(db, composites)
+    tags_n = add_watch_tags(db, read_csv('watch_tags.csv'))
 
     # Last, so a manual name can point at a USDA staple or a composite too.
     manual = 0
@@ -579,6 +616,7 @@ def build(xlsx, db_path, usda_zip):
         ('indb_foods', str(len(rows))),
         ('manual_synonyms', str(manual)),
         ('composites', str(composite_n)),
+        ('watch_tags', str(tags_n)),
     ])
     db.commit()
     audit = write_audit(db)

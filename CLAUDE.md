@@ -126,6 +126,10 @@ If you ever find yourself asking the model for a calorie count, the design has g
   Android 8). Buttons open MainActivity with a `WidgetAction` extra; AppGraph redraws it after every save and glass of water.
   Picker preview `drawable-nodpi/widget_preview.png` is an AVD screenshot: re-take it when the widget changes. "Can't load
   widget" right after `adb install -r` is the launcher holding the old APK path: `am force-stop` the launcher.
+- Health conditions (chunks 44–45): `food/Watch.kt`, pure. A ticked `Condition` shows its `Mark`s (high sugar, salty, fried, high
+  sat fat) from fixed per-100 g thresholds and the food DB's `food_tags` (`tools/watch_tags.csv` plus fried corrections), never
+  from the model. Saturated fat: `Nutrients.satFatG` (INDB `food_nutrients.sfa_mg`, USDA 1258); log DB v7 snapshots it.
+  INDB sodium leaves out cooking salt, so salt is a tag, never a summed figure.
 - Water (chunk 32): log DB v5 `water(day, ml)`, `ui/today/WaterCard.kt`. Reminders: `remind/` (inexact 15-min alarms,
   only when that meal has nothing logged), You → Reminders.
 - Next-meal suggestions (chunks 36–37): `log/Suggestions.kt`, pure; least-recently-eaten **per dish**, staples ignored. Reference

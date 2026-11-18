@@ -60,10 +60,10 @@ class LogSchemaTest {
 
             LogSchema.upgrade(1) { c.exec(it) }
 
-            // Every v1 column as it was; the columns added since (fibre, cholesterol) are unknown.
+            // Every v1 column as it was; the columns added since (fibre, cholesterol, saturated fat) are unknown.
             val after = c.rows("SELECT * FROM entries")
             assertEquals(before, after.map { it.take(before[0].size) })
-            assertEquals(listOf(listOf(null, null)), after.map { it.drop(before[0].size) })
+            assertEquals(listOf(listOf(null, null, null)), after.map { it.drop(before[0].size) })
             c.exec(
                 "INSERT INTO my_foods (name, kcal, protein_g, carb_g, fat_g, free_sugar_g, serving_unit, serving_grams, source, created) " +
                     "VALUES ('Chips', 500, 7, 50, 30, NULL, 'packet', 30, 'label', '2026-10-22')",
@@ -113,8 +113,8 @@ class LogSchemaTest {
 
             LogSchema.upgrade(3) { c.exec(it) }
 
-            assertEquals(listOf(listOf<Any?>(210.0, null, null)), c.rows("SELECT kcal, fibre_g, cholesterol_mg FROM entries"))
-            assertEquals(listOf(listOf<Any?>(null, null)), c.rows("SELECT fibre_g, cholesterol_mg FROM my_foods"))
+            assertEquals(listOf(listOf<Any?>(210.0, null, null, null)), c.rows("SELECT kcal, fibre_g, cholesterol_mg, sat_fat_g FROM entries"))
+            assertEquals(listOf(listOf<Any?>(null, null, null)), c.rows("SELECT fibre_g, cholesterol_mg, sat_fat_g FROM my_foods"))
         }
     }
 

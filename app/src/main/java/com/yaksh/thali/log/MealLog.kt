@@ -232,6 +232,7 @@ class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatcher
         put("free_sugar_g", per100g.freeSugarG)
         put("fibre_g", per100g.fibreG)
         put("cholesterol_mg", per100g.cholesterolMg)
+        put("sat_fat_g", per100g.satFatG)
         put("serving_unit", servingUnit)
         put("serving_grams", servingGrams)
         put("source", source)
@@ -247,7 +248,7 @@ class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatcher
             name = getString(col("name")),
             per100g = Nutrients(
                 getDouble(col("kcal")), getDouble(col("protein_g")), getDouble(col("carb_g")), getDouble(col("fat_g")),
-                dblOrNull("free_sugar_g"), dblOrNull("fibre_g"), dblOrNull("cholesterol_mg"),
+                dblOrNull("free_sugar_g"), dblOrNull("fibre_g"), dblOrNull("cholesterol_mg"), dblOrNull("sat_fat_g"),
             ),
             servingUnit = getString(col("serving_unit")),
             servingGrams = dblOrNull("serving_grams"),
@@ -279,6 +280,7 @@ class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatcher
         put("free_sugar_g", nutrients.freeSugarG)
         put("fibre_g", nutrients.fibreG)
         put("cholesterol_mg", nutrients.cholesterolMg)
+        put("sat_fat_g", nutrients.satFatG)
         put("input", input)
     }
 
@@ -299,7 +301,7 @@ class MealLog(context: Context, private val io: CoroutineDispatcher = Dispatcher
             grams = dbl("grams"),
             nutrients = Nutrients(
                 dbl("kcal"), dbl("protein_g"), dbl("carb_g"), dbl("fat_g"),
-                dblOrNull("free_sugar_g"), dblOrNull("fibre_g"), dblOrNull("cholesterol_mg"),
+                dblOrNull("free_sugar_g"), dblOrNull("fibre_g"), dblOrNull("cholesterol_mg"), dblOrNull("sat_fat_g"),
             ),
             input = str("input"),
         )

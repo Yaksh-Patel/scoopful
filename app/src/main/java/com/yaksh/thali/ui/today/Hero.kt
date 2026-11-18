@@ -35,6 +35,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yaksh.thali.MacroStyle
+import com.yaksh.thali.food.Condition
+import com.yaksh.thali.food.WatchDay
 import com.yaksh.thali.food.Nutrients
 import com.yaksh.thali.goal.Goal
 import com.yaksh.thali.log.Amounts
@@ -65,6 +67,8 @@ fun DayHero(
     unknowns: Unknowns = Unknowns.NONE,
     /** The day's sittings ([com.yaksh.thali.log.Days.sittings]), for the Meal timeline. */
     sittings: List<Sitting> = emptyList(),
+    /** What the ticked health conditions add (chunk 45); null when nothing is ticked. */
+    watch: Pair<Set<Condition>, WatchDay>? = null,
 ) {
     val look = Thali.look
     val proteinGoal = goals[Goal.PROTEIN] ?: 0
@@ -77,6 +81,8 @@ fun DayHero(
                 }
                 if (proteinGoal > 0 && look.proteinTrack) add { ProteinGoal(total.proteinG, proteinGoal) }
                 if (look.extras) add { MoreRow(total, goals, unknowns) }
+                // The ticked conditions' figures show whatever the extras switch says: they were asked for by name.
+                watch?.let { (conditions, day) -> add { WatchFigures(day, conditions) } }
             }
             rows.forEachIndexed { i, row ->
                 // The first row sits a little further from the tracker than the rows from each other.

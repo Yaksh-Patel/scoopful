@@ -1,6 +1,8 @@
 # Status — Plan 2
 
-**Current chunk:** 45 (About you and the marks). Chunk 44 is done: saturated fat end to end, `food_tags`, `food/Watch.kt`. Health conditions were scoped 2026-11-18 as chunks 44–45 in PLAN.md; decisions in
+**Current chunk:** none planned. Health conditions (chunks 44–45) are done: You → About you ticks diabetes, high BP or high
+cholesterol, and Today marks foods to watch and adds their figures. Not yet in a release (1.2 predates it).
+**Phone check to add:** the marks on the confirmation chips. Yaksh may ask for them to be removed (2026-11-18). Health conditions were scoped 2026-11-18 as chunks 44–45 in PLAN.md; decisions in
 `docs/brainstorming/health-conditions.md`. Appearance scoped and decided 2026-11-13: chunks 38–43 in PLAN.md, with scope and
 decisions in `docs/brainstorming/appearance.md`.
 - **Chunk 38 (done 2026-11-13):** You → Appearance has a pinned live preview, plus corners, cards, buttons, font, density, motion and haptics.

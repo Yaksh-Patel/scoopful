@@ -7,6 +7,7 @@ import com.yaksh.thali.AppGraph
 import com.yaksh.thali.goal.Goal
 import com.yaksh.thali.Settings
 import com.yaksh.thali.food.Candidate
+import com.yaksh.thali.food.Condition
 import com.yaksh.thali.food.FoodDatabase
 import com.yaksh.thali.food.FoodMatcher
 import com.yaksh.thali.food.LabelForm
@@ -177,6 +178,14 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
 
     /** Any day's log, for the page swiped onto; [day]'s for the one on screen. */
     fun entriesOn(d: LocalDate): Flow<List<LogEntry>> = log.day(d)
+
+    /** Health conditions ticked in About you (chunk 45): nothing ticked, no marks. */
+    val conditions: StateFlow<Set<Condition>> = settings.conditions
+
+    /** The tags ("salty", "fried") of each food logged on [d], by code, for the marks. Food lookups are main-safe. */
+    fun tagsOn(d: LocalDate): Flow<Map<String, Set<String>>> = log.day(d).map { es ->
+        es.map { it.foodCode }.distinct().associateWith { foods.food(it)?.tags.orEmpty() }
+    }
 
     /** The target [d] had (Settings.targetHistory), so a past page shows its own. */
     fun targetOn(d: LocalDate): Flow<Int> = settings.targetHistory.map { it.on(d) }

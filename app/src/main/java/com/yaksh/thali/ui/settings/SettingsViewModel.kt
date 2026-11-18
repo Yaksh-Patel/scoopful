@@ -42,6 +42,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     private val settings = graph.settings
     val suggestionsOn = settings.suggestionsOn
     val hiddenMeals = settings.hiddenMeals
+    val conditions = settings.conditions
 
     val theme: StateFlow<ThemeChoice> = settings.theme
     val targetKcal: StateFlow<Int> = settings.targetKcal

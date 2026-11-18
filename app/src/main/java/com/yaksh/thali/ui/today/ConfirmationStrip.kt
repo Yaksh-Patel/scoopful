@@ -54,6 +54,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.yaksh.thali.food.Condition
+import com.yaksh.thali.food.Mark
+import com.yaksh.thali.food.Watch
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yaksh.thali.food.Candidate
@@ -92,6 +95,8 @@ fun ConfirmationStrip(
     actions: DraftActions,
     modifier: Modifier = Modifier,
     saveLabel: String = "Save to log",
+    /** Health conditions ticked in About you (chunk 45): each chip shows what they'd watch, before saving. */
+    conditions: Set<Condition> = emptySet(),
 ) {
     val shape = Thali.shapes.r(28.dp)
     Surface(
@@ -122,7 +127,7 @@ fun ConfirmationStrip(
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                draft.items.forEachIndexed { i, item -> key(item.key) { Arriving(i) { DraftChip(item, actions) } } }
+                draft.items.forEachIndexed { i, item -> key(item.key) { Arriving(i) { DraftChip(item, actions, conditions) } } }
                 if (parsing) repeat(if (draft.isEmpty) 3 else 1) { Placeholder(widths[it]) }
             }
             if (!draft.isEmpty) {
@@ -168,7 +173,7 @@ private fun Placeholder(width: Dp) {
 }
 
 @Composable
-private fun DraftChip(item: DraftItem, actions: DraftActions) {
+private fun DraftChip(item: DraftItem, actions: DraftActions, conditions: Set<Condition>) {
     var open by remember { mutableStateOf(false) }
     val state = item.state
     val source = remember { MutableInteractionSource() }
@@ -205,6 +210,7 @@ private fun DraftChip(item: DraftItem, actions: DraftActions) {
                         style = MaterialTheme.typography.labelSmall,
                         color = if (state == DraftState.OK) Thali.textSecondary else Thali.accentText,
                     )
+                    WatchTags(chipMarks(item, conditions), Modifier.padding(top = 4.dp))
                 }
             }
         }
@@ -217,6 +223,17 @@ private fun DraftChip(item: DraftItem, actions: DraftActions) {
             ChipMenu(item, actions, close = { open = false })
         }
     }
+}
+
+/**
+ * What the ticked conditions would watch in this item, judged as it would be saved: its numbers per 100 g after any
+ * sugar change ("kam cheeni") and its food's tags. Nothing until the food and amount are known.
+ */
+private fun chipMarks(item: DraftItem, conditions: Set<Condition>): List<Mark> {
+    if (conditions.isEmpty()) return emptyList()
+    val food = item.food ?: return emptyList()
+    val e = item.estimate?.takeIf { it.grams > 0 } ?: return emptyList()
+    return Watch.shown(Watch.marks(e.nutrients * (100 / e.grams), food.tags, item.unit), conditions)
 }
 
 private fun chipNote(item: DraftItem): String {

@@ -129,7 +129,8 @@ If you ever find yourself asking the model for a calorie count, the design has g
 - Health conditions (chunks 44–45): `food/Watch.kt`, pure. A ticked `Condition` shows its `Mark`s (high sugar, salty, fried, high
   sat fat) from fixed per-100 g thresholds and the food DB's `food_tags` (`tools/watch_tags.csv` plus fried corrections), never
   from the model. Saturated fat: `Nutrients.satFatG` (INDB `food_nutrients.sfa_mg`, USDA 1258); log DB v7 snapshots it.
-  INDB sodium leaves out cooking salt, so salt is a tag, never a summed figure.
+  INDB sodium leaves out cooking salt, so salt is a tag, never a summed figure. UI: You → About you (`health_conditions` pref),
+  `ui/today/WatchUi.kt` (tags on chips, rows and meal headers; the figures row under the hero). Nothing ticked draws as before.
 - Water (chunk 32): log DB v5 `water(day, ml)`, `ui/today/WaterCard.kt`. Reminders: `remind/` (inexact 15-min alarms,
   only when that meal has nothing logged), You → Reminders.
 - Next-meal suggestions (chunks 36–37): `log/Suggestions.kt`, pure; least-recently-eaten **per dish**, staples ignored. Reference

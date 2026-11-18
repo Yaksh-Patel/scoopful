@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.SoupKitchen
@@ -113,6 +114,7 @@ private enum class Page(val title: String, val icon: ImageVector) {
     SUGGESTIONS("Meal suggestions", Icons.Rounded.TipsAndUpdates),
     BACKUP("Backup & export", Icons.Rounded.CloudUpload),
     HEALTH("Health Connect", Icons.Rounded.Favorite),
+    ABOUT_YOU("About you", Icons.Rounded.Person),
     GOALS("Goals", Icons.Rounded.Flag),
     PORTIONS("Your portions", Icons.Rounded.SoupKitchen),
     MY_FOODS("My foods", Icons.Rounded.Bookmarks),
@@ -174,6 +176,7 @@ fun SettingsScreen(onWeight: () -> Unit, vm: SettingsViewModel = viewModel()) {
                 Page.SUGGESTIONS -> SuggestionsPage()
                 Page.BACKUP -> BackupPage()
                 Page.HEALTH -> HealthPage()
+                Page.ABOUT_YOU -> AboutYouPage()
             }
         }
     }
@@ -244,8 +247,10 @@ private fun Home(vm: SettingsViewModel, onWeight: () -> Unit, open: (Page) -> Un
     val rows by vm.cloudRows.collectAsStateWithLifecycle()
     val suggestionsOn by vm.suggestionsOn.collectAsStateWithLifecycle()
     val hiddenMeals by vm.hiddenMeals.collectAsStateWithLifecycle()
+    val conditions by vm.conditions.collectAsStateWithLifecycle()
 
     Group {
+        Entry(Page.ABOUT_YOU, conditionsSummary(conditions), open)
         Entry(Page.GOALS, "${Amounts.kcal(target.toDouble())} kcal a day" + goalsSummary(goals), open)
         Row(
             Modifier.fillMaxWidth().springClick(onClick = onWeight).padding(horizontal = 16.dp, vertical = 14.dp),

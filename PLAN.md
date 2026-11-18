@@ -407,7 +407,10 @@ Built as below, plus these decisions:
   - The log migration is tested.
   - The audit lists every tagged food.
 
-### Chunk 45 — About you and the marks · `sonnet`, wording on `opus`
+### Chunk 45 — About you and the marks · `sonnet`, wording on `opus` · ✅ DONE 2026-11-18
+- **Built as below.** The pieces: `ui/settings/AboutYouPage.kt`, `ui/today/WatchUi.kt` (`DayWatch`, `WatchTags`, `WatchFigures`), and the chips in `ConfirmationStrip`.
+- **Checked on the AVD:** a seeded day with every mark, one condition ticked, none ticked (draws as before), dark mode at 1.3×, an empty day, and a search-picked gulab jamun chip marked before saving.
+
 - **You → About you:**
   - Three checkboxes, each with a line on what it turns on.
   - "Not medical advice: check limits with your doctor."

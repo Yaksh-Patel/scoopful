@@ -119,6 +119,9 @@ import com.yaksh.thali.food.LabelForm
 import com.yaksh.thali.goal.Goal
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.TodayCard
+import com.yaksh.thali.food.Condition
+import com.yaksh.thali.food.Mark
+import com.yaksh.thali.food.Watch
 import com.yaksh.thali.log.Days
 import com.yaksh.thali.log.LogEntry
 import com.yaksh.thali.log.Meal
@@ -153,6 +156,7 @@ fun TodayScreen(
     onCopyMeal: ((List<LogEntry>) -> Unit)? = null,
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val conditions by vm.conditions.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var editingTarget by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
@@ -229,7 +233,7 @@ fun TodayScreen(
                     enter = expandVertically(spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow)) + fadeIn(),
                     exit = shrinkVertically(spring(stiffness = Spring.StiffnessMedium)) + fadeOut(),
                 ) {
-                    ConfirmationStrip(ui.draft, ui.parsing, ui.readBy, actions, saveLabel = saveLabel(ui.day, ui.today))
+                    ConfirmationStrip(ui.draft, ui.parsing, ui.readBy, actions, saveLabel = saveLabel(ui.day, ui.today), conditions = conditions)
                 }
                 AnimatedVisibility(
                     visible = ui.draft.isEmpty && !ui.parsing && ui.input.isBlank() && (ui.usuals.isNotEmpty() || ui.mealCopy != null),
@@ -309,6 +313,7 @@ fun TodayScreen(
                         onCopyMeal = onCopyMeal.takeIf { d != ui.today },
                         next = ui.next.takeIf { d == ui.today },
                         nextActions = nextActions,
+                        conditions = conditions,
                     )
                 }
             }
@@ -341,8 +346,10 @@ private fun DayPage(
     onCopyMeal: ((List<LogEntry>) -> Unit)?,
     next: NextMealUi?,
     nextActions: NextMealActions,
+    conditions: Set<Condition>,
 ) {
     val entries by remember(day) { vm.entriesOn(day) }.collectAsStateWithLifecycle(null)
+    val tags by remember(day) { vm.tagsOn(day) }.collectAsStateWithLifecycle(emptyMap())
     val target by remember(day) { vm.targetOn(day) }.collectAsStateWithLifecycle(targetFallback)
     val goals by remember(day) { vm.goalsOn(day) }.collectAsStateWithLifecycle(emptyMap())
     val water by remember(day) { vm.waterOn(day) }.collectAsStateWithLifecycle(0.0)
@@ -362,6 +369,7 @@ private fun DayPage(
         openEntryId = openEntryId,
         onCopyMeal = onCopyMeal,
         nextMeal = next?.let { n -> { m: Modifier -> NextMealCard(n, nextActions, m) } },
+        watch = conditions.takeIf { it.isNotEmpty() }?.let { DayWatch(it, tags) },
     )
 }
 
@@ -394,11 +402,14 @@ fun DayLog(
     onCopyMeal: ((List<LogEntry>) -> Unit)? = null,
     /** Today: the next-meal card, under the day's numbers. */
     nextMeal: (@Composable (Modifier) -> Unit)? = null,
+    /** The ticked health conditions and the day's food tags (chunk 45); null when nothing is ticked. */
+    watch: DayWatch? = null,
 ) {
     val total = remember(entries) { Days.total(entries.orEmpty()) }
     val unknowns = remember(entries) { Days.unknowns(entries.orEmpty()) }
     val meals = remember(entries) { Days.byMeal(entries.orEmpty()) }
     val sittings = remember(entries) { Days.sittings(entries.orEmpty()) }
+    val watchDay = remember(entries, watch) { watch?.let { w -> Watch.day(entries.orEmpty()) { w.tags[it].orEmpty() } } }
     val layout = Thali.look.today
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -417,7 +428,10 @@ fun DayLog(
             val first = index == 0
             when (card) {
                 TodayCard.HERO -> item(key = "hero") {
-                    DayHero(total, targetKcal, onTargetTap, Modifier.padding(top = cardGap(first)).animateItem(), goals, unknowns, sittings)
+                    DayHero(
+                        total, targetKcal, onTargetTap, Modifier.padding(top = cardGap(first)).animateItem(), goals, unknowns, sittings,
+                        watch = watch?.let { w -> watchDay?.let { w.conditions to it } },
+                    )
                 }
                 TodayCard.NEXT -> nextMeal?.let { c -> item(key = "next") { c(Modifier.padding(top = cardGap(first)).animateItem()) } }
                 TodayCard.WATER -> onGlass?.let { glass ->
@@ -429,11 +443,15 @@ fun DayLog(
                     }
                     meals.forEach { (meal, items) ->
                         item(key = "meal-$meal") {
-                            MealHeader(meal, items, Modifier.padding(top = Thali.space(22.dp, 14.dp)).animateItem(), onCopy = onCopyMeal?.let { copy -> { copy(items) } })
+                            MealHeader(
+                                meal, items, Modifier.padding(top = Thali.space(22.dp, 14.dp)).animateItem(),
+                                onCopy = onCopyMeal?.let { copy -> { copy(items) } },
+                                toWatch = watch?.let { w -> items.count { w.marks(it).isNotEmpty() } } ?: 0,
+                            )
                         }
                         itemsIndexed(items, key = { _, e -> "entry-${e.id}" }) { i, e ->
                             EntryRow(e, first = i == 0, last = i == items.lastIndex, open = e.id == openEntryId, onTap = onEntryTap, onDelete = onEntryDelete,
-                                modifier = Modifier.animateItem())
+                                modifier = Modifier.animateItem(), marks = watch?.marks(e).orEmpty())
                         }
                     }
                 }
@@ -604,14 +622,14 @@ internal val Meal.icon: ImageVector
     }
 
 @Composable
-private fun MealHeader(meal: Meal, entries: List<LogEntry>, modifier: Modifier = Modifier, onCopy: (() -> Unit)? = null) {
+private fun MealHeader(meal: Meal, entries: List<LogEntry>, modifier: Modifier = Modifier, onCopy: (() -> Unit)? = null, toWatch: Int = 0) {
     Row(modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         IconBubble(meal.icon, size = 36.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(meal.label, style = MaterialTheme.typography.titleLarge)
             Text(
-                "${entries.size} ${if (entries.size == 1) "item" else "items"}",
+                "${entries.size} ${if (entries.size == 1) "item" else "items"}" + if (toWatch > 0) " · $toWatch to watch" else "",
                 style = MaterialTheme.typography.labelMedium,
                 color = Thali.textSecondary,
             )
@@ -639,6 +657,8 @@ private fun EntryRow(
     onTap: (LogEntry) -> Unit,
     onDelete: (LogEntry) -> Unit,
     modifier: Modifier = Modifier,
+    /** Why the ticked health conditions would watch this food (chunk 45); empty draws the row as before. */
+    marks: List<Mark> = emptyList(),
 ) {
     val big = Thali.shapes.radius(22.dp)
     val small = Thali.shapes.radius(6.dp)
@@ -679,6 +699,7 @@ private fun EntryRow(
                     Column(Modifier.weight(1f)) {
                         Text(Amounts.foodLabel(e.foodName), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text("${Amounts.grams(e.grams)} g", style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+                        WatchTags(marks, Modifier.padding(top = 4.dp))
                     }
                     Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 12.dp)) {
                         Text(Amounts.kcal(e.nutrients.kcal), style = MaterialTheme.typography.titleMedium)

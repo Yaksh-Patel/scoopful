@@ -3,6 +3,7 @@ package com.yaksh.thali
 import android.app.UiModeManager
 import android.content.Context
 import android.os.Build
+import com.yaksh.thali.food.Condition
 import com.yaksh.thali.food.Portions
 import com.yaksh.thali.goal.Activity
 import com.yaksh.thali.goal.Goal
@@ -65,6 +66,16 @@ class Settings(context: Context) {
     val suggestionsOn: StateFlow<Boolean> = _suggestionsOn.asStateFlow()
 
     /** Meals the user said never to suggest: [Suggestions.key] → how the card named it, for the You page's list. */
+    /** Health conditions ticked in You → About you (chunk 45): what Today marks and adds ([com.yaksh.thali.food.Watch]). */
+    private val _conditions = MutableStateFlow<Set<Condition>>(emptySet())
+    val conditions: StateFlow<Set<Condition>> = _conditions.asStateFlow()
+
+    suspend fun setCondition(condition: Condition, ticked: Boolean) {
+        val c = if (ticked) _conditions.value + condition else _conditions.value - condition
+        _conditions.value = c
+        withContext(Dispatchers.IO) { prefs.edit().putStringSet(CONDITIONS, c.map { it.name }.toSet()).apply() }
+    }
+
     private val _hiddenMeals = MutableStateFlow<Map<String, String>>(emptyMap())
     val hiddenMeals: StateFlow<Map<String, String>> = _hiddenMeals.asStateFlow()
 
@@ -165,6 +176,9 @@ class Settings(context: Context) {
         _healthConnect.value = prefs.getBoolean(HEALTH_CONNECT, false)
         _photoConsent.value = prefs.getBoolean(PHOTO_CONSENT, false)
         _suggestionsOn.value = prefs.getBoolean(SUGGESTIONS_ON, true)
+        // An unknown name (a later version's condition, in a restored backup) is skipped, not a crash.
+        _conditions.value = prefs.getStringSet(CONDITIONS, emptySet()).orEmpty()
+            .mapNotNull { n -> Condition.entries.firstOrNull { it.name == n } }.toSet()
         _hiddenMeals.value = prefs.getStringSet(HIDDEN_MEALS, emptySet()).orEmpty()
             .mapNotNull { it.split('\t', limit = 2).takeIf { p -> p.size == 2 }?.let { (k, l) -> k to l } }.toMap()
         val logDay = Days.logDay(LocalDateTime.now()).toString()
@@ -320,6 +334,7 @@ class Settings(context: Context) {
         private const val HEALTH_CONNECT = "health_connect"
         private const val PHOTO_CONSENT = "photo_consent"
         private const val SUGGESTIONS_ON = "suggestions_on"
+        private const val CONDITIONS = "health_conditions"
         private const val HIDDEN_MEALS = "hidden_meals"
         private const val SKIPPED_MEALS = "skipped_meals"
 

@@ -37,10 +37,11 @@ Facts photos); 5–10 of his own meals with what was in them, to score chunk 30.
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` (Gemini free tier: 20 calls/day/model).
 **Prompt c2 eval, 2026-11-14 (Yaksh asked):**
 - **Groq** (GPT-OSS 120B): **all 279 rows, 95.7% exact** (fresh 92.5%, dev 100%, holdout 95.5%), 0 false logs of 17, 0 model errors. Finished 2026-11-18.
-- **Gemini, fresh rows:**
-  - 3.5 Flash-Lite: all 40 fresh rows done, **92.5%** (3 dev rows too).
-  - 3.6 Flash: 32/40 fresh, **87.5%**.
-  - 3.1 Flash-Lite: 27/40 fresh, **85.2%**.
+- **Gemini, as of 2026-11-20** (all 40 fresh rows done on every model):
+  - 3.5 Flash-Lite: 83/279 rows, **96.4% exact**, fresh 92.5%, dev 100% (39/39).
+  - 3.6 Flash: 70/279, **91.4%**, fresh 87.5%.
+  - 3.1 Flash-Lite: 47/279, **89.4%**, fresh 90.0%.
+  - About 10–12 more days of free quota per model would finish the holdout rows. Only when Yaksh asks.
 - **All of them pass Nano's 82.5% gate**, with no false logs.
 - **Gemini latency:** often over the app's 10 s timeout (p50 8–11 s on the Flash models; p95 30–50 s). The rotation and its timeout absorb this.
 - **Gemini's first pass** answered 1 row per model; Google was likely refusing under load. A second pass minutes later got 19–20 rows each.

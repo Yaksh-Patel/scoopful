@@ -2,22 +2,22 @@
 
 prompt `c2-supplements` · model `gemini-3.1-flash-lite` · cloud (JVM on Mac) · golden `golden.jsonl` (279 rows)
 
-> ⚠️ **Partial run: 27 of 279 rows scored.** Blocked, not scored: 252 not run.
+> ⚠️ **Partial run: 47 of 279 rows scored.** Blocked, not scored: 232 not run.
 > Accuracy below is over the scored rows only, so treat it as indicative.
 
 | Metric | Value |
 |---|---|
-| Coverage (rows that actually ran) | 9.7% (27/279) |
-| **Exact rows** (everything right) | **85.2%** (23/27) |
-| Item precision / recall / **F1** | 1.000 / 0.967 / **0.983** |
+| Coverage (rows that actually ran) | 16.8% (47/279) |
+| **Exact rows** (everything right) | **89.4%** (42/47) |
+| Item precision / recall / **F1** | 1.000 / 0.984 / **0.992** |
 | Names matched only as spelling variants | 0 |
-| Quantity accuracy (matched items) | 96.3% (26/27) |
-| Unit accuracy (matched items) | 96.6% (28/29) |
-| Basis accuracy (stated/assumed/vague) | 93.1% (27/29) |
-| Sugar modifier | 100.0% (2/2) |
+| Quantity accuracy (matched items) | 98.2% (56/57) |
+| Unit accuracy (matched items) | 96.5% (55/57) |
+| Basis accuracy (stated/assumed/vague) | 96.7% (58/60) |
+| Sugar modifier | 100.0% (3/3) |
 | False logs (non-food input → items) | 0.0% (0/5) |
-| Model errors (bad/empty structured output) | 0 of 27 |
-| Latency p50 / p95 / max | 2323 / 48559 / 87049 ms |
+| Model errors (bad/empty structured output) | 0 of 47 |
+| Latency p50 / p95 / max | 2879 / 36635 / 87049 ms |
 
 
 ## Dev vs holdout vs fresh
@@ -28,17 +28,17 @@ prompt `c2-supplements` · model `gemini-3.1-flash-lite` · cloud (JVM on Mac) �
 
 | Rows | Scored | Exact | Item F1 | Unit | Basis |
 |---|---|---|---|---|---|
-| dev (39) | 0/39 | n/a | 0.000 | - | - |
+| dev (39) | 7/39 | 85.7% | 1.000 | 90.9% | 100.0% |
 | holdout (200) | 0/200 | n/a | 0.000 | - | - |
-| **fresh (40)** | 27/40 | 85.2% | 0.983 | 96.6% | 93.1% |
+| **fresh (40)** | 40/40 | 90.0% | 0.990 | 97.8% | 95.9% |
 
 ## By category
 
 | Category | Scored | Exact | Item F1 |
 |---|---|---|---|
-| fresh | 27/40 | 85.2% | 0.98 |
-| english | 0/25 | — | — |
-| hinglish | 0/40 | — | — |
+| english | 2/25 | 50.0% | 1.00 |
+| hinglish | 5/40 | 100.0% | 1.00 |
+| fresh | 40/40 | 90.0% | 0.99 |
 | hindi | 0/20 | — | — |
 | fractions | 0/20 | — | — |
 | measures | 0/15 | — | — |
@@ -53,8 +53,12 @@ prompt `c2-supplements` · model `gemini-3.1-flash-lite` · cloud (JVM on Mac) �
 | junk | 0/10 | — | — |
 | packaged | 0/6 | — | — |
 
-## Failures (4)
+## Failures (5)
 
+- `english-007` **a bowl of poha**
+  - expected: poha × 1 bowl
+  - got: poha × 1 plate
+  - why: poha: unit plate ≠ bowl
 - `fresh-001` **2 thepla aur chunda**
   - expected: thepla × 2 piece · chunda × 1 teaspoon
   - got: thepla × 2 piece · chunda × 1 katori

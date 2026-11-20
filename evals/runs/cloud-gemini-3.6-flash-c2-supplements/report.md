@@ -2,22 +2,22 @@
 
 prompt `c2-supplements` · model `gemini-3.6-flash` · cloud (JVM on Mac) · golden `golden.jsonl` (279 rows)
 
-> ⚠️ **Partial run: 52 of 279 rows scored.** Blocked, not scored: 227 not run.
+> ⚠️ **Partial run: 70 of 279 rows scored.** Blocked, not scored: 209 not run.
 > Accuracy below is over the scored rows only, so treat it as indicative.
 
 | Metric | Value |
 |---|---|
-| Coverage (rows that actually ran) | 18.6% (52/279) |
-| **Exact rows** (everything right) | **88.5%** (46/52) |
-| Item precision / recall / **F1** | 0.955 / 0.955 / **0.955** |
+| Coverage (rows that actually ran) | 25.1% (70/279) |
+| **Exact rows** (everything right) | **91.4%** (64/70) |
+| Item precision / recall / **F1** | 0.968 / 0.968 / **0.968** |
 | Names matched only as spelling variants | 0 |
-| Quantity accuracy (matched items) | 100.0% (61/61) |
-| Unit accuracy (matched items) | 95.1% (58/61) |
-| Basis accuracy (stated/assumed/vague) | 98.4% (63/64) |
-| Sugar modifier | 100.0% (3/3) |
-| False logs (non-food input → items) | 0.0% (0/5) |
-| Model errors (bad/empty structured output) | 0 of 52 |
-| Latency p50 / p95 / max | 10234.0 / 29745 / 35020 ms |
+| Quantity accuracy (matched items) | 100.0% (87/87) |
+| Unit accuracy (matched items) | 96.6% (85/88) |
+| Basis accuracy (stated/assumed/vague) | 98.9% (90/91) |
+| Sugar modifier | 100.0% (5/5) |
+| False logs (non-food input → items) | 0.0% (0/6) |
+| Model errors (bad/empty structured output) | 0 of 70 |
+| Latency p50 / p95 / max | 11958.5 / 66681 / 78446 ms |
 
 
 ## Dev vs holdout vs fresh
@@ -28,7 +28,7 @@ prompt `c2-supplements` · model `gemini-3.6-flash` · cloud (JVM on Mac) · gol
 
 | Rows | Scored | Exact | Item F1 | Unit | Basis |
 |---|---|---|---|---|---|
-| dev (39) | 12/39 | 91.7% | 1.000 | 94.1% | 100.0% |
+| dev (39) | 30/39 | 96.7% | 1.000 | 97.7% | 100.0% |
 | holdout (200) | 0/200 | n/a | 0.000 | - | - |
 | **fresh (40)** | 40/40 | 87.5% | 0.940 | 95.5% | 97.9% |
 
@@ -39,17 +39,17 @@ prompt `c2-supplements` · model `gemini-3.6-flash` · cloud (JVM on Mac) · gol
 | english | 2/25 | 50.0% | 1.00 |
 | hinglish | 5/40 | 100.0% | 1.00 |
 | hindi | 2/20 | 100.0% | 1.00 |
-| fractions | 3/20 | 100.0% | 1.00 |
+| fractions | 4/20 | 100.0% | 1.00 |
+| measures | 2/15 | 100.0% | 1.00 |
+| implicit | 2/15 | 100.0% | 1.00 |
+| multi | 2/20 | 100.0% | 1.00 |
+| combos | 2/12 | 100.0% | 1.00 |
+| noise | 1/14 | 100.0% | 1.00 |
+| typos | 1/12 | 100.0% | 1.00 |
+| counts | 2/10 | 100.0% | 1.00 |
+| negation | 4/10 | 100.0% | 1.00 |
+| staples | 1/10 | 100.0% | 1.00 |
 | fresh | 40/40 | 87.5% | 0.94 |
-| measures | 0/15 | — | — |
-| implicit | 0/15 | — | — |
-| multi | 0/20 | — | — |
-| combos | 0/12 | — | — |
-| noise | 0/14 | — | — |
-| typos | 0/12 | — | — |
-| counts | 0/10 | — | — |
-| negation | 0/10 | — | — |
-| staples | 0/10 | — | — |
 | junk | 0/10 | — | — |
 | packaged | 0/6 | — | — |
 

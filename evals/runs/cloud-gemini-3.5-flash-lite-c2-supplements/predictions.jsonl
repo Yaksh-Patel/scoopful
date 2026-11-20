@@ -62,3 +62,23 @@
 {"input":"pav bhaji","id":"combos-007","type":"row","started_ms":150653,"day":"2026-11-18","items":[{"unit":"plate","quantity":1,"name":"pav bhaji","basis":"assumed"}],"latency_ms":1386}
 {"input":"mom made aloo paratha, I ate 2","id":"noise-004","type":"row","started_ms":157662,"day":"2026-11-18","items":[{"unit":"piece","quantity":2,"name":"aloo paratha","basis":"stated"}],"latency_ms":1813}
 {"input":"had chai twice today","id":"noise-011","type":"row","started_ms":164672,"day":"2026-11-18","items":[{"unit":"cup","quantity":2,"name":"chai","basis":"stated"}],"latency_ms":7237}
+{"input":"2 chapatti and daal","id":"typos-001","type":"row","started_ms":0,"day":"2026-11-20","items":[{"unit":"piece","quantity":2,"name":"chapatti","basis":"stated"},{"unit":"katori","quantity":1,"name":"daal","basis":"assumed"}],"latency_ms":5781}
+{"input":"2 parathe","id":"typos-012","type":"row","started_ms":7013,"day":"2026-11-20","items":[{"unit":"piece","quantity":2,"name":"paratha","basis":"stated"}],"latency_ms":3695}
+{"input":"few biscuits","id":"counts-003","type":"row","started_ms":14023,"day":"2026-11-20","items":[{"unit":"piece","quantity":1,"name":"biscuit","basis":"vague"}],"latency_ms":1457}
+{"input":"2 ladoos","id":"counts-009","type":"row","started_ms":21031,"day":"2026-11-20","items":[{"unit":"piece","quantity":2,"name":"ladoo","basis":"stated"}],"latency_ms":1697}
+{"input":"3 roti, sorry 2 roti","id":"negation-003","type":"row","started_ms":28037,"day":"2026-11-20","items":[{"unit":"piece","quantity":2,"name":"roti","basis":"stated"}],"latency_ms":33738}
+{"input":"chai without sugar","id":"negation-004","type":"row","started_ms":61778,"day":"2026-11-20","items":[{"unit":"cup","quantity":1,"name":"chai","basis":"assumed","sugar":"none"}],"latency_ms":3887}
+{"input":"had paneer, actually it was tofu","id":"negation-007","type":"row","started_ms":68787,"day":"2026-11-20","items":[{"unit":"katori","quantity":1,"name":"tofu","basis":"assumed"}],"latency_ms":4368}
+{"input":"no breakfast today","id":"negation-008","type":"row","started_ms":75798,"day":"2026-11-20","items":[],"latency_ms":1445}
+{"input":"1 apple","id":"staples-001","type":"row","started_ms":82803,"day":"2026-11-20","items":[{"unit":"piece","quantity":1,"name":"apple","basis":"stated"}],"latency_ms":5323}
+{"input":"2 kele","id":"staples-004","type":"row","started_ms":89811,"day":"2026-11-20","items":[{"unit":"piece","quantity":2,"name":"kela","basis":"stated"}],"latency_ms":4458}
+{"input":"hello","id":"junk-001","type":"row","started_ms":96820,"day":"2026-11-20","items":[],"latency_ms":1463}
+{"input":"1 glass water","id":"junk-003","type":"row","started_ms":103828,"day":"2026-11-20","items":[],"latency_ms":7164}
+{"input":"how many calories in roti?","id":"junk-005","type":"row","started_ms":110998,"day":"2026-11-20","items":[],"latency_ms":0}
+{"input":"took my vitamin D tablet","id":"junk-008","type":"row","started_ms":118006,"day":"2026-11-20","items":[],"latency_ms":7093}
+{"input":"maggi 2 packet","id":"packaged-002","type":"row","started_ms":125104,"day":"2026-11-20","items":[{"unit":"packet","quantity":2,"name":"maggi","basis":"stated"}],"latency_ms":3762}
+{"input":"dairy milk chocolate 1 bar","id":"packaged-005","type":"row","started_ms":132111,"day":"2026-11-20","items":[{"unit":"piece","quantity":1,"name":"dairy milk chocolate","basis":"stated"}],"latency_ms":2067}
+{"input":"I had 2 rotis and a bowl of dal","id":"english-001","type":"row","started_ms":139116,"day":"2026-11-20","items":[{"unit":"piece","quantity":2,"name":"roti","basis":"stated"},{"unit":"bowl","quantity":1,"name":"dal","basis":"stated"}],"latency_ms":26361}
+{"input":"one plate of rice with dal","id":"english-002","type":"row","started_ms":165480,"day":"2026-11-20","items":[{"unit":"plate","quantity":1,"name":"rice","basis":"stated"},{"unit":"katori","quantity":1,"name":"dal","basis":"assumed"}],"latency_ms":10246}
+{"input":"I had 3 idlis with sambar","id":"english-003","type":"row","started_ms":175728,"day":"2026-11-20","items":[{"unit":"piece","quantity":3,"name":"idli","basis":"stated"},{"unit":"katori","quantity":1,"name":"sambar","basis":"assumed"}],"latency_ms":10167}
+{"input":"a glass of milk","id":"english-004","type":"row","started_ms":185898,"day":"2026-11-20","items":[{"unit":"glass","quantity":1,"name":"milk","basis":"stated"}],"latency_ms":1665}

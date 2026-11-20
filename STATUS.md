@@ -36,7 +36,7 @@ Plan 2's chunks 18–35 are done; Backlog still open.
 Facts photos); 5–10 of his own meals with what was in them, to score chunk 30.
 **Cloud eval, only when Yaksh asks:** `./eval cloud next` (Gemini free tier: 20 calls/day/model).
 **Prompt c2 eval, 2026-11-14 (Yaksh asked):**
-- **Groq** (GPT-OSS 120B): 218/279 rows, **95.0% exact** (fresh 92.5%, dev 100%, holdout 94.2%), F1 0.996, 0 false logs. Groq stopped at its daily token limit; 61 holdout rows are left.
+- **Groq** (GPT-OSS 120B): **all 279 rows, 95.7% exact** (fresh 92.5%, dev 100%, holdout 95.5%), 0 false logs of 17, 0 model errors. Finished 2026-11-18.
 - **Gemini, fresh rows:**
   - 3.5 Flash-Lite: all 40 fresh rows done, **92.5%** (3 dev rows too).
   - 3.6 Flash: 32/40 fresh, **87.5%**.

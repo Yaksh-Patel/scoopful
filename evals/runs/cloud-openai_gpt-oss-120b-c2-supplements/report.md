@@ -2,23 +2,20 @@
 
 prompt `c2-supplements` · model `openai/gpt-oss-120b` · cloud (JVM on Mac) · golden `golden.jsonl` (279 rows)
 
-> ⚠️ **Partial run: 218 of 279 rows scored.** Blocked, not scored: 61 not run.
-> Accuracy below is over the scored rows only, so treat it as indicative.
-
 | Metric | Value |
 |---|---|
-| Coverage (rows that actually ran) | 78.1% (218/279) |
-| **Exact rows** (everything right) | **95.0%** (207/218) |
-| Item precision / recall / **F1** | 0.994 / 0.997 / **0.996** |
+| Coverage (rows that actually ran) | 100.0% (279/279) |
+| **Exact rows** (everything right) | **95.7%** (267/279) |
+| Item precision / recall / **F1** | 0.995 / 0.998 / **0.996** |
 | Names matched only as spelling variants | 0 |
-| Quantity accuracy (matched items) | 100.0% (332/332) |
-| Unit accuracy (matched items) | 97.9% (324/331) |
-| Basis accuracy (stated/assumed/vague) | 98.0% (336/343) |
+| Quantity accuracy (matched items) | 100.0% (400/400) |
+| Unit accuracy (matched items) | 98.0% (394/402) |
+| Basis accuracy (stated/assumed/vague) | 98.1% (408/416) |
 | Sugar modifier | 100.0% (5/5) |
-| False logs (non-food input → items) | 0.0% (0/11) |
-| Model errors (bad/empty structured output) | 0 of 218 |
-| Latency p50 / p95 / max | 1008.0 / 3614 / 11366 ms |
-| Thermal drift: median first 50 → last 50 | 850.0 → 1159.0 ms |
+| False logs (non-food input → items) | 0.0% (0/17) |
+| Model errors (bad/empty structured output) | 0 of 279 |
+| Latency p50 / p95 / max | 1029 / 3633 / 11366 ms |
+| Thermal drift: median first 50 → last 50 | 977.5 → 1159.0 ms |
 
 
 ## Dev vs holdout vs fresh
@@ -30,7 +27,7 @@ prompt `c2-supplements` · model `openai/gpt-oss-120b` · cloud (JVM on Mac) · 
 | Rows | Scored | Exact | Item F1 | Unit | Basis |
 |---|---|---|---|---|---|
 | dev (39) | 39/39 | 100.0% | 1.000 | 100.0% | 100.0% |
-| holdout (200) | 139/200 | 94.2% | 0.994 | 97.5% | 98.0% |
+| holdout (200) | 200/200 | 95.5% | 0.995 | 97.7% | 98.1% |
 | **fresh (40)** | 40/40 | 92.5% | 1.000 | 97.9% | 96.0% |
 
 ## By category
@@ -44,17 +41,17 @@ prompt `c2-supplements` · model `openai/gpt-oss-120b` · cloud (JVM on Mac) · 
 | measures | 15/15 | 100.0% | 1.00 |
 | implicit | 15/15 | 100.0% | 1.00 |
 | multi | 20/20 | 90.0% | 1.00 |
-| combos | 4/12 | 100.0% | 1.00 |
-| noise | 2/14 | 100.0% | 1.00 |
-| typos | 2/12 | 100.0% | 1.00 |
-| counts | 2/10 | 100.0% | 1.00 |
-| negation | 4/10 | 100.0% | 1.00 |
-| staples | 2/10 | 100.0% | 1.00 |
-| junk | 5/10 | 100.0% | 1.00 |
-| packaged | 2/6 | 100.0% | 1.00 |
+| combos | 12/12 | 100.0% | 1.00 |
+| noise | 14/14 | 100.0% | 1.00 |
+| typos | 12/12 | 100.0% | 1.00 |
+| counts | 10/10 | 100.0% | 1.00 |
+| negation | 10/10 | 100.0% | 1.00 |
+| staples | 10/10 | 90.0% | 1.00 |
+| junk | 10/10 | 100.0% | 1.00 |
+| packaged | 6/6 | 100.0% | 1.00 |
 | fresh | 40/40 | 92.5% | 1.00 |
 
-## Failures (11)
+## Failures (12)
 
 - `english-001` **I had 2 rotis and a bowl of dal**
   - expected: roti × 2 piece · dal × 1 bowl
@@ -88,6 +85,10 @@ prompt `c2-supplements` · model `openai/gpt-oss-120b` · cloud (JVM on Mac) · 
   - expected: apple × ? ? · banana × ? ? · papaya × ? ? · grapes × ? ?
   - got: apple × 1 piece · banana × 1 piece · papaya × 1 piece · grapes × 1 piece
   - why: apple: basis assumed ≠ vague; banana: basis assumed ≠ vague; papaya: basis assumed ≠ vague; grapes: basis assumed ≠ vague
+- `staples-010` **nariyal pani**
+  - expected: coconut water × 1 piece
+  - got: nariyal pani × 1 cup
+  - why: coconut water: unit cup ≠ piece; coconut water: basis assumed ≠ vague
 - `fresh-001` **2 thepla aur chunda**
   - expected: thepla × 2 piece · chunda × 1 teaspoon
   - got: thepla × 2 piece · chunda × 1 tablespoon

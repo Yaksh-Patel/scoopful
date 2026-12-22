@@ -44,7 +44,29 @@ fun interface SqlReader {
 /** Rows → [Food]. Shared by the app ([FoodDatabase]) and the JVM tests, so both load identically. */
 class FoodLoader(private val sql: SqlReader) {
 
+    /**
+     * Foods already loaded, by code; a code the database doesn't have is remembered as [Missing]. The bundled database
+     * is read-only, so an entry never goes stale for this loader's life: a new database means a new loader. Bounded
+     * (least recently used goes first). A composite's parts are cached too, since [food] recurses through here.
+     */
+    private val cache = object : LinkedHashMap<String, Any>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Any>?) = size > CACHE_SIZE
+    }
+
+    private object Missing
+
+    /** Null when the code is unknown. Cached: each uncached lookup is 3+ queries, more for a composite. */
     fun food(code: String): Food? {
+        synchronized(cache) { cache[code] }?.let { return it as? Food }
+        val food = load(code)
+        synchronized(cache) { cache[code] = food ?: Missing }
+        return food
+    }
+
+    /** Drops every cached food: only needed if the database under [sql] is ever replaced. */
+    fun clearCache() = synchronized(cache) { cache.clear() }
+
+    private fun load(code: String): Food? {
         val r = sql.rows(FOOD_SQL, arrayOf(code)).firstOrNull() ?: return null
         val units = sql.rows("SELECT unit, grams FROM food_portions WHERE food_code = ?", arrayOf(code))
             .associate { it[0] as String to (it[1] as Number).toDouble() }
@@ -84,6 +106,9 @@ class FoodLoader(private val sql: SqlReader) {
     private fun Any?.orNull() = (this as Number?)?.toDouble()
 
     companion object {
+        /** Well above the foods a month of logging touches (usuals, suggestions, tags), well below the ~2k bundled. */
+        const val CACHE_SIZE = 512
+
         private const val FOOD_SQL =
             "SELECT food_code, name, dataset, serving_unit, serving_grams, " +
                 "energy_kcal, protein_g, carb_g, fat_g, freesugar_g, fibre_g, cholesterol_mg, " +
@@ -161,7 +186,9 @@ class FoodDatabase(
         private const val VERSION = 6
 
         /** Must stay identical to `norm()` in tools/build_db.py, or lookups silently miss. */
-        fun normalise(term: String) = term.lowercase().replace(Regex("[^a-z0-9]"), "")
+        fun normalise(term: String) = term.lowercase().replace(NOT_ALNUM, "")
+
+        private val NOT_ALNUM = Regex("[^a-z0-9]")
     }
 }
 

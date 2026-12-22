@@ -42,6 +42,26 @@ class FoodCatalogTest {
     }
 
     @Test
+    fun `a bundled food is read from the database once, an unknown code too`() {
+        var reads = 0
+        val counted = FoodLoader { sql, args ->
+            reads++
+            if ("FROM foods" in sql && args[0] == "B2") listOf(listOf<Any?>("B2", "Plain roti", "INDB", "roti", 40.0, 300.0, 10.0, 50.0, 5.0, null, 6.3, 6.8, 1700.0)) else emptyList()
+        }
+        val first = counted.food("B2")
+        val afterFirst = reads
+        assertTrue(afterFirst >= 3)
+        assertTrue(first === counted.food("B2"))
+        assertNull(counted.food("NOPE"))
+        val afterMissing = reads
+        assertNull(counted.food("NOPE"))
+        assertEquals(afterMissing, reads)
+        counted.clearCache()
+        assertEquals("Plain roti", counted.food("B2")!!.name)
+        assertTrue(reads > afterMissing)
+    }
+
+    @Test
     fun `search finds it while typing`() {
         assertEquals("MY:1", catalog.search("yoga ba").first().code)
     }

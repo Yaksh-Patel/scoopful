@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -48,6 +49,10 @@ class HistoryViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), empty(span.value))
+
+    /** Anything ever logged: false shows a new user's empty History, not a span of "not logged" days. True until known, so it never flashes. */
+    val everLogged: StateFlow<Boolean> = graph.log.firstDay().map { it != null }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     /** Every weigh-in, oldest first: the dialog starts from the last one. */
     val weights: StateFlow<List<WeightEntry>> = graph.log.weights()

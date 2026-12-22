@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -73,6 +75,8 @@ fun BarChart(
     key: Any,
     axisLabel: (LocalDate) -> String,
     caption: (Bar) -> String,
+    /** The whole chart in a sentence, for TalkBack: it stands in for the axis letters. */
+    summary: String,
     openLabel: String,
     onOpen: (LocalDate) -> Unit,
 ) {
@@ -108,9 +112,9 @@ fun BarChart(
                 Modifier.weight(1f).fillMaxHeight()
                     .clip(Thali.shapes.r(8.dp))
                     .then(if (isSelected) Modifier.background(selectedSlot) else Modifier)
-                    .clickable(enabled = b.key <= today) { selected = b.key }
+                    .clickable(enabled = b.key <= today, onClickLabel = "Select") { selected = b.key }
                     .semantics {
-                        contentDescription = caption(b)
+                        contentDescription = aloud(caption(b))
                         this.selected = isSelected
                     }
                     .drawBehind {
@@ -140,7 +144,8 @@ fun BarChart(
             )
         }
     }
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+    // The axis letters say nothing the bars don't: TalkBack reads the chart's summary here instead.
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp).clearAndSetSemantics { contentDescription = summary }) {
         bars.forEach { b ->
             Text(
                 axisLabel(b.key),
@@ -172,7 +177,14 @@ fun BarChart(
  * green: past the target is a full ring, and a quiet day is a shorter, dimmer ring. Tap to open.
  */
 @Composable
-fun MonthGrid(span: Span, bars: List<Bar>, today: LocalDate, onDay: (LocalDate) -> Unit) {
+fun MonthGrid(
+    span: Span,
+    bars: List<Bar>,
+    today: LocalDate,
+    /** The month in a sentence, for TalkBack: it stands in for the weekday letters. */
+    summary: String,
+    onDay: (LocalDate) -> Unit,
+) {
     val locale = Locale.getDefault()
     val firstDay = remember(locale) { WeekFields.of(locale).firstDayOfWeek }
     val cells = remember(span, firstDay) { Days.monthGrid(YearMonth.from(span.start), firstDay) }
@@ -181,7 +193,7 @@ fun MonthGrid(span: Span, bars: List<Bar>, today: LocalDate, onDay: (LocalDate) 
     LaunchedEffect(span) { grow.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
 
     Column {
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = summary }) {
             for (i in 0 until 7) {
                 Text(
                     firstDay.plus(i.toLong()).getDisplayName(TextStyle.NARROW, locale),
@@ -211,7 +223,7 @@ private fun DayCell(date: LocalDate, bar: Bar?, today: LocalDate, onTap: (LocalD
     val kcal = bar?.kcal
     val target = bar?.target ?: 1.0
     val fraction = kcal?.let { (it / target).toFloat().coerceIn(0f, 1f) }
-    val label = date.format(DateTimeFormatter.ofPattern("d MMMM")) + when {
+    val label = date.format(DAY_MONTH_LONG) + (if (date == today) ", today" else "") + when {
         kcal != null -> ", ${Amounts.kcal(kcal)} of ${Amounts.kcal(target)} kcal" + if (bar?.partial == true) ", partial day" else ""
         future -> ""
         else -> ", nothing logged"
@@ -223,7 +235,7 @@ private fun DayCell(date: LocalDate, bar: Bar?, today: LocalDate, onTap: (LocalD
     Box(
         Modifier.fillMaxSize().padding(2.dp).clip(CircleShape)
             .then(if (date == today) Modifier.background(Thali.accentWash) else Modifier)
-            .clickable(enabled = !future) { onTap(date) }
+            .clickable(enabled = !future, onClickLabel = "Open day", role = Role.Button) { onTap(date) }
             .semantics(mergeDescendants = true) { contentDescription = label }
             .drawBehind {
                 if (fraction == null && date != today) return@drawBehind
@@ -256,3 +268,5 @@ private fun DayCell(date: LocalDate, bar: Bar?, today: LocalDate, onTap: (LocalD
         )
     }
 }
+
+private val DAY_MONTH_LONG = DateTimeFormatter.ofPattern("d MMMM")

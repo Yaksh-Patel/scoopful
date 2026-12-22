@@ -191,13 +191,13 @@ class DayWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
-/** Where a widget button lands; [MainActivity] reads it from the intent as [EXTRA]. */
-enum class WidgetAction(val label: String, val icon: Int) {
-    SAY("Say", R.drawable.widget_mic),
-    TYPE("Type", R.drawable.widget_keyboard),
-    SCAN("Scan", R.drawable.widget_scan),
-    PHOTO("Photo", R.drawable.widget_camera),
-    HUB("Add", R.drawable.widget_add);
+/** Where a widget button lands; [MainActivity] reads it from the intent as [EXTRA]. [spoken]: what TalkBack says the button does. */
+enum class WidgetAction(val label: String, val icon: Int, val spoken: String) {
+    SAY("Say", R.drawable.widget_mic, "Say what you ate"),
+    TYPE("Type", R.drawable.widget_keyboard, "Type what you ate"),
+    SCAN("Scan", R.drawable.widget_scan, "Scan a barcode"),
+    PHOTO("Photo", R.drawable.widget_camera, "Photo of your plate"),
+    HUB("Add", R.drawable.widget_add, "Add food");
 
     companion object {
         const val EXTRA = "com.yaksh.thali.widget"
@@ -241,6 +241,19 @@ private fun DayWidget.Day.grams(m: Macro) = when (m) {
 
 private fun DayWidget.Day.share(m: Macro): Int = split?.get(m.ordinal) ?: 0
 
+/**
+ * The whole widget for TalkBack (the root's description stands in for every text in it): "Scoopful
+ * today: 1,240 of 1,800 kcal, 560 left. Protein 47 g, carbs 150 g, fat 40 g."
+ */
+private fun DayWidget.Day.spoken(): String {
+    val head = if (items == 0) "Scoopful today: nothing logged yet, target ${Amounts.kcal(target.toDouble())} kcal"
+    else "Scoopful today: ${Amounts.kcal(kcal)} of ${Amounts.kcal(target.toDouble())} kcal, ${status().replaceFirstChar { it.lowercase() }}"
+    val macros = Macro.entries.joinToString(", ") { m ->
+        (if (m == Macro.PROTEIN) m.label else m.label.lowercase()) + " ${Amounts.grams(grams(m))} g"
+    }
+    return if (items == 0) "$head." else "$head. $macros."
+}
+
 /** "1,240 left", "120 over", "Right on target". */
 private fun DayWidget.Day.status(): String {
     val left = target - kcal
@@ -280,7 +293,7 @@ private fun Content(day: DayWidget.Day, density: Float) {
     val h = size.height.value - 2 * pad
     Box(
         GlanceModifier.fillMaxSize().clickable(open(null))
-            .semantics { contentDescription = "Scoopful today: ${Amounts.kcal(day.kcal)} of ${Amounts.kcal(day.target.toDouble())} kcal, ${day.status()}" },
+            .semantics { contentDescription = day.spoken() },
     ) {
         Image(ImageProvider(R.drawable.widget_card), null, GlanceModifier.fillMaxSize(), contentScale = ContentScale.FillBounds, colorFilter = ColorFilter.tint(surface))
         Box(GlanceModifier.fillMaxSize().padding(pad.dp)) {
@@ -390,9 +403,11 @@ private fun top0(topRoom: Float, ring: Float) = maxOf(ring, 96f).coerceAtMost(to
 private fun Header(today: LocalDate) {
     Row(GlanceModifier.fillMaxWidth().height(Room.HEADER.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Today", style = TextStyle(color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold), maxLines = 1)
-        Text("  ·  " + today.format(DateTimeFormatter.ofPattern("EEE d MMM")), style = TextStyle(color = inkSoft, fontSize = 13.sp), maxLines = 1)
+        Text("  ·  " + today.format(HEADER_DATE), style = TextStyle(color = inkSoft, fontSize = 13.sp), maxLines = 1)
     }
 }
+
+private val HEADER_DATE = DateTimeFormatter.ofPattern("EEE d MMM")
 
 private fun itemsText(n: Int) = when (n) {
     0 -> "nothing yet"
@@ -541,7 +556,7 @@ private fun ActionButton(action: WidgetAction, widthDp: Float, heightDp: Float =
     val label = TextStyle(color = tint, fontSize = (if (heightDp >= Room.ACTIONS_TALL) 11 else 13).sp, fontWeight = FontWeight.Medium)
     Box(
         modifier.height(heightDp.dp).clickable(open(action))
-            .semantics { contentDescription = action.label },
+            .semantics { contentDescription = action.spoken },
         contentAlignment = Alignment.Center,
     ) {
         Image(

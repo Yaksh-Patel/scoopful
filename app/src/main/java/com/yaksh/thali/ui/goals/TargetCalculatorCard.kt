@@ -25,6 +25,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -163,14 +165,14 @@ private fun Working(w: TargetWorking) = Column {
             modifier = Modifier.padding(top = 4.dp),
         )
     }
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.Bottom) {
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Bottom) {
         Text("Suggested, to the nearest 10", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Text("${Amounts.kcal(w.suggested.toDouble())} kcal", style = MaterialTheme.typography.titleLarge)
     }
 }
 
 @Composable
-private fun Step(what: String, total: String) = Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+private fun Step(what: String, total: String) = Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).semantics(mergeDescendants = true) {}) {
     Text(what, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
     Text(total, style = MaterialTheme.typography.bodyMedium)
 }
@@ -180,7 +182,7 @@ private fun Small(text: String, top: Int = 0) = Text(
     text,
     style = MaterialTheme.typography.labelMedium,
     color = Thali.textSecondary,
-    modifier = Modifier.padding(top = top.dp, bottom = 8.dp, start = 2.dp),
+    modifier = Modifier.padding(top = top.dp, bottom = 8.dp, start = 2.dp).semantics { heading() },
 )
 
 @Composable

@@ -45,6 +45,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import com.yaksh.thali.log.Amounts.plural
 import com.yaksh.thali.log.Period
 import com.yaksh.thali.log.WeightPoint
 import com.yaksh.thali.log.WeightView
@@ -72,6 +73,8 @@ fun WeightCard(
     inSpan: String,
     /** Selection and the draw-in animation reset when this changes. */
     key: Any,
+    /** Any weigh-in at all, in any span: false is a new user, told what the card is for. */
+    everWeighed: Boolean = true,
     onLog: () -> Unit,
     onEdit: (WeightPoint) -> Unit,
 ) = ThaliCard {
@@ -82,10 +85,18 @@ fun WeightCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 val latest = view.latest
-                if (latest == null) {
+                if (latest == null && !everWeighed) {
+                    Text("No weigh-ins yet.", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Log one and your ${Weights.WINDOW_DAYS}-day trend starts here.",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Thali.textSecondary,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                } else if (latest == null) {
                     Text("No weigh-ins $inSpan.", style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary)
                 } else {
-                    Row(verticalAlignment = Alignment.Bottom) {
+                    Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Bottom) {
                         Text(Weights.kg(latest.trend), style = MaterialTheme.typography.headlineMedium)
                         Text(" kg trend", style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary, modifier = Modifier.padding(bottom = 4.dp))
                     }
@@ -98,6 +109,14 @@ fun WeightCard(
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = Thali.textSecondary,
+                            // Words, not arrows, for TalkBack.
+                            modifier = Modifier.semantics {
+                                contentDescription = when {
+                                    c >= 0.05 -> "Up ${Weights.kg(c)} kg $inSpan"
+                                    c <= -0.05 -> "Down ${Weights.kg(abs(c))} kg $inSpan"
+                                    else -> "Steady $inSpan"
+                                }
+                            },
                         )
                     }
                 }
@@ -115,7 +134,10 @@ fun WeightCard(
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )
-            if (point != null) TextButton(onClick = { onEdit(point) }) { Text("Edit") }
+            if (point != null) {
+                val spokenDay = point.day.format(DAY)
+                TextButton(onClick = { onEdit(point) }, modifier = Modifier.semantics { contentDescription = "Edit weigh-in, $spokenDay" }) { Text("Edit") }
+            }
         }
         WeightChart(view, period, key, selected) { selected = it }
         Row(Modifier.padding(top = 10.dp, start = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -162,7 +184,7 @@ private fun WeightChart(view: WeightView, period: Period, key: Any, selected: Lo
     fun xOf(d: LocalDate, width: Float) = (ChronoUnit.DAYS.between(view.from, d) + 0.5f) / days * width
     fun nearest(x: Float, width: Float) = points.minBy { abs(xOf(it.day, width) - x) }.day
 
-    val summary = "Weight, ${points.size} weigh-ins, trend from ${Weights.kg(points.first().trend)} to ${Weights.kg(points.last().trend)} kg"
+    val summary = "Weight, ${plural(points.size, "weigh-in")}, trend from ${Weights.kg(points.first().trend)} to ${Weights.kg(points.last().trend)} kg"
     Box(
         Modifier.fillMaxWidth().height(160.dp).semantics { contentDescription = summary }
             .pointerInput(points) {

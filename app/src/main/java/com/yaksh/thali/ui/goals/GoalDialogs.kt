@@ -18,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,7 +43,7 @@ fun GoalDialog(goal: Goal, current: Int, suggestions: List<Pair<Int, String>>, o
     AlertDialog(
         onDismissRequest = { onDone(null) },
         containerColor = Thali.surfaceRaised,
-        title = { Text(if (goal.limit) "${goal.label} limit" else "${goal.label} goal") },
+        title = { Text(if (goal.limit) "${goal.label} limit" else "${goal.label} goal", Modifier.semantics { heading() }) },
         text = {
             Column {
                 OutlinedTextField(
@@ -100,7 +102,7 @@ fun WeightDialog(dayLabel: String, current: Double?, onSave: (Double) -> Unit, o
     AlertDialog(
         onDismissRequest = onCancel,
         containerColor = Thali.surfaceRaised,
-        title = { Text("Weight · $dayLabel") },
+        title = { Text("Weight · $dayLabel", Modifier.semantics { heading() }) },
         text = {
             OutlinedTextField(
                 value = field,

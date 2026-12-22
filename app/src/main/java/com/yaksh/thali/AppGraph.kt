@@ -92,6 +92,7 @@ class AppGraph private constructor(context: Context) {
     val parser = FallbackMealParser(
         cloud = rotation,
         cloudReady = rotation::ready,
+        online = ::online,
         nano = nano,
         nanoReady = { nanoAvailability.value == ParserAvailability.Ready },
         report = { Log.d("Thali", "parser: $it") },

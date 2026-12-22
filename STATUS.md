@@ -16,6 +16,24 @@ cholesterol, and Today marks foods to watch and adds their figures. Released in 
 - **Checked:** JVM tests 323 (0 failed, 3 skipped). On the AVD: the type-to-search fallback (no keys, no Nano there);
   the widget placed and showing the log; the alarm armed for 04:01 and cancelled when the widget was removed.
 - **Not checked:** a real cloud parse (no keys on the AVD), and the alarm actually firing at 04:00.
+**Medium fixes (2026-12-22, same review; no version bump, not yet on a release):**
+- **Build:** main didn't compile: the widget commit (11311c9) had dropped `online = ::online` from `FallbackMealParser`. Put back.
+- **Restore is atomic:** `log/LogRestore.kt` copies the backup beside the log, checks it (read-only open, user_version
+  1..7, quick_check, the tables its version needs), moves the live log and sidecars to `.bak`, renames the copy in and
+  opens it (migrating). A failed open or a changed entry count puts the old log back; a `.bak` left by a cut-off restore
+  is put back on the next open. A read-write lock in `MealLog` keeps queries out while files move.
+- **Shared queries:** `log/KeyedShare.kt` runs one query per day/range for all its watchers (Today held ~8), collapses
+  bursts of writes, and never hands a `first()` a list from before a finished save (the widget). Explicit columns.
+- **Today typing:** the input text is its own `StateFlow`, read only by the bar; a keystroke no longer recomposes the
+  three day pages (`DayPage` is skippable in the Compose report; `app/compose-stability.conf` makes `LocalDate` stable).
+- **Food lookups:** `FoodLoader` caches up to 512 foods by code (the bundled DB is read-only).
+- **Baseline profile:** `:baselineprofile` module; the profile is generated on the AVD and committed in
+  `app/src/release/generated/`. Regenerate (AVD up, keeps app data): `./gradlew :app:generateReleaseBaselineProfile
+  -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true`. Takes ~10 min; it fails if another session drives the AVD at the same time.
+- **Checked:** JVM tests 342 (0 failed, 3 skipped); assembleDebug and assembleRelease (profile packed). On the AVD: typed
+  a meal, the search fallback, logged it; swiped days; History; backed up 522 entries, restored an Oct 29 (443 entries,
+  older schema, migrated to v7, Today re-read), then the new backup back.
+- **Not checked:** startup timing with the profile on a real phone; the rollback path on a device (JVM-tested only).
 **Phone check to add:** the marks on the confirmation chips. Yaksh may ask for them to be removed (2026-11-18). Health conditions were scoped 2026-11-18 as chunks 44–45 in PLAN.md; decisions in
 `docs/brainstorming/health-conditions.md`. Appearance scoped and decided 2026-11-13: chunks 38–43 in PLAN.md, with scope and
 decisions in `docs/brainstorming/appearance.md`.

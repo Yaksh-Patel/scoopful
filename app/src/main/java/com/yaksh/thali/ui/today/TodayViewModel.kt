@@ -71,7 +71,6 @@ data class TodayUi(
     val day: LocalDate = Days.logDay(LocalDateTime.now()),
     /** The log day now; rolls over at 04:00 ([TodayViewModel.onResume]). */
     val today: LocalDate = Days.logDay(LocalDateTime.now()),
-    val input: String = "",
     val parsing: Boolean = false,
     /** Who read the latest sentence ("Claude", "Gemini Nano, on this phone"); null before any. */
     val readBy: String? = null,
@@ -165,6 +164,10 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
 
     private val _ui = MutableStateFlow(pastDay?.let { TodayUi(day = it) } ?: TodayUi())
     val ui: StateFlow<TodayUi> = _ui.asStateFlow()
+
+    /** What's typed in the input bar. Its own flow, not in [TodayUi]: a keystroke redraws the bar, not the day pages. */
+    private val _input = MutableStateFlow("")
+    val input: StateFlow<String> = _input.asStateFlow()
 
     private val day = MutableStateFlow(_ui.value.day)
     private val today = MutableStateFlow(_ui.value.today)
@@ -287,10 +290,15 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
     fun open(d: LocalDate) {
         if (d == day.value) return
         swipeTo(d)
-        _ui.update { it.copy(input = "", draft = Draft(), sheet = null) }
+        _input.value = ""
+        _ui.update { it.copy(draft = Draft(), sheet = null) }
     }
 
-    fun onInput(text: String) = _ui.update { it.copy(input = text, message = null, searchFor = null) }
+    fun onInput(text: String) {
+        _input.value = text
+        // Typing clears a message; with none showing, [ui] is left alone so a keystroke emits nothing there.
+        if (_ui.value.message != null || _ui.value.searchFor != null) _ui.update { it.copy(message = null, searchFor = null) }
+    }
 
     fun dismissMessage() = _ui.update { it.copy(message = null, searchFor = null) }
 
@@ -303,12 +311,13 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
 
     fun submit() {
         val state = _ui.value
-        val text = state.input.trim()
+        val text = _input.value.trim()
         if (text.isEmpty() || state.parsing) return
         // No model (unsupported phone, or still downloading): the sentence becomes a search instead
         // of an error, so logging always works.
         if (state.parser != null && state.parser != ParserAvailability.Ready) {
-            _ui.update { it.copy(input = "", message = null) }
+            _input.value = ""
+            _ui.update { it.copy(message = null) }
             openAdd(query = TextRules.searchQuery(text))
             return
         }
@@ -325,9 +334,9 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
                     val drafted = items.mapIndexed { i, it -> own[i]?.let { f -> ownItem(it, f) } ?: draftItem(it) }
                     // New items join any still-unsaved ones: "oh, and a chai" adds to the strip. The
                     // field is cleared only if it still holds what was sent, not something typed since.
+                    _input.update { if (it.trim() == text) "" else it }
                     _ui.update {
                         it.copy(
-                            input = if (it.input.trim() == text) "" else it.input,
                             draft = it.draft.append(drafted, text),
                             readBy = graph.parser.answeredBy,
                         )
@@ -338,7 +347,7 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
             } catch (e: ParseException.Unavailable) {
                 // Neither the cloud (offline, or it failed) nor Nano could read it: search, as
                 // when there's no model at all. No error to show; the sentence isn't lost.
-                _ui.update { it.copy(input = if (it.input.trim() == text) "" else it.input) }
+                _input.update { if (it.trim() == text) "" else it }
                 openAdd(query = TextRules.searchQuery(text))
             } catch (e: Exception) {
                 // The text stays in the field, so trying again is one tap.

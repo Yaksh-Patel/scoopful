@@ -95,6 +95,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -157,6 +159,9 @@ fun TodayScreen(
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val conditions by vm.conditions.collectAsStateWithLifecycle()
+    // What's typed, held as a State and read only by the bar ([MealInputBar]); the chips row follows just its blankness.
+    val input = vm.input.collectAsStateWithLifecycle()
+    val inputBlank by remember(input) { derivedStateOf { input.value.isBlank() } }
     val snackbar = remember { SnackbarHostState() }
     var editingTarget by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
@@ -236,7 +241,7 @@ fun TodayScreen(
                     ConfirmationStrip(ui.draft, ui.parsing, ui.readBy, actions, saveLabel = saveLabel(ui.day, ui.today), conditions = conditions)
                 }
                 AnimatedVisibility(
-                    visible = ui.draft.isEmpty && !ui.parsing && ui.input.isBlank() && (ui.usuals.isNotEmpty() || ui.mealCopy != null),
+                    visible = ui.draft.isEmpty && !ui.parsing && inputBlank && (ui.usuals.isNotEmpty() || ui.mealCopy != null),
                     enter = expandVertically(spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow)) + fadeIn(),
                     exit = shrinkVertically(spring(stiffness = Spring.StiffnessMedium)) + fadeOut(),
                 ) {
@@ -263,19 +268,7 @@ fun TodayScreen(
                         }
                     }
                 }
-                InputBar(
-                    text = ui.input,
-                    parsing = ui.parsing,
-                    parser = ui.parser,
-                    onText = vm::onInput,
-                    onSubmit = vm::submit,
-                    onMessage = vm::showMessage,
-                    onSearch = { vm.openAdd() },
-                    listenNow = ui.listen,
-                    onListenStarted = vm::listenStarted,
-                    typeNow = ui.type,
-                    onTypeStarted = vm::typeStarted,
-                )
+                MealInputBar(vm, input, parsing = ui.parsing, parser = ui.parser, listenNow = ui.listen, typeNow = ui.type)
             }
         },
     ) { padding ->
@@ -300,7 +293,8 @@ fun TodayScreen(
                     if (abs(target - pager.currentPage) > 7) pager.scrollToPage(target) else pager.animateScrollToPage(target)
                 }
                 HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { dayAt(it).toEpochDay() }) { page ->
-                    val d = dayAt(page)
+                    // The same LocalDate across recompositions, so DayPage can skip when nothing it shows changed.
+                    val d = remember(page, today) { dayAt(page) }
                     DayPage(
                         vm, d,
                         targetFallback = ui.targetKcal,
@@ -331,6 +325,34 @@ fun TodayScreen(
 
 /** How far back days can be swiped: ten years of pages, composed only when on screen. */
 private const val DAY_PAGES = 3660
+
+/**
+ * The input bar with what's typed. [text] is read here, so a keystroke recomposes this bar only,
+ * not the screen and its day pages.
+ */
+@Composable
+private fun MealInputBar(
+    vm: TodayViewModel,
+    text: State<String>,
+    parsing: Boolean,
+    parser: ParserAvailability?,
+    listenNow: Boolean,
+    typeNow: Boolean,
+) {
+    InputBar(
+        text = text.value,
+        parsing = parsing,
+        parser = parser,
+        onText = vm::onInput,
+        onSubmit = vm::submit,
+        onMessage = vm::showMessage,
+        onSearch = { vm.openAdd() },
+        listenNow = listenNow,
+        onListenStarted = vm::listenStarted,
+        typeNow = typeNow,
+        onTypeStarted = vm::typeStarted,
+    )
+}
 
 /** One day's page: its log, collected here so the pages either side are ready mid-swipe. */
 @Composable
@@ -369,7 +391,8 @@ private fun DayPage(
         openEntryId = openEntryId,
         onCopyMeal = onCopyMeal,
         nextMeal = next?.let { n -> { m: Modifier -> NextMealCard(n, nextActions, m) } },
-        watch = conditions.takeIf { it.isNotEmpty() }?.let { DayWatch(it, tags) },
+        // Remembered: a new DayWatch on every pass would keep DayLog from skipping.
+        watch = remember(conditions, tags) { conditions.takeIf { it.isNotEmpty() }?.let { DayWatch(it, tags) } },
     )
 }
 
@@ -486,7 +509,7 @@ private fun Greeting(
             )
             Text(
                 // The title names the date except on yesterday: say it here instead.
-                day.format(DateTimeFormatter.ofPattern(if (day >= today.minusDays(1)) "EEEE, d MMMM" else "EEEE, yyyy")),
+                day.format(if (day >= today.minusDays(1)) WEEKDAY_DAY_MONTH else WEEKDAY_YEAR),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Thali.textSecondary,
             )
@@ -600,8 +623,17 @@ private fun QuickChips(copy: MealCopy?, today: LocalDate, usuals: List<RecentFoo
 private fun saveLabel(day: LocalDate, today: LocalDate) = when (day) {
     today -> "Save to log"
     today.minusDays(1) -> "Save to yesterday"
-    else -> "Save to ${day.format(DateTimeFormatter.ofPattern("d MMM"))}"
+    else -> "Save to ${day.format(DAY_SHORT_MONTH)}"
 }
+
+/**
+ * Date formats, made once rather than on every recomposition (a formatter is immutable and thread-safe).
+ * Each takes the default locale when this file's class loads, as ofPattern did on each call.
+ */
+private val WEEKDAY_DAY_MONTH = DateTimeFormatter.ofPattern("EEEE, d MMMM")
+private val WEEKDAY_YEAR = DateTimeFormatter.ofPattern("EEEE, yyyy")
+private val DAY_SHORT_MONTH = DateTimeFormatter.ofPattern("d MMM")
+private val DAY_MONTH = DateTimeFormatter.ofPattern("d MMMM")
 
 private fun greeting(hour: Int) = when (hour) {
     in 4..11 -> "Good morning"
@@ -611,7 +643,7 @@ private fun greeting(hour: Int) = when (hour) {
 
 private fun relativeDay(day: LocalDate, today: LocalDate) = when (day) {
     today.minusDays(1) -> "Yesterday"
-    else -> day.format(DateTimeFormatter.ofPattern("d MMMM"))
+    else -> day.format(DAY_MONTH)
 }
 
 internal val Meal.icon: ImageVector

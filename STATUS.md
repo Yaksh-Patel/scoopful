@@ -34,6 +34,32 @@ cholesterol, and Today marks foods to watch and adds their figures. Released in 
   a meal, the search fallback, logged it; swiped days; History; backed up 522 entries, restored an Oct 29 (443 entries,
   older schema, migrated to v7, Today re-read), then the new backup back.
 - **Not checked:** startup timing with the profile on a real phone; the rollback path on a device (JVM-tested only).
+**Small polish (2026-12-22, same review; no version bump, not yet on a release):**
+- **Screen reader:** every tracker style speaks one line from `dayFigures()` (macro styles add `macroWords`); charts, week
+  strip, entry rows (with a Delete action), the widget and its buttons speak their figures; titles are headings
+  (`SectionTitle` sets it); switch rows are one toggleable element; choosers are selectable groups.
+- **Touch targets:** 48 dp on the input bar, quick chips, header round buttons, steppers, links and the add hub pills.
+  Still under 48 dp (left to keep the look): `Segmented` and the tab bar (44), EmptyPlate's suggestion pills, NextMealCard's
+  meal bubbles (34), the widget's buttons (44), year-chart bars and month cells.
+- **Contrast** (`palette_check.py` now also checks surface on accentText, accentText on edge, inverse accent on
+  textPrimary; 50/50 pass, `Palettes.kt` unchanged): dark `outline` was the edge colour (fields had no border, an off
+  switch's thumb vanished) → textSecondary; snackbar Undo was the fill (fails in 42 of 50 combinations) → inversePrimary;
+  the reminder time picker, the add hub field border and the katori slider's tick dots fixed too.
+- **Left (a look change, Yaksh's call):** bars on the `surfaceEdge` track fall under 3:1 in some palettes (accent in Haldi/Neel
+  light and light high contrast, carbs on DIM and dark high contrast, fat in light/DIM high contrast); a 1.5–2 dp gap
+  in the card colour between fill and track would fix it. The katori slider's thumb (accentFill) is 1.5–2.1:1 on raised in light.
+- **Empty and error states:** History for a new user, no weigh-ins, My foods with none, recipe search with no results,
+  Health Connect missing; backup/restore/CSV failures say what happened and whether the log changed (no raw exception);
+  a failed parse offers "Search the food list"; failed or empty online search offers "Add it yourself". No red anywhere.
+- **Per-call work:** DateTimeFormatters in History, Charts, the widget and four Settings pages, and Regexes in the parser,
+  matcher, label parser, `Amounts.foodLabel` and Open Food Facts, are constants now.
+- **Checked:** JVM tests 342 (0 failed, 3 skipped); assembleDebug. On the AVD (shared with other sessions): Today, the add
+  hub, History, You in Saffron light; Today (Bars), You, Reminders, Appearance in Neel dark. `uiautomator dump` shows the new
+  labels ("263 of 2,000 kcal, 1,737 left", "…Protein 12 of 60 grams, carbs 33 grams, fat 8.7 grams", "Previous month",
+  "December 2026: no full days yet, 1 of 22 days logged", "Breakfast reminder") and 48 dp (126 px) targets; dark off
+  switches now have a visible outline and thumb.
+- **Not checked:** TalkBack itself (headings and roles don't show in a dump); the other tracker styles, Haldi/Geru/Mono,
+  high contrast and the widget on the AVD; the backup/restore failure messages (no failing file tried).
 **Phone check to add:** the marks on the confirmation chips. Yaksh may ask for them to be removed (2026-11-18). Health conditions were scoped 2026-11-18 as chunks 44–45 in PLAN.md; decisions in
 `docs/brainstorming/health-conditions.md`. Appearance scoped and decided 2026-11-13: chunks 38–43 in PLAN.md, with scope and
 decisions in `docs/brainstorming/appearance.md`.

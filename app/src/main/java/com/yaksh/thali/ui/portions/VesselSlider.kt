@@ -23,6 +23,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -46,6 +47,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -100,12 +102,19 @@ fun VesselSlider(
                 val next = Settings.nudgeSize(unit, value, up)
                 if (next != value) { moveTo(next); onSet(next) }
             }
-            RoundButton(Icons.Rounded.Remove, "Smaller", { nudge(false) }, size = 34.dp, background = Thali.surfaceEdge, enabled = value > range.start)
-            Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.Bottom) {
+            // 34 dp bubbles in 48 dp of room for the finger; the ml's padding gives back the 7 dp each side gains.
+            RoundButton(
+                Icons.Rounded.Remove, "Smaller $unit", { nudge(false) }, Modifier.minimumInteractiveComponentSize(),
+                size = 34.dp, background = Thali.surfaceEdge, enabled = value > range.start,
+            )
+            Row(Modifier.padding(horizontal = 3.dp), verticalAlignment = Alignment.Bottom) {
                 Text(Amounts.grams(value), style = MaterialTheme.typography.headlineSmall)
                 Text(" ml", style = MaterialTheme.typography.labelLarge, color = Thali.textSecondary, modifier = Modifier.padding(bottom = 3.dp))
             }
-            RoundButton(Icons.Rounded.Add, "Bigger", { nudge(true) }, size = 34.dp, background = Thali.surfaceEdge, enabled = value < range.endInclusive)
+            RoundButton(
+                Icons.Rounded.Add, "Bigger $unit", { nudge(true) }, Modifier.minimumInteractiveComponentSize(),
+                size = 34.dp, background = Thali.surfaceEdge, enabled = value < range.endInclusive,
+            )
         }
         Vessel(unit, shown.toDouble(), ticks[1], Modifier.fillMaxWidth().height(drawingHeight).padding(top = 6.dp))
         Slider(
@@ -116,7 +125,10 @@ fun VesselSlider(
             interactionSource = source,
             thumb = { Thumb(source) },
             track = { state -> Track(ticks.map { fraction(it, range) }, state.coercedValueAsFraction) },
-            modifier = Modifier.semantics { stateDescription = "${Amounts.grams(value)} ml" },
+            modifier = Modifier.semantics {
+                contentDescription = "${unit.replaceFirstChar(Char::uppercase)} size"
+                stateDescription = "${Amounts.grams(value)} ml"
+            },
         )
         TickLabels(ticks.map { fraction(it, range) }) {
             ticks.zip(listOf("Small", "Medium", "Large")).forEach { (t, label) ->
@@ -165,7 +177,7 @@ private fun Thumb(source: MutableInteractionSource) {
 private fun Track(ticks: List<Float>, at: Float) {
     val active = Thali.accent
     val rest = Thali.surfaceEdge
-    val onActive = Thali.onAccentFill
+    val onActive = Thali.surfaceRaised   // tick dots on the filled part: >= 3:1 on the accent everywhere
     val tick = Thali.textSecondary
     Canvas(Modifier.fillMaxWidth().height(8.dp)) {
         val y = size.height / 2

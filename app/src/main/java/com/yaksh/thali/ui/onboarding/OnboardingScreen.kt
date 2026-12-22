@@ -32,7 +32,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -51,6 +51,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,6 +67,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -168,18 +172,23 @@ private fun TopBar(step: Step, back: () -> Unit, skip: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(72.dp)) {
-            if (step != Step.WELCOME) RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = back)
+            if (step != Step.WELCOME) RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = back, modifier = Modifier.minimumInteractiveComponentSize())
         }
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+        // Read as one line, "Step 2 of 3", not three unlabelled dots.
+        val progress = if (step in SETUP) "Step ${SETUP.indexOf(step) + 1} of ${SETUP.size}" else null
+        Row(
+            Modifier.weight(1f).then(if (progress != null) Modifier.clearAndSetSemantics { contentDescription = progress } else Modifier),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        ) {
             if (step in SETUP) SETUP.forEach { s ->
                 val here = s == step
                 val w by animateDpAsState(if (here) 28.dp else 10.dp, Motion.bouncy(), label = "dot width")
                 val fill by animateColorAsState(if (s.ordinal <= step.ordinal) Thali.accentFill else Thali.surfaceEdge, label = "dot fill")
-                Box(Modifier.width(w).height(10.dp).background(fill, RoundedCornerShape(50)))
+                Box(Modifier.width(w).height(10.dp).background(fill, CircleShape))
             }
         }
         Box(Modifier.width(72.dp), contentAlignment = Alignment.CenterEnd) {
-            if (step != Step.DONE) TextButton(onClick = skip) { Text("Skip", color = Thali.textSecondary) }
+            if (step != Step.DONE) TextButton(onClick = skip, modifier = Modifier.semantics { contentDescription = "Skip setup" }) { Text("Skip", color = Thali.textSecondary) }
         }
     }
 }
@@ -190,7 +199,7 @@ private fun TopBar(step: Step, back: () -> Unit, skip: () -> Unit) {
 private fun Welcome() {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         KatoriDrawing(Modifier.size(170.dp).clearAndSetSemantics { })
-        Text("Scoopful", style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(top = 4.dp))
+        Text("Scoopful", style = MaterialTheme.typography.displayMedium, modifier = Modifier.padding(top = 4.dp).semantics { heading() })
         Text(
             "Tell it what you ate, the way you'd tell a friend.",
             style = MaterialTheme.typography.bodyLarge,
@@ -273,7 +282,7 @@ private fun Demo() {
 
 @Composable
 private fun Point(icon: ImageVector, title: String, body: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.Top) {
         IconBubble(icon, size = 40.dp)
         Column(Modifier.padding(start = 14.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
@@ -297,7 +306,7 @@ private fun Goal(vm: SettingsViewModel, typeOwn: () -> Unit) {
             Text("Type your own", style = MaterialTheme.typography.labelLarge, color = Thali.accentText)
         }
     }
-    Small("Or work it out")
+    Small("Or work it out", title = true)
     TargetCalculatorCard(profile, weight?.kg, target, onUse = vm::useCalculated)
     Small("An estimate to start from. If your weight moves differently over a few weeks, adjust it in You → Goals.", top = 8)
 }
@@ -318,7 +327,7 @@ private fun Katori(vm: SettingsViewModel) {
             Modifier.padding(horizontal = 16.dp, vertical = 14.dp), drawingHeight = 136.dp, showName = false,
         )
     }
-    Small("Glass, bowl and cup")
+    Small("Glass, bowl and cup", title = true)
     ThaliCard {
         Portions.HOUSEHOLD_CONTAINERS.filter { it != "katori" }.forEachIndexed { i, unit ->
             if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Thali.surfaceEdge)
@@ -341,14 +350,16 @@ private fun Models(vm: SettingsViewModel) {
             "a free key makes it quicker and better when you're online. Optional: only the meal you type is sent.",
     )
     OnPhoneCard(parser, cloud = rows.any { r -> r.saved && r.models.any { it.enabled } })
-    Small("Free keys")
+    Small("Free keys", title = true)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         rows.filter { it.provider.free }.forEach { ModelCard(it, vm) }
     }
     val paid = rows.filter { !it.provider.free }
     if (paid.isNotEmpty()) {
         Row(
-            Modifier.fillMaxWidth().padding(top = 16.dp).springClick { paidOpen = !paidOpen }.padding(vertical = 10.dp, horizontal = 4.dp),
+            Modifier.fillMaxWidth().padding(top = 16.dp).springClick { paidOpen = !paidOpen }
+                .semantics { stateDescription = if (paidOpen) "Expanded" else "Collapsed" }
+                .padding(vertical = 10.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -378,7 +389,7 @@ private fun Done(vm: SettingsViewModel) {
     val rows by vm.cloudRows.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         IconBubble(Icons.Rounded.CheckCircle, size = 88.dp)
-        Text("You're set", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 16.dp))
+        Text("You're set", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 16.dp).semantics { heading() })
         Text(
             "Change any of this later in the You tab.",
             style = MaterialTheme.typography.bodyMedium,
@@ -407,13 +418,16 @@ private fun Done(vm: SettingsViewModel) {
 @Composable
 private fun Heading(icon: ImageVector, title: String, body: String) {
     IconBubble(icon, size = 48.dp)
-    Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 14.dp))
+    Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 14.dp).semantics { heading() })
     Text(body, style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary, modifier = Modifier.padding(top = 6.dp, bottom = 18.dp))
 }
 
 @Composable
 private fun Summary(icon: ImageVector, title: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).semantics(mergeDescendants = true) { },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         IconBubble(icon, size = 40.dp)
         Column(Modifier.padding(start = 14.dp)) {
             Text(title, style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
@@ -423,9 +437,10 @@ private fun Summary(icon: ImageVector, title: String, value: String) {
 }
 
 @Composable
-private fun Small(text: String, top: Int = 20) = Text(
+private fun Small(text: String, top: Int = 20, title: Boolean = false) = Text(
     text,
     style = MaterialTheme.typography.bodySmall,
     color = Thali.textSecondary,
-    modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = top.dp, bottom = 8.dp),
+    // [title]: a quiet label over a card, a heading for a screen reader.
+    modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = top.dp, bottom = 8.dp).then(if (title) Modifier.semantics { heading() } else Modifier),
 )

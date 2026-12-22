@@ -23,6 +23,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
@@ -47,7 +51,7 @@ internal fun UsdaKeyCard() {
     var pasted by remember { mutableStateOf("") }
     ThaliCard {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text("USDA search key", style = MaterialTheme.typography.titleMedium)
+            Text("USDA search key", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             Text(
                 if (saved) "Your own key is saved: 1,000 searches an hour."
                 else "Optional. Without one, online search shares USDA's public key: 10 searches an hour.",
@@ -61,11 +65,15 @@ internal fun UsdaKeyCard() {
                     Text("How to get a free key", style = MaterialTheme.typography.labelLarge)
                     Row {
                         Text("1. ", style = MaterialTheme.typography.bodySmall)
+                        val site = UsdaFoods.KEY_URL.removePrefix("https://")
                         Text(
-                            "Open ${UsdaFoods.KEY_URL.removePrefix("https://")} ↗",
+                            "Open $site ↗",
                             style = MaterialTheme.typography.bodySmall.copy(textDecoration = TextDecoration.Underline),
                             color = Thali.accentText,
-                            modifier = Modifier.clickable { runCatching { uris.openUri(UsdaFoods.KEY_URL) } },
+                            // Spoken without the arrow, as a button, like the model keys' link.
+                            modifier = Modifier
+                                .clickable(onClickLabel = "Open in your browser", role = Role.Button) { runCatching { uris.openUri(UsdaFoods.KEY_URL) } }
+                                .semantics { contentDescription = "Open $site" },
                         )
                     }
                     listOf(

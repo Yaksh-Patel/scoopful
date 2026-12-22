@@ -28,6 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalUriHandler
@@ -73,7 +76,7 @@ fun MyFoodForm(
     LaunchedEffect(Unit) { if (initial.kcal.isEmpty() && !startCamera) focus.requestFocus() }
 
     Column(modifier.verticalScroll(rememberScrollState()).imePadding()) {
-        Text(title, style = MaterialTheme.typography.titleLarge)
+        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         Text(
             if (link == null) "From the nutrition label. Numbers are saved on this phone and used every time you log it."
             else if (initial.source.startsWith(MyFood.SOURCE_USDA)) "From USDA FoodData Central (US data). Check it against the packet if you have one. " +
@@ -90,7 +93,8 @@ fun MyFoodForm(
                 style = MaterialTheme.typography.labelLarge,
                 color = Thali.accentText,
                 // No browser is not worth a crash.
-                modifier = Modifier.clickable { runCatching { uris.openUri(url) } }.padding(vertical = 8.dp),
+                modifier = Modifier.clickable(onClickLabel = "Open in your browser", role = Role.Button) { runCatching { uris.openUri(url) } }
+                    .padding(vertical = 8.dp),
             )
         }
         OutlinedTextField(
@@ -231,5 +235,5 @@ private fun Section(title: String) = Text(
     title,
     style = MaterialTheme.typography.labelLarge,
     color = Thali.textSecondary,
-    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() },
 )

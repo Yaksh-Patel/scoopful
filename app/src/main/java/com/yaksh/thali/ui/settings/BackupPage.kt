@@ -27,6 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.yaksh.thali.backup.Backup
 import com.yaksh.thali.backup.BackupService
@@ -52,26 +56,31 @@ internal fun BackupPage() {
     var message by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<BackupService.Checked?>(null) }
 
-    fun run(work: suspend () -> String?) {
+    /**
+     * Runs [work] off the click and shows what came of it under the card, where it stays until the next action. A
+     * backup's own sentence ([Backup.BadBackup]) says what was wrong with the file; anything else shows [failed], in
+     * plain words, never the exception's text. [after] finishes a backup's sentence (what happened to this phone's log).
+     */
+    fun run(failed: String, after: String = "", work: suspend () -> String?) {
         busy = true
         message = null
         scope.launch {
             message = try {
                 work()
             } catch (e: Backup.BadBackup) {
-                e.message
+                listOfNotNull(e.message, after.takeIf { it.isNotEmpty() && e.message?.contains("unchanged") != true }).joinToString(" ")
             } catch (e: Exception) {
-                "That didn't work: ${e.message ?: e.javaClass.simpleName}"
+                failed
             }
             busy = false
         }
     }
 
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BackupService.MIME)) { uri ->
-        uri?.let { run { "Backed up ${entries(service.backup(it))}." } }
+        uri?.let { run("Couldn't save the backup. Try again, or save it somewhere else.") { "Backed up ${entries(service.backup(it))}." } }
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let { run { pending = service.check(it); null } }
+        uri?.let { run("Couldn't read that file. Nothing on this phone was changed.", after = "Nothing on this phone was changed.") { pending = service.check(it); null } }
     }
 
     ThaliCard {
@@ -84,16 +93,16 @@ internal fun BackupPage() {
         }
         HorizontalDivider(Modifier.padding(start = 70.dp, end = 16.dp), color = Thali.surfaceEdge)
         Action(Icons.Rounded.TableChart, "Export as CSV", "The log, weigh-ins and water, for a spreadsheet. Unknown figures are left blank.") {
-            run { context.startActivity(service.exportIntent()); null }
+            run("Couldn't make the CSV files. Try again.") { context.startActivity(service.exportIntent()); null }
         }
     }
     Row(Modifier.padding(top = 12.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (busy) CircularProgressIndicator(Modifier.padding(2.dp), color = Thali.accent, strokeWidth = 2.dp)
-        message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary) }
+        if (busy) CircularProgressIndicator(Modifier.padding(2.dp).semantics { contentDescription = "Working" }, color = Thali.accent, strokeWidth = 2.dp)
+        // Read out as it appears: a failed backup or restore is said, not only shown.
+        message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
     }
 
     pending?.let { c ->
-        val date = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH)
         val span = if (c.first == null) "" else " from ${c.first} to ${c.last}"
         AlertDialog(
             onDismissRequest = { pending = null },
@@ -101,14 +110,16 @@ internal fun BackupPage() {
             title = { Text("Restore this backup?") },
             text = {
                 Text(
-                    "Made ${c.created.format(date)}, with ${entries(c.entries)}$span.\n\n" +
+                    "Made ${c.created.format(MADE_AT)}, with ${entries(c.entries)}$span.\n\n" +
                         "Everything logged on this phone, your foods and settings are replaced by it. API keys stay as they are.",
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     pending = null
-                    run { service.restore(c); "Restored ${entries(c.entries)}." }
+                    run("Couldn't finish the restore. Close and reopen Scoopful, then check your log.", after = "Your log is unchanged.") {
+                        service.restore(c); "Restored ${entries(c.entries)}."
+                    }
                 }) { Text("Restore", color = Thali.accentText) }
             },
             dismissButton = { TextButton(onClick = { pending = null }) { Text("Cancel", color = Thali.textSecondary) } },
@@ -128,3 +139,5 @@ private fun Action(icon: ImageVector, title: String, note: String, onClick: () -
 }
 
 private fun entries(n: Int) = if (n == 1) "1 entry" else "%,d entries".format(n)
+
+private val MADE_AT: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH)

@@ -8,6 +8,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.minimumInteractiveComponentSize
 import com.yaksh.thali.Palette
 import com.yaksh.thali.SurfaceStyle
 import com.yaksh.thali.ui.springClick
@@ -215,17 +219,24 @@ private fun Knobs(vm: SettingsViewModel, theme: ThemeChoice, look: Appearance) {
     }
 }
 
-/** A setting that's on or off: a title, a line on what it does, a switch. */
+/**
+ * A setting that's on or off: a title, a line on what it does, a switch. The whole row is the switch, so a screen
+ * reader hears the title with it and the row takes the tap.
+ */
 @Composable
 private fun SwitchCard(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     ThaliCard {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge)
                 Text(body, style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
             }
             Switch(
-                checked = checked, onCheckedChange = onChange,
+                // No handler of its own (the row has it), so it keeps its 48 dp of room by hand: the row stays the same height.
+                checked = checked, onCheckedChange = null, modifier = Modifier.minimumInteractiveComponentSize(),
                 colors = SwitchDefaults.colors(
                     checkedTrackColor = Thali.accentFill, checkedThumbColor = Thali.onAccentFill, checkedBorderColor = Thali.accentFill,
                     // Off: an outlined track that still reads on the dark raised surface.
@@ -245,7 +256,7 @@ private fun Swatches(look: Appearance, vm: SettingsViewModel) {
     val dark = Thali.dark
     val wallpaper = if (look.matchWallpaper) Thali.wallpaperPalette() else null
     val current = wallpaper ?: look.palette
-    Row(Modifier.fillMaxWidth()) {
+    Row(Modifier.fillMaxWidth().selectableGroup()) {
         Palette.entries.forEach { p ->
             val c = remember(p, dark, look.light, look.dark, look.highContrast) {
                 thaliColors(p, if (dark) look.dark else look.light, look.highContrast)
@@ -283,7 +294,7 @@ private fun Swatches(look: Appearance, vm: SettingsViewModel) {
 private fun <T : Labelled> Knob(title: String, options: List<T>, selected: T, onSelect: (T) -> Unit) {
     Text(
         title, style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary,
-        modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 8.dp),
+        modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 8.dp).semantics { heading() },
     )
     Segmented(options, selected, { it.label }, onSelect)
 }
@@ -302,7 +313,7 @@ private fun Preview(look: Appearance) {
     val haptics = LocalHapticFeedback.current
     Text(
         "Preview", style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary,
-        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp).semantics { heading() },
     )
     ThaliCard(Modifier.semantics(mergeDescendants = true) { contentDescription = "Preview of the look, with sample numbers" }) {
         Column(Modifier.clearAndSetSemantics { }) {
@@ -361,7 +372,7 @@ private fun LookPicker(look: Appearance, onPick: (Preset) -> Unit) {
     val ink = Thali.textPrimary
     val current = look.preset
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Preset.entries.forEach { p ->
@@ -458,6 +469,8 @@ private fun TodayArranger(layout: TodayLayout, onChange: (TodayLayout) -> Unit) 
                             Switch(
                                 checked = card !in layout.hidden,
                                 onCheckedChange = { on -> onChange(current.copy(order = order).showing(card, on)) },
+                                // Its own stop for a screen reader (the row is for moving), so it says which card it shows.
+                                modifier = Modifier.semantics { contentDescription = card.label },
                                 colors = SwitchDefaults.colors(
                                     checkedTrackColor = Thali.accentFill, checkedThumbColor = Thali.onAccentFill, checkedBorderColor = Thali.accentFill,
                                     uncheckedTrackColor = Thali.surface, uncheckedThumbColor = Thali.textSecondary, uncheckedBorderColor = Thali.textSecondary,
@@ -501,7 +514,7 @@ private fun TrackerPicker(selected: Tracker, onSelect: (Tracker) -> Unit) {
         val fits = (4 downTo 2).filter { n -> (maxWidth - 8.dp * (n - 1)) / n - 12.dp >= widest }.ifEmpty { listOf(2) }
         val n = Tracker.entries.size
         val columns = fits.minWith(compareBy({ c -> (n + c - 1) / c }, { c -> (c - n % c) % c }))
-        Column {
+        Column(Modifier.selectableGroup()) {
             Tracker.entries.chunked(columns).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { t -> TrackerTile(t, t == selected, label, Modifier.weight(1f)) { onSelect(t) } }

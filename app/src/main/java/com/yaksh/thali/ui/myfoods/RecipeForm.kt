@@ -35,6 +35,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.yaksh.thali.food.Candidate
@@ -79,14 +81,17 @@ fun RecipeForm(
     val loaded = remember { mutableStateMapOf<String, Food>() }
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<Candidate>>(emptyList()) }
+    /** The query [results] are for, so "nothing found" waits for the search rather than flashing while typing. */
+    var searched by remember { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) { if (parts.isNotEmpty()) loaded.putAll(foods(parts.map { it.code })) }
     LaunchedEffect(query) {
-        if (query.isBlank()) { results = emptyList(); return@LaunchedEffect }
+        if (query.isBlank()) { results = emptyList(); searched = ""; return@LaunchedEffect }
         delay(200)
         results = search(query).filterNot { it.code == editing?.code }.take(6)
+        searched = query
     }
 
     val recipe = Recipe(parts.toList(), LabelForm.number(servings) ?: 0.0, LabelForm.number(cooked)?.takeIf { it > 0 })
@@ -99,7 +104,7 @@ fun RecipeForm(
     }
 
     Column(Modifier.verticalScroll(rememberScrollState()).imePadding()) {
-        Text(if (editing == null) "A home recipe" else "Edit recipe", style = MaterialTheme.typography.titleLarge)
+        Text(if (editing == null) "A home recipe" else "Edit recipe", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         Text(
             "What goes into the pot, from the food list. Saved as one of your foods, so “1 katori of it” logs a share of the whole.",
             style = MaterialTheme.typography.bodySmall, color = Thali.textSecondary, modifier = Modifier.padding(top = 4.dp),
@@ -131,7 +136,13 @@ fun RecipeForm(
                         parts.add(Recipe.Part(c.code, Amounts.foodLabel(food.name), DraftItem.defaultQuantity(u), u))
                         query = ""
                     }
-                }.padding(vertical = 10.dp, horizontal = 4.dp),
+                }.padding(vertical = 12.dp, horizontal = 4.dp),
+            )
+        }
+        if (query.isNotBlank() && searched == query && results.isEmpty()) {
+            Text(
+                "Nothing in the food list matches “${query.trim()}”. Try a shorter word, or another name for it.",
+                style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary, modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp),
             )
         }
 
@@ -146,7 +157,10 @@ fun RecipeForm(
             "Optional: weigh the cooked dish (without the pot). Water taken up or boiled off changes what a katori holds.",
             style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary, modifier = Modifier.padding(top = 4.dp),
         )
-        Text("One serving is a", style = MaterialTheme.typography.labelLarge, color = Thali.textSecondary, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+        Text(
+            "One serving is a", style = MaterialTheme.typography.labelLarge, color = Thali.textSecondary,
+            modifier = Modifier.padding(top = 12.dp, bottom = 6.dp).semantics { heading() },
+        )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MyFood.SERVING_UNITS.forEach { u -> Choice(u == unit, u, null) { unit = u } }
         }
@@ -210,9 +224,9 @@ private fun Ingredient(p: Recipe.Part, food: Food?, sizes: Map<String, Double>, 
                     style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary,
                 )
             }
-            RoundButton(Icons.Rounded.Remove, "Less", { onChange(p.copy(quantity = DraftItem.stepped(p.quantity, p.unit, up = false))) }, size = 36.dp, background = Thali.surfaceEdge)
+            RoundButton(Icons.Rounded.Remove, "Less ${p.name}", { onChange(p.copy(quantity = DraftItem.stepped(p.quantity, p.unit, up = false))) }, size = 36.dp, background = Thali.surfaceEdge)
             Spacer(Modifier.width(6.dp))
-            RoundButton(Icons.Rounded.Add, "More", { onChange(p.copy(quantity = DraftItem.stepped(p.quantity, p.unit, up = true))) }, size = 36.dp, background = Thali.surfaceEdge)
+            RoundButton(Icons.Rounded.Add, "More ${p.name}", { onChange(p.copy(quantity = DraftItem.stepped(p.quantity, p.unit, up = true))) }, size = 36.dp, background = Thali.surfaceEdge)
             Spacer(Modifier.width(2.dp))
             RoundButton(Icons.Rounded.Close, "Remove ${p.name}", onRemove, size = 36.dp, tint = Thali.textSecondary, background = Thali.surfaceRaised)
         }
@@ -235,5 +249,5 @@ private fun firstUnit(food: Food, sizes: Map<String, Double>): String {
 @Composable
 private fun Section(title: String) = Text(
     title, style = MaterialTheme.typography.labelLarge, color = Thali.textSecondary,
-    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() },
 )

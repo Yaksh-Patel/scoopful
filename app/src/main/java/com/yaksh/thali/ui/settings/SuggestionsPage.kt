@@ -4,12 +4,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -17,6 +19,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,7 +41,11 @@ internal fun SuggestionsPage() {
     val scope = rememberCoroutineScope()
 
     ThaliCard {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        // The whole row is the switch, so a screen reader hears the title with it.
+        Row(
+            Modifier.fillMaxWidth().toggleable(on, role = Role.Switch) { want -> scope.launch { settings.setSuggestionsOn(want) } }.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Text("Suggest the next meal", style = MaterialTheme.typography.bodyLarge)
                 Text(
@@ -47,7 +56,9 @@ internal fun SuggestionsPage() {
             }
             Switch(
                 checked = on,
-                onCheckedChange = { want -> scope.launch { settings.setSuggestionsOn(want) } },
+                // No handler of its own (the row has it), so it keeps its 48 dp of room by hand.
+                onCheckedChange = null,
+                modifier = Modifier.minimumInteractiveComponentSize(),
                 colors = SwitchDefaults.colors(checkedTrackColor = Thali.accentFill, checkedThumbColor = Thali.onAccentFill, checkedBorderColor = Thali.accentFill),
             )
         }
@@ -65,7 +76,10 @@ internal fun SuggestionsPage() {
             rows.forEachIndexed { i, (key, label) ->
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(label, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { scope.launch { settings.setMealHidden(key, label, false) } }) { Text("Suggest again") }
+                    TextButton(
+                        onClick = { scope.launch { settings.setMealHidden(key, label, false) } },
+                        modifier = Modifier.semantics { contentDescription = "Suggest $label again" },
+                    ) { Text("Suggest again") }
                 }
                 if (i < rows.lastIndex) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Thali.surfaceEdge)
             }

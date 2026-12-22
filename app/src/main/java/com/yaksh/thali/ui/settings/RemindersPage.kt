@@ -28,6 +28,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yaksh.thali.log.Meal
@@ -70,16 +74,23 @@ internal fun RemindersPage(vm: SettingsViewModel) {
     ThaliCard {
         Meal.entries.forEachIndexed { i, meal ->
             val r = reminders.getValue(meal)
+            val name = Repeats.mealName(meal).replaceFirstChar { it.uppercase() }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(Repeats.mealName(meal).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodyLarge)
-                    TextButton(onClick = { editing = meal }, contentPadding = PaddingValues(0.dp)) {
+                    Text(name, style = MaterialTheme.typography.bodyLarge)
+                    TextButton(
+                        onClick = { editing = meal }, contentPadding = PaddingValues(0.dp),
+                        // Said without the dot: "Change the time, now 8:30 am".
+                        modifier = Modifier.semantics { contentDescription = "Change the time, now ${clock(r.time)}" },
+                    ) {
                         Text("at ${clock(r.time)} · change", style = MaterialTheme.typography.labelLarge, color = Thali.accentText)
                     }
                 }
                 Switch(
                     checked = r.on,
                     onCheckedChange = { turn(meal, it) },
+                    // Its own stop beside the time button, so it says which meal.
+                    modifier = Modifier.semantics { contentDescription = "$name reminder" },
                     colors = SwitchDefaults.colors(
                         checkedTrackColor = Thali.accentFill,
                         checkedThumbColor = Thali.onAccentFill,
@@ -95,7 +106,7 @@ internal fun RemindersPage(vm: SettingsViewModel) {
         else "Only when that meal has nothing logged yet. Tapping one opens Today ready to type; it can say it too.",
         style = MaterialTheme.typography.bodyMedium,
         color = if (refused) Thali.accentText else Thali.textSecondary,
-        modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp),
+        modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
     )
 
     editing?.let { meal ->
@@ -112,7 +123,9 @@ internal fun remindersSummary(reminders: Map<Meal, Reminder>): String {
     return if (on.isEmpty()) "Off" else on.joinToString(", ") { Repeats.mealName(it) }.replaceFirstChar { it.uppercase() }
 }
 
-private fun clock(t: LocalTime) = t.format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)).lowercase()
+private val CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
+
+private fun clock(t: LocalTime) = t.format(CLOCK).lowercase()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,7 +139,7 @@ private fun TimeDialog(time: LocalTime, onDone: (LocalTime?) -> Unit) {
             TimePicker(
                 state,
                 colors = TimePickerDefaults.colors(
-                    selectorColor = Thali.accentFill,
+                    selectorColor = Thali.accentText,
                     timeSelectorSelectedContainerColor = Thali.accentWash,
                     timeSelectorSelectedContentColor = Thali.accentText,
                     periodSelectorSelectedContainerColor = Thali.accentWash,

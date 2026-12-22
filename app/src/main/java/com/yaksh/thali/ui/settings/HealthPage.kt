@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,6 +22,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,7 +67,16 @@ internal fun HealthPage() {
     LaunchedEffect(on) { if (on && !graph.health.granted()) graph.settings.setHealthConnect(false) }
 
     ThaliCard {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        // The whole row is the switch, so a screen reader hears the title with it.
+        Row(
+            Modifier.fillMaxWidth()
+                .toggleable(on, enabled = available, role = Role.Switch) { want ->
+                    if (!want) scope.launch { graph.settings.setHealthConnect(false) }
+                    else scope.launch { if (graph.health.granted()) start() else ask.launch(HealthSync.PERMISSIONS) }
+                }
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Text("Share with Health Connect", style = MaterialTheme.typography.bodyLarge)
                 Text(
@@ -72,26 +87,30 @@ internal fun HealthPage() {
             Switch(
                 checked = on,
                 enabled = available,
-                onCheckedChange = { want ->
-                    if (!want) scope.launch { graph.settings.setHealthConnect(false) }
-                    else scope.launch { if (graph.health.granted()) start() else ask.launch(HealthSync.PERMISSIONS) }
-                },
+                // No handler of its own (the row has it), so it keeps its 48 dp of room by hand.
+                onCheckedChange = null,
+                modifier = Modifier.minimumInteractiveComponentSize(),
                 colors = SwitchDefaults.colors(checkedTrackColor = Thali.accentFill, checkedThumbColor = Thali.onAccentFill, checkedBorderColor = Thali.accentFill),
             )
         }
     }
     val status: String = when {
-        !available -> "Health Connect isn't available on this phone."
+        !available -> "Health Connect isn't available on this phone. On Android 9 or newer, install or update it from the Play Store, then come back."
         note != null -> note!!
         !on -> "Off. Meals already shared stay in Health Connect until you remove them there."
         else -> last?.let { r ->
-            val at = r.at.format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)).lowercase()
+            val at = r.at.format(CLOCK).lowercase()
             r.error?.let { "Last try at $at didn't work: $it" }
                 ?: "In step at $at: ${r.written} sent, ${r.removed} removed, ${r.weights} weigh-ins read. The last 30 days are kept in step."
         } ?: "On. The last 30 days are kept in step after every change."
     }
-    Text(status, style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary, modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp))
+    Text(
+        status, style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary,
+        modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+    )
     if (on) {
         TextButton(onClick = { scope.launch { graph.health.sync() } }) { Text("Sync now", color = Thali.accentText) }
     }
 }
+
+private val CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)

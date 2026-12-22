@@ -56,6 +56,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -65,9 +66,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -158,10 +165,10 @@ fun SettingsScreen(onWeight: () -> Unit, vm: SettingsViewModel = viewModel()) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 18.dp).heightIn(min = 44.dp)) {
                 if (p != Page.HOME) {
-                    RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back to You", onClick = { page = Page.HOME })
-                    Spacer(Modifier.width(14.dp))
+                    RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back to You", onClick = { page = Page.HOME }, modifier = Modifier.minimumInteractiveComponentSize())
+                    Spacer(Modifier.width(12.dp))
                 }
-                Text(p.title, style = MaterialTheme.typography.headlineMedium)
+                Text(p.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
             }
             when (p) {
                 Page.HOME -> Home(vm, onWeight) { page = it }
@@ -389,6 +396,7 @@ private fun Portions(vm: SettingsViewModel) {
 private fun MyFoods(vm: SettingsViewModel, edit: (FoodForm) -> Unit) {
     val myFoods by vm.myFoods.collectAsStateWithLifecycle()
     Hint("Foods you've added from a label, a barcode or Open Food Facts. Changes apply to what you log next; entries already saved keep their numbers.", top = 0)
+    if (myFoods?.isEmpty() == true) Hint("No foods of your own yet. Add one from its label, or build a home recipe.")
     Spacer(Modifier.padding(top = 10.dp))
     ThaliCard {
         myFoods.orEmpty().forEach { f ->
@@ -551,8 +559,11 @@ private fun KeySteps(p: CloudProvider) {
                 "Open $site \u2197",
                 style = MaterialTheme.typography.bodySmall.copy(textDecoration = TextDecoration.Underline),
                 color = Thali.accentText,
-                // No browser is not worth a crash.
-                modifier = Modifier.clickable { runCatching { uris.openUri(p.keyUrl) } },
+                // No browser is not worth a crash. Spoken without the arrow; the touch area already
+                // reaches 48 dp through Compose's hit-test expansion, so the line spacing stays as it is.
+                modifier = Modifier
+                    .clickable(onClickLabel = "Open in your browser", role = Role.Button) { runCatching { uris.openUri(p.keyUrl) } }
+                    .semantics { contentDescription = "Open $site" },
             )
         }
         (p.steps + "Come back here and paste it below, then tap Check and save.").forEachIndexed { i, step ->
@@ -564,19 +575,31 @@ private fun KeySteps(p: CloudProvider) {
     }
 }
 
-/** One seat in the rotation: its name and id, how it's doing, and its "Use in rotation" switch. */
+/**
+ * One seat in the rotation: its name and id, how it's doing, and its "Use in rotation" switch. The whole row
+ * is the switch, so TalkBack reads it once; no ripple, the switch's own press shows through [press].
+ */
 @Composable
 private fun ModelSwitch(m: SettingsViewModel.ModelRow, saved: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    val press = remember { MutableInteractionSource() }
+    val on = saved && m.enabled
+    Row(
+        Modifier.fillMaxWidth().padding(top = 12.dp)
+            .toggleable(value = on, interactionSource = press, indication = null, enabled = saved, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(m.model.label, style = MaterialTheme.typography.bodyLarge)
             Text(m.model.id, style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
             if (saved) Text(modelStatus(m), style = MaterialTheme.typography.bodyMedium, color = Thali.textSecondary, modifier = Modifier.padding(top = 2.dp))
         }
         Switch(
-            checked = saved && m.enabled,
-            onCheckedChange = onChange,
+            checked = on,
+            onCheckedChange = null,
+            // Material drops the 48 dp box with no onCheckedChange: kept, so the row is as tall as before.
+            modifier = Modifier.minimumInteractiveComponentSize(),
             enabled = saved,
+            interactionSource = press,
             colors = SwitchDefaults.colors(
                 checkedTrackColor = Thali.accentFill,
                 checkedThumbColor = Thali.onAccentFill,
@@ -633,7 +656,7 @@ private fun About() {
 internal fun Label(text: String) = Text(
     text,
     style = MaterialTheme.typography.titleMedium,
-    modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 10.dp),
+    modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 10.dp).semantics { heading() },
 )
 
 @Composable
@@ -678,13 +701,16 @@ private fun myFoodNote(f: MyFood): String {
     return "${Amounts.kcal(f.per100g.kcal)} kcal per 100 g$serving$from"
 }
 
+/** "3:40 pm": built once, not per status line. */
+private val REST_UNTIL: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm a")
+
 /** "Taking turns · read 3 meals today", "Sitting out until 3:40 pm (busy)", "Off · key kept". */
 private fun modelStatus(row: SettingsViewModel.ModelRow): String {
     val today = if (row.usesToday > 0) " · read ${row.usesToday} ${if (row.usesToday == 1) "meal" else "meals"} today" else ""
     if (!row.enabled) return "Off · key kept$today"
     val rest = row.rest ?: return "Taking turns$today"
     val at = Instant.ofEpochMilli(rest.untilMs).atZone(ZoneId.systemDefault()).toLocalTime()
-    return "Sitting out until ${at.format(DateTimeFormatter.ofPattern("h:mm a"))} (${rest.why})$today"
+    return "Sitting out until ${at.format(REST_UNTIL)} (${rest.why})$today"
 }
 
 private fun parserStatus(p: ParserAvailability?, cloud: Boolean): String {

@@ -6,6 +6,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
+    id("androidx.baselineprofile")
 }
 
 android {
@@ -92,6 +93,39 @@ kotlin {
     }
 }
 
+composeCompiler {
+    // Classes from outside the module that are immutable, so composables taking them can skip.
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("app/compose-stability.conf"))
+    // `./gradlew :app:assembleRelease -PcomposeReports` writes which composables skip, and why not,
+    // to app/build/compose_compiler/. Off by default: it slows every compile.
+    if (project.hasProperty("composeReports")) {
+        reportsDestination = layout.buildDirectory.dir("compose_compiler")
+        metricsDestination = layout.buildDirectory.dir("compose_compiler")
+    }
+}
+
+// The baseline profile (Play's ahead-of-time compile list for startup and the first screens) comes
+// from :baselineprofile. It is generated only on request, never during a normal build:
+//   ./gradlew :app:generateReleaseBaselineProfile
+// and lands in src/release/generated/baselineProfiles/, which is committed and shipped in release.
+baselineProfile {
+    saveInSrc = true
+    automaticGenerationDuringBuild = false
+}
+
+androidComponents {
+    // The plugin makes nonMinifiedRelease (to collect the profile) and benchmarkRelease (to measure
+    // it) by copying release, including its signing key from ~/.thali. They are only ever installed
+    // over the debug build on the AVD, so sign them with the debug key instead. Runs after the
+    // plugin's own finalizeDsl (registered when it was applied, above), so it sees those build types.
+    // `release` itself is untouched.
+    finalizeDsl { android ->
+        listOf("nonMinifiedRelease", "benchmarkRelease").forEach { name ->
+            android.buildTypes.findByName(name)?.signingConfig = android.signingConfigs.getByName("debug")
+        }
+    }
+}
+
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.10.01"))
     implementation("androidx.compose.material3:material3")
@@ -116,6 +150,10 @@ dependencies {
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("androidx.glance:glance-appwidget:1.1.1")
     implementation("androidx.health.connect:connect-client:1.1.0")
+    // Installs the baseline profile on sideloaded APKs too (Play does it itself). Compose already pulls
+    // it in; declared so it stays whatever Compose does. 1.4.x needs compileSdk 34+.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+    baselineProfile(project(":baselineprofile"))
     testImplementation("junit:junit:4.13.2")
     // Real org.json for JVM tests (android.jar's copy is a stub); BasisRulesTest reads golden.jsonl.
     testImplementation("org.json:json:20240303")

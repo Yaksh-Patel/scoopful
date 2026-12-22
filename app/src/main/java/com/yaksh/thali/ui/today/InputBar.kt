@@ -78,7 +78,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -237,15 +240,19 @@ fun InputBar(
                         label = "action",
                     ) { m ->
                         when (m) {
-                            2 -> Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
+                            // 48 dp, as the buttons' touch targets are, so the bar doesn't change width between them.
+                            2 -> Box(
+                                Modifier.size(48.dp).semantics(mergeDescendants = true) { contentDescription = "Reading your meal" },
+                                contentAlignment = Alignment.Center,
+                            ) {
                                 CircularProgressIndicator(Modifier.size(22.dp), color = Thali.accent, strokeWidth = 2.5.dp)
                             }
                             0 -> RoundButton(
-                                Icons.Rounded.Mic, "Say what you ate", onMic, size = 46.dp,
+                                Icons.Rounded.Mic, "Say what you ate", onMic, Modifier.minimumInteractiveComponentSize(), size = 46.dp,
                                 background = Thali.surfaceEdge, tint = Thali.textPrimary,
                             )
                             else -> RoundButton(
-                                Icons.AutoMirrored.Rounded.Send, "Log it", onSubmit, size = 46.dp,
+                                Icons.AutoMirrored.Rounded.Send, "Log it", onSubmit, Modifier.minimumInteractiveComponentSize(), size = 46.dp,
                                 background = Thali.accentFill, tint = Thali.onAccentFill,
                             )
                         }
@@ -285,7 +292,10 @@ private fun Listening(speech: SpeechInput) {
                 Modifier.size(46.dp).graphicsLayer { val s = 1f + halo * 0.22f; scaleX = s; scaleY = s }
                     .background(fill.copy(alpha = 0.28f), CircleShape),
             )
-            RoundButton(Icons.Rounded.Stop, "Stop and log it", speech::stop, size = 46.dp, background = fill, tint = Thali.onAccentFill)
+            RoundButton(
+                Icons.Rounded.Stop, "Stop and log it", speech::stop, Modifier.minimumInteractiveComponentSize(),
+                size = 46.dp, background = fill, tint = Thali.onAccentFill,
+            )
         }
     }
 }

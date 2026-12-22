@@ -86,7 +86,8 @@ import kotlin.math.roundToInt
 
 /**
  * The tracker slot (chunk 40): the day drawn in the chosen [style], crossfading when it changes. Every style shows
- * [dayFigures] and nothing else, and a screen reader hears its [DayFigures.words] whichever is showing. [small] is the
+ * [dayFigures] and nothing else, and a screen reader hears its [DayFigures.words] whichever is showing (then
+ * [macroWords] for a style that draws the macros). [small] is the
  * Appearance page's preview size. Tapping the target words opens the target, as the ring always has.
  */
 @Composable
@@ -104,10 +105,12 @@ fun DayTracker(
     proteinGoal: Int = 0,
 ) {
     val f = dayFigures(total.kcal, target, headline)
+    // A style that draws the macros takes the place of the macro tiles, so it says their figures too.
+    val spoken = if (style.macros) "${f.words}. ${macroWords(total, proteinGoal)}" else f.words
     Crossfade(
         style,
         modifier.fillMaxWidth().animateContentSize(Motion.soft()).clearAndSetSemantics {
-            contentDescription = f.words
+            contentDescription = spoken
             if (onTargetTap != null) onClick("Change the daily target") { onTargetTap(); true }
         },
         label = "tracker",

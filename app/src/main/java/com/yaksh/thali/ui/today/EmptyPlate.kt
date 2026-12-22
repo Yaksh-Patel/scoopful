@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.yaksh.thali.ui.KatoriDrawing
@@ -34,7 +36,7 @@ private val SUGGESTIONS = listOf("2 roti, dal tadka", "1 bowl poha", "masala cha
 fun EmptyPlate(parserReady: Boolean, onSuggestion: (String) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         KatoriDrawing(Modifier.size(190.dp).clearAndSetSemantics { })
-        Text("Your plate is empty", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 8.dp))
+        Text("Your plate is empty", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
         Text(
             if (parserReady) "Say or type what you ate, the way you'd tell a friend." else "Type a food to find it in the food list.",
             style = MaterialTheme.typography.bodyMedium,

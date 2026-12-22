@@ -31,6 +31,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.border
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.yaksh.thali.log.MealCopy
@@ -220,7 +229,7 @@ fun TodayScreen(
                     shape = Thali.shapes.r(16.dp),
                     containerColor = Thali.textPrimary,
                     contentColor = Thali.surface,
-                    actionColor = Thali.accentFill,
+                    actionColor = MaterialTheme.colorScheme.inversePrimary,   // the other theme's accent text: >= 4.5:1 on this inverse chip (palette_check)
                 )
             }
         },
@@ -255,7 +264,8 @@ fun TodayScreen(
                                 ui.message.orEmpty(),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Thali.textPrimary,
-                                modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+                                // Spoken when it appears: it answers what was just sent.
+                                modifier = Modifier.weight(1f).padding(vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
                             )
                             IconButton(onClick = vm::dismissMessage) {
                                 Icon(Icons.Rounded.Close, contentDescription = "Dismiss", tint = Thali.textSecondary)
@@ -499,10 +509,11 @@ private fun Greeting(
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
-            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back to History", onBack)
-            Spacer(Modifier.width(12.dp))
+            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back to History", onBack, modifier = Modifier.minimumInteractiveComponentSize())
+            Spacer(Modifier.width(10.dp))
         }
-        Column(Modifier.weight(1f)) {
+        // One heading for the screen: "Good morning, Tuesday, 22 December".
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
             Text(
                 if (day == today) greeting(LocalDateTime.now().hour) else relativeDay(day, today),
                 style = MaterialTheme.typography.headlineMedium,
@@ -517,11 +528,11 @@ private fun Greeting(
         AnimatedVisibility(onToday != null, enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
             Pill(
                 "Today",
-                modifier = Modifier.padding(end = 8.dp).springClick { onToday?.invoke() },
+                modifier = Modifier.padding(end = 8.dp).minimumInteractiveComponentSize().springClick { onToday?.invoke() },
                 icon = Icons.Rounded.Today,
             )
         }
-        if (onSettings != null) RoundButton(Icons.Rounded.Settings, "Settings", onSettings, tint = Thali.textSecondary)
+        if (onSettings != null) RoundButton(Icons.Rounded.Settings, "Settings", onSettings, modifier = Modifier.minimumInteractiveComponentSize(), tint = Thali.textSecondary)
     }
 }
 
@@ -556,8 +567,13 @@ private fun WeekStrip(
             )
             Column(
                 Modifier.weight(1f).alpha(if (future) 0.35f else 1f).clip(Thali.shapes.r(16.dp))
-                    .springClick(enabled = !future) { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); onPick(d) }
-                    .semantics { selected = on }
+                    .springClick(enabled = !future, role = Role.Tab) { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); onPick(d) }
+                    // Spoken as the whole date, not the cell's "M 21": "Today, Tuesday 22 December, food logged".
+                    .semantics {
+                        selected = on
+                        contentDescription = (if (d == today) "Today, " else "") + d.format(WEEKDAY_DAY_MONTH_SPOKEN) +
+                            if (d in logged) ", food logged" else ""
+                    }
                     .padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -565,9 +581,10 @@ private fun WeekStrip(
                     d.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
                     style = MaterialTheme.typography.labelSmall,
                     color = Thali.textSecondary,
+                    modifier = Modifier.clearAndSetSemantics { },
                 )
                 Box(Modifier.padding(top = 4.dp).size(36.dp).background(fill, CircleShape), contentAlignment = Alignment.Center) {
-                    Text("${d.dayOfMonth}", style = MaterialTheme.typography.titleSmall, color = ink)
+                    Text("${d.dayOfMonth}", style = MaterialTheme.typography.titleSmall, color = ink, modifier = Modifier.clearAndSetSemantics { })
                 }
                 Box(
                     Modifier.padding(top = 4.dp).size(5.dp)
@@ -591,8 +608,9 @@ private fun QuickChips(copy: MealCopy?, today: LocalDate, usuals: List<RecentFoo
     LaunchedEffect(copy?.from, copy?.meal) { if (copy != null) row.scrollToItem(0) }
     LazyRow(
         state = row,
+        // 8 dp, not 18: each chip's 48 dp touch target adds 10 dp above (and below) it, so the fade above stays as it was.
         modifier = Modifier.fillMaxWidth().background(Brush.verticalGradient(0f to surface.copy(alpha = 0f), 0.45f to surface))
-            .padding(top = 18.dp),
+            .padding(top = 8.dp),
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -601,7 +619,7 @@ private fun QuickChips(copy: MealCopy?, today: LocalDate, usuals: List<RecentFoo
                 val from = if (copy.from == today.minusDays(1)) "yesterday" else copy.from.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
                 Pill(
                     "Same as $from's ${Repeats.mealName(copy.meal)}",
-                    modifier = Modifier.animateItem().springClick(onClick = onCopy),
+                    modifier = Modifier.animateItem().minimumInteractiveComponentSize().springClick(onClick = onCopy),
                     icon = Icons.Rounded.History,
                 )
             }
@@ -609,7 +627,7 @@ private fun QuickChips(copy: MealCopy?, today: LocalDate, usuals: List<RecentFoo
         items(usuals, key = { it.code }) { r ->
             Pill(
                 Amounts.label(r.quantity, r.unit, r.name),
-                modifier = Modifier.animateItem().springClick { onUsual(r) }
+                modifier = Modifier.animateItem().minimumInteractiveComponentSize().springClick { onUsual(r) }
                     .border(1.dp, Thali.surfaceEdge, Thali.shapes.pill),
                 color = Thali.surfaceRaised,
                 textColor = Thali.textPrimary,
@@ -634,6 +652,8 @@ private val WEEKDAY_DAY_MONTH = DateTimeFormatter.ofPattern("EEEE, d MMMM")
 private val WEEKDAY_YEAR = DateTimeFormatter.ofPattern("EEEE, yyyy")
 private val DAY_SHORT_MONTH = DateTimeFormatter.ofPattern("d MMM")
 private val DAY_MONTH = DateTimeFormatter.ofPattern("d MMMM")
+/** The week strip's spoken date: "Tuesday 22 December". */
+private val WEEKDAY_DAY_MONTH_SPOKEN = DateTimeFormatter.ofPattern("EEEE d MMMM")
 
 private fun greeting(hour: Int) = when (hour) {
     in 4..11 -> "Good morning"
@@ -655,7 +675,11 @@ internal val Meal.icon: ImageVector
 
 @Composable
 private fun MealHeader(meal: Meal, entries: List<LogEntry>, modifier: Modifier = Modifier, onCopy: (() -> Unit)? = null, toWatch: Int = 0) {
-    Row(modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    // A heading, read as one: "Breakfast, 3 items, 450 kcal". The copy button stays its own stop.
+    Row(
+        modifier.fillMaxWidth().padding(bottom = 10.dp).semantics(mergeDescendants = true) { heading() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         IconBubble(meal.icon, size = 36.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -669,8 +693,12 @@ private fun MealHeader(meal: Meal, entries: List<LogEntry>, modifier: Modifier =
         CountUp(Days.total(entries).kcal, MaterialTheme.typography.titleLarge) { Amounts.kcal(it) }
         Text(" kcal", style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
         if (onCopy != null) {
-            Spacer(Modifier.width(8.dp))
-            RoundButton(Icons.Rounded.ContentCopy, "Copy ${meal.label.lowercase()} to today", onCopy, size = 36.dp, tint = Thali.accentText, background = Thali.accentWash)
+            // 2 dp: the button's 48 dp touch target adds 6 dp either side of its 36 dp bubble.
+            Spacer(Modifier.width(2.dp))
+            RoundButton(
+                Icons.Rounded.ContentCopy, "Copy ${meal.label.lowercase()} to today", onCopy, Modifier.minimumInteractiveComponentSize(),
+                size = 36.dp, tint = Thali.accentText, background = Thali.accentWash,
+            )
         }
     }
 }
@@ -724,8 +752,16 @@ private fun EntryRow(
         ) {
             // Grouped rows have no shadow or edge, except in the Outlined look, where everything does.
             val edge = if (Thali.look.cards == CardStyle.OUTLINED) BorderStroke(1.dp, Thali.surfaceEdge) else null
-            Surface(shape = shape, color = Thali.surfaceRaised, contentColor = Thali.textPrimary, border = edge, modifier = Modifier.fillMaxWidth().springClick(role = null) { onTap(e) }) {
-                Row(Modifier.padding(horizontal = 14.dp, vertical = Thali.space(12.dp, 8.dp)), verticalAlignment = Alignment.CenterVertically) {
+            // Swiping left deletes; screen readers get the same as an action on the row.
+            val rowSemantics = Modifier.semantics {
+                customActions = listOf(CustomAccessibilityAction("Delete") { onDelete(e); true })
+            }
+            Surface(shape = shape, color = Thali.surfaceRaised, contentColor = Thali.textPrimary, border = edge, modifier = Modifier.fillMaxWidth().springClick(role = null) { onTap(e) }.then(rowSemantics)) {
+                // Read as one line, name first: "Dal tadka, 1 katori, 180 g, 180 kcal".
+                Row(
+                    Modifier.padding(horizontal = 14.dp, vertical = Thali.space(12.dp, 8.dp)).clearAndSetSemantics { contentDescription = spokenEntry(e, marks) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     AmountBadge(e.quantity, e.unit)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
@@ -741,6 +777,18 @@ private fun EntryRow(
             }
         }
     }
+}
+
+/** A logged row as a screen reader says it: name, amount, grams (unless the amount is grams), kcal, then any watch tags. */
+private fun spokenEntry(e: LogEntry, marks: List<Mark>): String {
+    val amount = when {
+        e.unit != "piece" -> Amounts.amount(e.quantity, e.unit)
+        e.quantity == 1.0 -> "1 piece"
+        else -> "${Amounts.quantity(e.quantity)} pieces"
+    }
+    val grams = if (e.unit == "gram") "" else ", ${Amounts.grams(e.grams)} g"
+    val tags = marks.joinToString("") { ", ${it.label}" }
+    return "${Amounts.foodLabel(e.foodName)}, $amount$grams, ${Amounts.kcal(e.nutrients.kcal)} kcal$tags"
 }
 
 /** The key a logged row and its sheet share. */

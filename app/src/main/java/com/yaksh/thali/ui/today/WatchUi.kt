@@ -75,7 +75,7 @@ fun WatchFigures(day: WatchDay, conditions: Set<Condition>, modifier: Modifier =
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         cells.forEach { (label, value, note) ->
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) {
-                contentDescription = listOfNotNull("$label $value", note).joinToString(", ")
+                contentDescription = listOfNotNull("$label ${spokenUnits(value)}", note).joinToString(", ")
             }) {
                 Text(label, style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
                 Text(value, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 2.dp))

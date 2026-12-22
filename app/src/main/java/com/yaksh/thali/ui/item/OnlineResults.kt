@@ -18,6 +18,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.online.BarcodeLookup
@@ -38,9 +45,11 @@ internal fun OnlineResults(
     result: OnlineSearch?,
     onPick: (OnlineFood) -> Unit,
     onRetry: () -> Unit,
+    /** "Add it yourself": the add-a-food form with [query] as its name, when nothing usable came back. */
+    onAdd: () -> Unit,
     onBack: () -> Unit,
 ) {
-    Text("Online", style = MaterialTheme.typography.titleLarge)
+    Text("Online", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
     Text(
         "Foods matching “$query”, per 100 g. Pick one to check its numbers before it's saved.",
         style = MaterialTheme.typography.bodySmall,
@@ -49,16 +58,22 @@ internal fun OnlineResults(
     )
     when (result) {
         null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = Thali.accent)
+            CircularProgressIndicator(color = Thali.accent, modifier = Modifier.semantics { contentDescription = "Searching online" })
         }
+        // Offline, rate-limited or a failed request: the message says which and what to do; both ways on are here.
         is OnlineSearch.Failed -> {
             Message(result.message)
-            TextButton(onClick = onRetry) { Text("Try again", color = Thali.accentText) }
+            Row {
+                TextButton(onClick = onRetry) { Text("Try again", color = Thali.accentText) }
+                TextButton(onClick = onAdd) { Text("Add it yourself", color = Thali.accentText) }
+            }
         }
         is OnlineSearch.Found -> {
             result.unavailable.forEach { Text(it, style = MaterialTheme.typography.labelMedium, color = Thali.accentText, modifier = Modifier.padding(top = 8.dp)) }
-            if (result.foods.isEmpty()) Message("Nothing with nutrition numbers for “$query”. Try the brand and product name, or add it from the label.")
-            else LazyColumn(Modifier.heightIn(max = 400.dp).padding(top = 8.dp)) {
+            if (result.foods.isEmpty()) {
+                Message("Nothing with nutrition numbers for “$query”. Try the brand and product name, or add it from the label.")
+                TextButton(onClick = onAdd) { Text("Add it yourself", color = Thali.accentText) }
+            } else LazyColumn(Modifier.heightIn(max = 400.dp).padding(top = 8.dp)) {
                 FoodOrigin.entries.sortedBy { it != FoodOrigin.USDA }.forEach { origin ->
                     val group = result.foods.filter { it.origin == origin }
                     if (group.isNotEmpty()) {
@@ -66,7 +81,7 @@ internal fun OnlineResults(
                             Text(
                                 if (origin == FoodOrigin.USDA) "General foods · USDA" else "Packets · Open Food Facts",
                                 style = MaterialTheme.typography.labelLarge, color = Thali.textSecondary,
-                                modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+                                modifier = Modifier.padding(top = 10.dp, bottom = 2.dp).semantics { heading() },
                             )
                         }
                         items(group, key = { "${it.origin}-${it.code}" }) { f -> Product(f) { onPick(f) } }
@@ -104,7 +119,7 @@ internal fun BarcodeResult(
     onRetry: () -> Unit,
     onBack: () -> Unit,
 ) {
-    Text("Barcode $code", style = MaterialTheme.typography.titleLarge)
+    Text("Barcode $code", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
     when (result) {
         is BarcodeLookup.NotFound, is BarcodeLookup.NoNumbers -> {
             val name = (result as? BarcodeLookup.NoNumbers)?.name
@@ -121,7 +136,7 @@ internal fun BarcodeResult(
             TextButton(onClick = onRetry) { Text("Try again", color = Thali.accentText) }
         }
         else -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = Thali.accent)
+            CircularProgressIndicator(color = Thali.accent, modifier = Modifier.semantics { contentDescription = "Looking up the barcode" })
         }
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -132,8 +147,21 @@ internal fun BarcodeResult(
 }
 
 @Composable
-private fun Product(f: OnlineFood, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.Top) {
+private fun Product(f: OnlineFood, pick: () -> Unit) {
+    // One description for the row ("Amul butter, 100 g, 720 kcal per 100 grams, carbs missing"), read once.
+    val spoken = listOfNotNull(f.displayName, f.quantity, "${Amounts.kcal(f.kcal)} kcal per 100 grams", note(f)?.lowercase()).joinToString(", ")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics {
+                contentDescription = spoken
+                role = Role.Button
+                onClick(label = "check its numbers") { pick(); true }
+            }
+            .clickable(onClick = pick)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(f.displayName, style = MaterialTheme.typography.bodyLarge)
             f.quantity?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary) }

@@ -350,8 +350,9 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
                 _input.update { if (it.trim() == text) "" else it }
                 openAdd(query = TextRules.searchQuery(text))
             } catch (e: Exception) {
-                // The text stays in the field, so trying again is one tap.
-                _ui.update { it.copy(message = describe(e)) }
+                // The text stays in the field, so trying again is one tap; searching the food list is the other way on.
+                // Not for an over-long sentence: that needs splitting, not searching.
+                _ui.update { it.copy(message = describe(e), searchFor = TextRules.searchQuery(text).takeIf { e !is ParseException.TooLong }) }
             } finally {
                 _ui.update { it.copy(parsing = false) }
             }
@@ -581,7 +582,7 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
         viewModelScope.launch {
             runCatching { log.saveMyFood(food) }
                 .onSuccess { id -> use(Candidate(food.copy(id = id).code, food.name)) }
-                .onFailure { e -> _ui.update { it.copy(message = "Couldn't save the food: ${e.message}") } }
+                .onFailure { e -> _ui.update { it.copy(message = "Couldn't save the food${why(e)}. Try again.") } }
         }
     }
 
@@ -709,7 +710,7 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
                     _events.send(TodayEvent.Saved(ids))
                 }
                 .onFailure { e ->
-                    _ui.update { it.copy(draft = draft, message = "Couldn't save: ${e.message}") }
+                    _ui.update { it.copy(draft = draft, message = "Couldn't save${why(e)}. Your items are still here: try again.") }
                 }
         }
     }
@@ -731,6 +732,9 @@ class TodayViewModel(app: Application, pastDay: LocalDate? = null) : AndroidView
         is ParseException.Unavailable -> "Gemini Nano isn't available on this phone right now."
         is ParseException.TooLong -> "That's longer than a meal (${e.length} characters). Try it in parts."
         is ParseException.TimedOut, is ParseException.BadOutput -> "Couldn't read that. Try again, or say it differently."
-        else -> "Couldn't read that: ${e.message}"
+        else -> "Couldn't read that${why(e)}. Try again, or say it differently."
     }
+
+    /** An error's own words in brackets, " (disk full)", or nothing when it has none: never "null". */
+    private fun why(e: Throwable): String = e.message?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
 }

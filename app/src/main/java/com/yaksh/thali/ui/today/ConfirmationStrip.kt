@@ -25,6 +25,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.yaksh.thali.ui.CountUp
 import com.yaksh.thali.ui.IconBubble
 import com.yaksh.thali.ui.LocalReduceMotion
@@ -117,13 +125,19 @@ fun ConfirmationStrip(
                             else -> "Got it: ${draft.items.size} items"
                         },
                         style = MaterialTheme.typography.titleMedium,
+                        // A heading, and spoken as it changes: "Reading your meal…", then "Got it: 2 items".
+                        modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite },
                     )
                     val note = if (parsing && !draft.isEmpty) "Reading the rest…" else readBy?.let { "Read by $it" }
                     note?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary) }
                 }
                 if (!draft.isEmpty) {
-                    CountUp(draft.total.kcal, MaterialTheme.typography.headlineSmall) { Amounts.kcal(it) }
-                    Text(" kcal", style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+                    // Read as the final total ("420 kcal"), not the counting figure.
+                    val total = "${Amounts.kcal(draft.total.kcal)} kcal"
+                    Row(Modifier.clearAndSetSemantics { contentDescription = total }, verticalAlignment = Alignment.CenterVertically) {
+                        CountUp(draft.total.kcal, MaterialTheme.typography.headlineSmall) { Amounts.kcal(it) }
+                        Text(" kcal", style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+                    }
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -181,7 +195,10 @@ private fun DraftChip(item: DraftItem, actions: DraftActions, conditions: Set<Co
         Surface(
             onClick = { open = true },
             interactionSource = source,
-            modifier = Modifier.pressScale(source),
+            // The outline says "answer this first" to the eye; this says it aloud.
+            modifier = Modifier.pressScale(source).semantics {
+                if (state == DraftState.NEEDS_INPUT) stateDescription = "Needs an answer"
+            },
             shape = Thali.shapes.r(14.dp),
             color = if (state == DraftState.OK) Thali.surfaceEdge else Thali.accentWash,
             border = if (state == DraftState.NEEDS_INPUT) BorderStroke(1.5.dp, Thali.accent) else null,
@@ -263,7 +280,7 @@ private fun ChipMenu(item: DraftItem, actions: DraftActions, close: () -> Unit) 
         Row(Modifier.padding(horizontal = 8.dp)) {
             item.quantityChoices().forEach { q ->
                 val selected = q == item.quantity
-                TextButton(onClick = { act { actions.setAmount(item.key, q, item.unit) } }) {
+                TextButton(onClick = { act { actions.setAmount(item.key, q, item.unit) } }, modifier = Modifier.semantics { this.selected = selected }) {
                     Text(Amounts.quantity(q), color = if (selected) Thali.accentText else Thali.textPrimary)
                 }
             }
@@ -285,6 +302,7 @@ private fun ChipMenu(item: DraftItem, actions: DraftActions, close: () -> Unit) 
             DropdownMenuItem(
                 text = { Text(Amounts.foodLabel(c.name), color = if (current) Thali.accentText else Thali.textPrimary) },
                 onClick = { act { actions.pick(item.key, c) } },
+                modifier = Modifier.semantics { selected = current },
             )
         }
     }
@@ -308,7 +326,7 @@ private fun MenuLabel(text: String) = Text(
     text,
     style = MaterialTheme.typography.labelMedium,
     color = Thali.textSecondary,
-    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).semantics { heading() },
 )
 
 private fun unitName(unit: String) = when (unit) {

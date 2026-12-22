@@ -116,7 +116,7 @@ private fun MoreRow(total: Nutrients, goals: Map<Goal, Int>, unknowns: Unknowns)
             val status = if (target > 0 && value != null) goalStatus(goal, value, target) else null
             val note = if (value != null && missing > 0) "${plural(missing, "item")} unknown" else null
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) {
-                contentDescription = listOfNotNull("${goal.label} $shown", status, note).joinToString(", ")
+                contentDescription = listOfNotNull("${goal.label} ${spokenUnits(shown)}", status?.let(::spokenUnits), note).joinToString(", ")
             }) {
                 Text(goal.label, style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
                 Text(shown, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 2.dp))
@@ -142,6 +142,23 @@ private fun goalStatus(goal: Goal, value: Double, target: Int): String {
         left >= 0.5 -> "${fmt(left)} ${goal.unit} to go"
         else -> "Goal met"
     }
+}
+
+/**
+ * A figure as a screen reader should say it: "12 g" → "12 grams", "40 mg over" → "40 milligrams over", and the
+ * unknown dash → "unknown" (read aloud, "–" is just "en dash").
+ */
+internal fun spokenUnits(text: String): String {
+    val words = text.split(" ")
+    return words.mapIndexed { i, w ->
+        val one = words.getOrNull(i - 1) == "1"
+        when (w) {
+            "g" -> if (one) "gram" else "grams"
+            "mg" -> if (one) "milligram" else "milligrams"
+            Amounts.UNKNOWN -> "unknown"
+            else -> w
+        }
+    }.joinToString(" ")
 }
 
 /**
@@ -201,7 +218,7 @@ private fun ProteinGoal(grams: Double, goal: Int) {
     val left = goal - grams
     val status = if (left >= 0.5) "${Amounts.grams(left)} g to go" else "Goal met"
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
-        contentDescription = "Protein goal ${goal} grams, ${Amounts.grams(grams)} eaten, $status"
+        contentDescription = "Protein goal ${goal} grams, ${Amounts.grams(grams)} eaten, ${spokenUnits(status)}"
     }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(8.dp).background(Thali.protein, CircleShape))

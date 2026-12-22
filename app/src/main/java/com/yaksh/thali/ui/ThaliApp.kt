@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Insights
@@ -283,7 +284,7 @@ private fun NavBar(selected: Tab, onAdd: () -> Unit, onSelect: (Tab) -> Unit) {
                         .background(Thali.accentFill, inner),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 Tab.entries.forEach { t ->
                     val on = t == selected
                     val ink by animateColorAsState(if (on) Thali.onAccentFill else Thali.textSecondary, tween(180), label = "tab ink")

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -32,6 +33,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,7 +47,12 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -102,7 +109,7 @@ fun AddHub(
         contentColor = Thali.textPrimary,
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp)) {
-            Text("Add to ${Repeats.mealName(meal)}", style = MaterialTheme.typography.titleLarge)
+            Text("Add to ${Repeats.mealName(meal)}", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             TypeField(actions.type)
 
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -113,22 +120,23 @@ fun AddHub(
             }
 
             Label("Copy a meal")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Pills draw 28 dp tall in a 48 dp target, so the rows need no gap of their own.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (copy != null) {
                     val from = if (copy.from == today.minusDays(1)) "yesterday" else copy.from.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())
                     val n = copy.entries.size
-                    Pill("Same as $from's ${Repeats.mealName(copy.meal)} · $n ${if (n == 1) "item" else "items"}", Modifier.springClick(onClick = actions.copy), icon = Icons.Rounded.History)
+                    Pill("Same as $from's ${Repeats.mealName(copy.meal)} · $n ${if (n == 1) "item" else "items"}", Modifier.minimumInteractiveComponentSize().springClick(onClick = actions.copy), icon = Icons.Rounded.History)
                 }
-                Pill("Pick a day…", Modifier.springClick(onClick = actions.pickDay), icon = Icons.Rounded.CalendarMonth)
+                Pill("Pick a day…", Modifier.minimumInteractiveComponentSize().springClick(onClick = actions.pickDay), icon = Icons.Rounded.CalendarMonth)
             }
 
             if (usuals.isNotEmpty()) {
                 Label("Your usual ${Repeats.mealName(meal)}")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     usuals.forEach { r ->
                         Pill(
                             Amounts.label(r.quantity, r.unit, r.name),
-                            Modifier.springClick { actions.usual(r) }.border(1.dp, Thali.surfaceEdge, Thali.shapes.pill),
+                            Modifier.minimumInteractiveComponentSize().springClick { actions.usual(r) }.border(1.dp, Thali.surfaceEdge, Thali.shapes.pill),
                             color = Thali.surface,
                             textColor = Thali.textPrimary,
                             icon = Icons.Rounded.Add,
@@ -141,12 +149,23 @@ fun AddHub(
                 Label("My foods")
                 mine.forEachIndexed { i, f ->
                     if (i > 0) HorizontalDivider(color = Thali.surfaceEdge)
+                    val kcal = Amounts.kcal(f.per100g.kcal)
                     Row(
-                        Modifier.fillMaxWidth().springClick { actions.mine(f) }.padding(vertical = 12.dp),
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            // "Poha, 130 kcal per 100 grams", not "slash".
+                            .clearAndSetSemantics {
+                                contentDescription = "${f.name}, $kcal kcal per 100 grams"
+                                role = Role.Button
+                                onClick { actions.mine(f); true }
+                            }
+                            .springClick { actions.mine(f) }
+                            .padding(vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(f.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                        Text("${Amounts.kcal(f.per100g.kcal)} kcal / 100 g", style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
+                        Text("$kcal kcal / 100 g", style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
                     }
                 }
             }
@@ -168,15 +187,16 @@ private fun TypeField(onSend: (String) -> Unit) {
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
         keyboardActions = KeyboardActions(onSend = { send() }),
         trailingIcon = {
+            // A 40 dp bubble in a 48 dp target (the 4 dp end padding it had is now the target's slack).
             RoundButton(
                 Icons.AutoMirrored.Rounded.Send, "Add it", send, size = 40.dp,
                 background = if (text.isNotBlank()) Thali.accentFill else Thali.surfaceEdge,
                 tint = if (text.isNotBlank()) Thali.onAccentFill else Thali.textSecondary,
-                enabled = text.isNotBlank(), modifier = Modifier.padding(end = 4.dp),
+                enabled = text.isNotBlank(), modifier = Modifier.minimumInteractiveComponentSize(),
             )
         },
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Thali.accent, unfocusedBorderColor = Thali.surfaceEdge,
+            focusedBorderColor = Thali.accent, unfocusedBorderColor = Thali.textSecondary,
             focusedContainerColor = Thali.surface, unfocusedContainerColor = Thali.surface,
         ),
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -199,7 +219,8 @@ private fun Way(index: Int, icon: ImageVector, label: String, note: String?, mod
         modifier
             .graphicsLayer { alpha = rise.value.coerceIn(0f, 1f); translationY = (1f - rise.value) * 24.dp.toPx() }
             .background(Thali.surface, Thali.shapes.r(18.dp))
-            .then(if (enabled) Modifier.springClick(role = Role.Button, onClick = onClick!!) else Modifier.semantics { disabled() })
+            // One node either way: "Scan, barcode", and still read as one when it can't be used.
+            .then(if (enabled) Modifier.springClick(role = Role.Button, onClick = onClick!!) else Modifier.semantics(mergeDescendants = true) { disabled() })
             .padding(vertical = 12.dp)
             .alpha(if (enabled) 1f else 0.5f),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -217,5 +238,5 @@ private fun Label(text: String) = Text(
     text,
     style = MaterialTheme.typography.labelLarge,
     color = Thali.textSecondary,
-    modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
+    modifier = Modifier.padding(top = 20.dp, bottom = 8.dp).semantics { heading() },
 )

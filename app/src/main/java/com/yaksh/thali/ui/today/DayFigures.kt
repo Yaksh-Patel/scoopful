@@ -53,6 +53,17 @@ fun dayFigures(kcal: Double, target: Int, headline: Headline): DayFigures {
 }
 
 /**
+ * What a screen reader hears after [DayFigures.words] for a style that draws the macros itself (`Tracker.macros`),
+ * since the macro tiles aren't shown then: "Protein 52 grams, carbs 180 grams, fat 40 grams", protein as "45 of 60
+ * grams" with a goal, as the Rings and the Plate show it. The same for every such style.
+ */
+fun macroWords(total: Nutrients, proteinGoal: Int): String {
+    fun g(x: Double) = if (x < 0.05) "0" else Amounts.grams(x)
+    val protein = if (proteinGoal > 0) "${g(total.proteinG)} of $proteinGoal" else g(total.proteinG)
+    return "Protein $protein grams, carbs ${g(total.carbG)} grams, fat ${g(total.fatG)} grams"
+}
+
+/**
  * The Bars style's macro lengths: each macro's kcal as a share of the day's target, so all four bars share one scale
  * and the three macros add up to (about) the kcal bar. Each stops at 1.
  */

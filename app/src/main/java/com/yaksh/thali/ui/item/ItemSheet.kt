@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -59,6 +60,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
@@ -171,7 +179,10 @@ fun ColumnScope.ItemSheetBody(
                 deleteLabel = deleteLabel,
             )
         }
-        item == null -> CircularProgressIndicator(Modifier.padding(24.dp).align(Alignment.CenterHorizontally), color = Thali.accent)
+        item == null -> CircularProgressIndicator(
+            Modifier.padding(24.dp).align(Alignment.CenterHorizontally).semantics { contentDescription = "Loading" },
+            color = Thali.accent,
+        )
         else -> Editor(item, meal, deleteLabel, actions, saved)
     }
 }
@@ -184,9 +195,14 @@ private fun Editor(item: DraftItem, meal: Meal?, deleteLabel: String, actions: I
     var sizing by remember { mutableStateOf(false) }
 
     Row(verticalAlignment = Alignment.Top) {
-        Text(Amounts.foodLabel(food.name), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+        Text(Amounts.foodLabel(food.name), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics { heading() })
         if (est != null) {
-            Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 12.dp)) {
+            // Read as the final figure, not the count-up's frames.
+            val kcal = "${Amounts.kcal(est.nutrients.kcal)} kcal"
+            Column(
+                horizontalAlignment = Alignment.End,
+                modifier = Modifier.padding(start = 12.dp).clearAndSetSemantics { contentDescription = kcal },
+            ) {
                 CountUp(est.nutrients.kcal, MaterialTheme.typography.headlineMedium) { Amounts.kcal(it) }
                 Text("kcal", style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
             }
@@ -199,7 +215,14 @@ private fun Editor(item: DraftItem, meal: Meal?, deleteLabel: String, actions: I
         } ?: "How much is 1 ${item.unit}? Pick a measure below.",
         style = MaterialTheme.typography.labelMedium,
         color = if (est == null) Thali.accentText else Thali.textSecondary,
-        modifier = Modifier.padding(top = 4.dp),
+        modifier = Modifier.padding(top = 4.dp).then(
+            if (est == null) Modifier
+            else Modifier.semantics {
+                val n = est.nutrients
+                contentDescription = "${Amounts.grams(est.grams)} grams. Protein ${Amounts.grams(n.proteinG)} grams, " +
+                    "carbs ${Amounts.grams(n.carbG)} grams, fat ${Amounts.grams(n.fatG)} grams"
+            },
+        ),
     )
     if (est != null) {
         val n = saved ?: est.nutrients
@@ -207,6 +230,11 @@ private fun Editor(item: DraftItem, meal: Meal?, deleteLabel: String, actions: I
             "fibre ${Amounts.fibre(n.fibreG)} · cholesterol ${Amounts.cholesterol(n.cholesterolMg)}",
             style = MaterialTheme.typography.labelMedium,
             color = Thali.textSecondary,
+            modifier = Modifier.semantics {
+                val fibre = n.fibreG?.let { "${if (it < 0.05) "0" else Amounts.grams(it)} grams" } ?: "not known"
+                val cholesterol = n.cholesterolMg?.let { "${Amounts.mg(it)} milligrams" } ?: "not known"
+                contentDescription = "Fibre $fibre, cholesterol $cholesterol"
+            },
         )
     }
     if (!item.parsed.name.equals(food.name, ignoreCase = true)) {
@@ -225,17 +253,21 @@ private fun Editor(item: DraftItem, meal: Meal?, deleteLabel: String, actions: I
                 val up = targetState.first > initialState.first
                 (slideInVertically { if (up) it else -it } + fadeIn()) togetherWith (slideOutVertically { if (up) -it else it } + fadeOut())
             },
-            modifier = Modifier.weight(1f),
+            // One node that says the new amount after −/+, not the two texts mid-slide.
+            modifier = Modifier.weight(1f).clearAndSetSemantics {
+                contentDescription = amountText(item.quantity, item.unit)
+                liveRegion = LiveRegionMode.Polite
+            },
             contentAlignment = Alignment.Center,
             label = "amount",
         ) { (q, u) ->
-            Text(if (u == "piece" && q != 1.0) "${Amounts.quantity(q)} pieces" else Amounts.measure(q, u), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text(amountText(q, u), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
         RoundButton(Icons.Rounded.Add, "More", { actions.step(up = true) }, size = 52.dp, background = Thali.accentFill, tint = Thali.onAccentFill, enabled = est != null)
     }
 
     Section("Measure")
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item.units().forEach { u ->
             Choice(
                 selected = u == item.unit,
@@ -251,14 +283,17 @@ private fun Editor(item: DraftItem, meal: Meal?, deleteLabel: String, actions: I
             if (sizing) "How big is your ${item.unit}?" else "Your ${item.unit} is ${Amounts.grams(ml)} ml · change",
             style = MaterialTheme.typography.labelMedium,
             color = Thali.accentText,
-            modifier = Modifier.padding(top = 10.dp).clickable { sizing = !sizing }.padding(vertical = 6.dp),
+            // 48 dp to tap; the text sits where it did (16 dp above it, as 10 + 6 before).
+            modifier = Modifier
+                .clickable(onClickLabel = if (sizing) "hide the slider" else "change the size", role = Role.Button) { sizing = !sizing }
+                .padding(vertical = 16.dp),
         )
         if (sizing) VesselSlider(item.unit, ml, { actions.size(item.unit, it) }, Modifier.padding(top = 4.dp), drawingHeight = 88.dp, showName = false)
     }
 
     if (meal != null) {
         Section("Meal")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Meal.entries.forEach { m -> Choice(selected = m == meal, label = m.label, note = null) { actions.meal(m) } }
         }
     }
@@ -272,6 +307,10 @@ private fun Editor(item: DraftItem, meal: Meal?, deleteLabel: String, actions: I
         ThaliButton(onClick = actions::close) { Text("Done") }
     }
 }
+
+/** "2 katori", "3 pieces": what the amount stepper shows and says. */
+private fun amountText(q: Double, u: String): String =
+    if (u == "piece" && q != 1.0) "${Amounts.quantity(q)} pieces" else Amounts.measure(q, u)
 
 private fun unitNote(item: DraftItem, u: String): String? {
     if (u == "gram") return null
@@ -437,6 +476,7 @@ private fun SearchOrCreate(
                 result = online?.takeIf { it.first == q }?.second,
                 onPick = { form = it.toForm() },
                 onRetry = { attempt++ },
+                onAdd = { form = LabelForm(name = q.replaceFirstChar(Char::uppercase)) },
                 onBack = { onlineQuery = null },
             )
         }
@@ -482,7 +522,7 @@ private fun FoodSearch(
         if (onRecent == null || initial.isNotBlank() || (!loadingRecent && recent.isEmpty())) focus.requestFocus()
     }
 
-    Text(title, style = MaterialTheme.typography.titleLarge)
+    Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
     OutlinedTextField(
         value = query,
         onValueChange = { query = it },
@@ -491,7 +531,7 @@ private fun FoodSearch(
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp).focusRequester(focus),
     )
     // Under the box, not the results: with the keyboard up, the end of the list is hidden.
-    FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Link("Not in the list? Add it") { hooks.create(query.text) }
         // A button, not as-you-type: Open Food Facts allows 10 searches a minute.
         if (query.text.isNotBlank()) Link("Search online (USDA, Open Food Facts)") { hooks.online(query.text) }
@@ -514,11 +554,11 @@ private fun FoodSearch(
                     "Your usual foods",
                     style = MaterialTheme.typography.labelLarge,
                     color = Thali.textSecondary,
-                    modifier = Modifier.padding(top = 16.dp),
+                    modifier = Modifier.padding(top = 16.dp).semantics { heading() },
                 )
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(recent, key = { it.code }) { r ->
-                        Column(Modifier.fillMaxWidth().clickable { onRecent(r) }.padding(vertical = 10.dp)) {
+                        Column(Modifier.fillMaxWidth().clickable(onClickLabel = "add it") { onRecent(r) }.padding(vertical = 10.dp)) {
                             Text(r.name, style = MaterialTheme.typography.bodyLarge)
                             Text(
                                 Amounts.measure(r.quantity, r.unit),
@@ -532,14 +572,15 @@ private fun FoodSearch(
         }
         list == null -> Unit
         list.isEmpty() -> Text(
-            if (query.text.isBlank()) "Type a food name." else "Nothing called “${query.text.trim()}” in the food list.",
+            if (query.text.isBlank()) "Type a food name."
+            else "Nothing called “${query.text.trim()}” in the food list. Try a shorter name, search online, or add it as your own food.",
             style = MaterialTheme.typography.bodyMedium,
             color = Thali.textSecondary,
             modifier = Modifier.padding(vertical = 16.dp),
         )
         else -> LazyColumn(Modifier.heightIn(max = 360.dp).padding(top = 8.dp)) {
             items(list, key = { it.code }) { c ->
-                Row(Modifier.fillMaxWidth().clickable { onPick(c) }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = "pick it") { onPick(c) }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(Amounts.foodLabel(c.name), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     if (MyFood.isMine(c.code)) Text("Your food", style = MaterialTheme.typography.labelSmall, color = Thali.textSecondary)
                 }
@@ -558,7 +599,8 @@ private fun Link(text: String, onClick: () -> Unit) = Text(
     text,
     style = MaterialTheme.typography.labelLarge,
     color = Thali.accentText,
-    modifier = Modifier.clickable(onClick = onClick).padding(vertical = 8.dp),
+    // 48 dp to tap (20 dp line + 14 + 14).
+    modifier = Modifier.clickable(role = Role.Button, onClick = onClick).padding(vertical = 14.dp),
 )
 
 @Composable
@@ -566,5 +608,5 @@ private fun Section(title: String) = Text(
     title,
     style = MaterialTheme.typography.labelLarge,
     color = Thali.textSecondary,
-    modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
+    modifier = Modifier.padding(top = 20.dp, bottom = 8.dp).semantics { heading() },
 )

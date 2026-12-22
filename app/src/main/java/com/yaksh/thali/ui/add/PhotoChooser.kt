@@ -11,7 +11,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.core.content.FileProvider
 import com.yaksh.thali.ui.theme.Thali
 import java.io.File
@@ -43,7 +46,7 @@ fun PhotoChooser(
     AlertDialog(
         onDismissRequest = onClose,
         containerColor = Thali.surfaceRaised,
-        title = { Text("Log from a photo") },
+        title = { Text("Log from a photo", modifier = Modifier.semantics { heading() }) },
         text = {
             Column {
                 Text(

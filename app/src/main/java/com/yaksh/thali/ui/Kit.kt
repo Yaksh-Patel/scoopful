@@ -50,7 +50,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -262,7 +264,11 @@ fun Pill(text: String, modifier: Modifier = Modifier, color: Color = Thali.accen
 /** Section title above a card: quiet, with an optional icon. */
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null) {
-    Row(modifier.padding(start = 4.dp, top = Thali.space(22.dp, 14.dp), bottom = Thali.space(10.dp, 8.dp)), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier.padding(start = 4.dp, top = Thali.space(22.dp, 14.dp), bottom = Thali.space(10.dp, 8.dp))
+            .semantics(mergeDescendants = true) { heading() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         icon?.let { Icon(it, contentDescription = null, tint = Thali.accentText, modifier = Modifier.size(18.dp).padding(end = 6.dp)) }
         Text(text, style = MaterialTheme.typography.titleMedium)
     }
@@ -283,7 +289,7 @@ fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, onSelect:
         val x by animateDpAsState(w * index, Motion.soft(), label = "segment")
         val inner = Thali.shapes.pill(4.dp)
         Box(Modifier.offset(x = x).width(w).fillMaxHeight().shadow(2.dp, inner).background(pillColor, inner))
-        Row(Modifier.fillMaxWidth().fillMaxHeight()) {
+        Row(Modifier.fillMaxWidth().fillMaxHeight().selectableGroup()) {
             options.forEachIndexed { i, o ->
                 val color by animateColorAsState(if (i == index) Thali.onAccentFill else Thali.textSecondary, label = "segment text")
                 Box(

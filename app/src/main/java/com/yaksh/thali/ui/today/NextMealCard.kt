@@ -46,6 +46,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -84,7 +85,8 @@ fun NextMealCard(next: NextMealUi, actions: NextMealActions, modifier: Modifier 
     ThaliCard(modifier) {
         Column(Modifier.padding(start = 18.dp, end = 8.dp, top = Thali.space(14.dp, 10.dp), bottom = Thali.space(12.dp, 6.dp))) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+                // The card's heading, read as one: "Up next, What's for lunch?".
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
                     Text(overline(next), style = MaterialTheme.typography.labelMedium, color = Thali.textSecondary)
                     Text(question(next), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 2.dp))
                 }

@@ -19,7 +19,10 @@ What a combination must pass (light/dark x normal/high contrast):
   clash     the accent and the fill stay apart from every macro: normal-vision delta E >= 15, and under protan
             and deutan >= 8 (the validator's CVD target), so a ring or button never reads as a macro's mark. In high
             contrast the button is the deep text colour with its label on it; it's checked as text, not as a mark
-  error     >= 4.5:1 on surface and raised
+  error     is accentText (owner, 2026-12-22: no red, even on an invalid field), so >= 4.5:1 on surface, raised and
+            the wash (7:1 in high contrast) as above; an invalid field's border is that colour too
+  bars      a filled bar or arc never touches the edge-colour track: a 2 dp gap in the card colour separates them
+            (Kit.BAR_GAP), so a fill is read against surface/raised, which the accent, ring and macro checks cover
   material  Theme.kt's Material scheme, for components left on their defaults: onPrimary (the surface) >= 4.5:1 on
             primary (accentText): the time picker's selected hour, a default checkbox's tick; primary as a mark
             (the time picker's hand) >= 3:1 on surfaceContainerHighest (the edge); inversePrimary (this palette's
@@ -137,7 +140,6 @@ PALETTES = ["SAFFRON", "HALDI", "NEEL", "GERU", "MONO"]
 
 MACROS = {"light": {"protein": "#6250D6", "carbs": "#006300", "fat": "#D55181"},
           "dark": {"protein": "#9085E9", "carbs": "#008300", "fat": "#D55181"}}
-ERROR = {"light": "#B3261E", "dark": "#FF6B6B"}
 
 
 def lch(L, C, H):
@@ -235,7 +237,7 @@ def combo(p, variant, hc):
     accent, text, fill, on, dim, wash = accents(p, mode, hc)
     wash = wash or edge
     return dict(mode=mode, surface=surface, raised=raised, edge=edge, ink=ink, ink2=ink2, accent=accent, text=text,
-                fill=fill, on=on, dim=dim, wash=wash, **MACROS[mode], error=ERROR[mode])
+                fill=fill, on=on, dim=dim, wash=wash, **MACROS[mode], error=text)
 
 
 def check(p, variant, hc):
@@ -303,14 +305,15 @@ def selftest():
         got = (round(min(delta_e(a, b, k) for k in ("protan", "deutan")), 1), round(delta_e(a, b), 1))
         assert got == (cvd, normal), (a, b, got)
     assert round(contrast("#FFA424", "#FAF8F4"), 1) == 1.9   # Theme.kt's note on saffron as text
-    # Theme.kt keeps its own copy of the fixed colours (error, protein, carbs, fat): they must be the ones checked here.
+    # Theme.kt keeps its own copy of the fixed colours (protein, carbs, fat): they must be the ones checked here.
     theme = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
                               "app/src/main/java/com/yaksh/thali/ui/theme/Theme.kt")).read()
     for name, mode in (("DARK_MARKS", "dark"), ("LIGHT_MARKS", "light")):
         line = next(l for l in theme.splitlines() if f"val {name} =" in l)
         got = ["#" + h.upper() for h in re.findall(r"Color\(0xFF([0-9A-Fa-f]{6})\)", line)]
-        want = [ERROR[mode]] + [MACROS[mode][m] for m in ("protein", "carbs", "fat")]
+        want = [MACROS[mode][m] for m in ("protein", "carbs", "fat")]
         assert got == want, (name, got, want)
+    assert "error = a[1]!!" in theme, "Theme.kt's error must be the palette's accentText (checked as such here)"
     print("selftest ok")
 
 

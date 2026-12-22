@@ -202,6 +202,12 @@ private fun Field(
     suffix = { Text(suffix) },
     singleLine = true,
     isError = bad || (value.isNotBlank() && LabelForm.number(value) == null),
+    // Words as well as the error colour (the accent text, which a focused field also wears).
+    supportingText = when {
+        value.isNotBlank() && LabelForm.number(value) == null -> ({ Text("Numbers only") })
+        bad -> ({ Text("Out of range") })
+        else -> null
+    },
     keyboardOptions = KeyboardOptions(
         keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number,
         imeAction = if (last) ImeAction.Done else ImeAction.Next,

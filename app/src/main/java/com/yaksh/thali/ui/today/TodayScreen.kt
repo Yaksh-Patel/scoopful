@@ -909,7 +909,8 @@ internal fun TargetDialog(current: Int, onDone: (Int?) -> Unit) {
                 singleLine = true,
                 isError = value == null,
                 supportingText = {
-                    Text("${Settings.TARGET_RANGE.first}–${Settings.TARGET_RANGE.last}", color = Thali.textSecondary)
+                    // Invalid: the range in the error colour (the accent text, never red), not grey.
+                    Text("${Settings.TARGET_RANGE.first}–${Settings.TARGET_RANGE.last}", color = if (value == null) Thali.error else Thali.textSecondary)
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )

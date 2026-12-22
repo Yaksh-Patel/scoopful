@@ -54,7 +54,8 @@ fun GoalDialog(goal: Goal, current: Int, suggestions: List<Pair<Int, String>>, o
                     singleLine = true,
                     isError = text.isNotEmpty() && value == null,
                     supportingText = {
-                        Text("${goal.range.first}–${goal.range.last} ${goal.unit}", color = Thali.textSecondary)
+                        // Invalid: the range in the error colour (the accent text, never red), not grey.
+                        Text("${goal.range.first}–${goal.range.last} ${goal.unit}", color = if (text.isNotEmpty() && value == null) Thali.error else Thali.textSecondary)
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
@@ -110,7 +111,10 @@ fun WeightDialog(dayLabel: String, current: Double?, onSave: (Double) -> Unit, o
                 suffix = { Text("kg") },
                 singleLine = true,
                 isError = text.isNotEmpty() && value == null,
-                supportingText = { Text("One a day: a second one replaces it.", color = Thali.textSecondary) },
+                supportingText = {
+                    if (text.isNotEmpty() && value == null) Text("A weight in kg, like 72.5", color = Thali.error)
+                    else Text("One a day: a second one replaces it.", color = Thali.textSecondary)
+                },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { value?.let(onSave) }),
                 modifier = Modifier.focusRequester(focus),

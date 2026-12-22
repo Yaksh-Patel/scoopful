@@ -225,7 +225,9 @@ private fun NumberField(
     suffix = { Text(suffix) },
     singleLine = true,
     isError = value.isNotBlank() && LabelForm.number(value) == null,
-    supportingText = hint?.let { h -> { Text(if (h.isBlank()) "Couldn't read this row" else "Photo: \u201c$h\u201d, check it", color = Thali.accentText) } },
+    // Not a number: say so (the error colour is the accent text, which a focused field also wears); else the photo's hint.
+    supportingText = if (value.isNotBlank() && LabelForm.number(value) == null) ({ Text("Numbers only, like 12.5") })
+        else hint?.let { h -> { Text(if (h.isBlank()) "Couldn't read this row" else "Photo: \u201c$h\u201d, check it", color = Thali.accentText) } },
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = if (last) ImeAction.Done else ImeAction.Next),
     modifier = modifier,
 )

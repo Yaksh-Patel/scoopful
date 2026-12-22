@@ -68,7 +68,7 @@ data class ThaliColors(
     val accentDim: Color,
     /** Accent-tinted fill behind selected chips. */
     val accentWash: Color,
-    /** Genuine errors only. Never "over your calories". */
+    /** Genuine errors only (an invalid number), never "over your calories". The palette's [accentText]: no red (2026-12-22). */
     val error: Color,
     /**
      * Macro identity: protein, carbs, fat, picked with the dataviz skill's validator, not by eye
@@ -85,7 +85,7 @@ data class ThaliColors(
 
 /**
  * The colours for a [Palette] on a [SurfaceStyle], from the generated tables (Palettes.kt, checked by
- * tools/palette_check.py). The macros and the error red are the same in every palette, per light/dark.
+ * tools/palette_check.py). The macros are the same in every palette, per light/dark; errors use the accent text.
  */
 fun thaliColors(palette: Palette, style: SurfaceStyle, high: Boolean): ThaliColors {
     val (surface, raised, edge, ink, ink2) = surfaces(style, high)
@@ -94,13 +94,13 @@ fun thaliColors(palette: Palette, style: SurfaceStyle, high: Boolean): ThaliColo
     return ThaliColors(
         surface = surface, surfaceRaised = raised, surfaceEdge = edge, textPrimary = ink, textSecondary = ink2,
         accent = a[0]!!, accentText = a[1]!!, accentFill = a[2]!!, onAccentFill = a[3]!!, accentDim = a[4]!!,
-        accentWash = a[5] ?: edge, error = m[0], protein = m[1], carbs = m[2], fat = m[3], dark = style.dark,
+        accentWash = a[5] ?: edge, error = a[1]!!, protein = m[0], carbs = m[1], fat = m[2], dark = style.dark,
     )
 }
 
-/** error, protein, carbs, fat. */
-private val DARK_MARKS = listOf(Color(0xFFFF6B6B), Color(0xFF9085E9), Color(0xFF008300), Color(0xFFD55181))
-private val LIGHT_MARKS = listOf(Color(0xFFB3261E), Color(0xFF6250D6), Color(0xFF006300), Color(0xFFD55181))
+/** protein, carbs, fat. */
+private val DARK_MARKS = listOf(Color(0xFF9085E9), Color(0xFF008300), Color(0xFFD55181))
+private val LIGHT_MARKS = listOf(Color(0xFF6250D6), Color(0xFF006300), Color(0xFFD55181))
 
 /** The colours an [Appearance] gives in light or dark; [wallpaper] is the snapped wallpaper palette, if it's matched. */
 fun Appearance.colors(dark: Boolean, wallpaper: Palette?): ThaliColors =
@@ -135,6 +135,8 @@ object Thali {
     val accentText: Color @Composable @ReadOnlyComposable get() = LocalThali.current.accentText
     val accentDim: Color @Composable @ReadOnlyComposable get() = LocalThali.current.accentDim
     val accentWash: Color @Composable @ReadOnlyComposable get() = LocalThali.current.accentWash
+    /** An invalid field's words: the same colour Material's isError draws (the accent text, never red). */
+    val error: Color @Composable @ReadOnlyComposable get() = LocalThali.current.error
     val protein: Color @Composable @ReadOnlyComposable get() = LocalThali.current.protein
     val carbs: Color @Composable @ReadOnlyComposable get() = LocalThali.current.carbs
     val fat: Color @Composable @ReadOnlyComposable get() = LocalThali.current.fat

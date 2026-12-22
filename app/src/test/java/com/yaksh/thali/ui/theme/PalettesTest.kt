@@ -17,14 +17,14 @@ class PalettesTest {
             surface = Color(0xFFFAF8F4), surfaceRaised = Color(0xFFF1EDE6), surfaceEdge = Color(0xFFE6E1D8),
             textPrimary = Color(0xFF1C1A17), textSecondary = Color(0xFF625D55), accent = Color(0xFFB06900),
             accentText = Color(0xFF8F5200), accentFill = Color(0xFFFFA424), onAccentFill = Color(0xFF1C1A17),
-            accentDim = Color(0xFFE08C00), accentWash = Color(0xFFFBE7C6), error = Color(0xFFB3261E),
+            accentDim = Color(0xFFE08C00), accentWash = Color(0xFFFBE7C6), error = Color(0xFF8F5200),
             protein = Color(0xFF6250D6), carbs = Color(0xFF006300), fat = Color(0xFFD55181), dark = false,
         ),
         true to ThaliColors(
             surface = Color(0xFF0B0B0D), surfaceRaised = Color(0xFF16161A), surfaceEdge = Color(0xFF26262C),
             textPrimary = Color(0xFFF2F0EC), textSecondary = Color(0xFF9A9790), accent = Color(0xFFFFA424),
             accentText = Color(0xFFFFA424), accentFill = Color(0xFFFFA424), onAccentFill = Color(0xFF0B0B0D),
-            accentDim = Color(0xFFC97A12), accentWash = Color(0xFF2A1E0C), error = Color(0xFFFF6B6B),
+            accentDim = Color(0xFFC97A12), accentWash = Color(0xFF2A1E0C), error = Color(0xFFFFA424),
             protein = Color(0xFF9085E9), carbs = Color(0xFF008300), fat = Color(0xFFD55181), dark = true,
         ),
     )

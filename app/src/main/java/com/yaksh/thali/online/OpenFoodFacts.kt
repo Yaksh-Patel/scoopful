@@ -136,6 +136,8 @@ class OpenFoodFacts(
         const val OFFLINE = "You're offline. Search the food list, or add the food from its label."
         private const val UNREADABLE = "Open Food Facts sent something unreadable. Try again later."
 
+        private val NON_LETTERS = Regex("[^a-z]+")
+
         /** Words in a serving description ("1 bar (50 g)") → the unit a serving is called. */
         private val SERVING_WORDS = mapOf(
             "piece" to setOf("piece", "pieces", "pc", "pcs", "biscuit", "biscuits", "cookie", "cookies", "bar", "bars", "cake", "unit", "units"),
@@ -180,7 +182,7 @@ class OpenFoodFacts(
 
         /** The unit a serving description names, or null ("70", "30 g", "1 portion"). */
         internal fun servingUnit(description: String): String? {
-            val words = description.lowercase().split(Regex("[^a-z]+")).filter(String::isNotEmpty)
+            val words = description.lowercase().split(NON_LETTERS).filter(String::isNotEmpty)
             return words.firstNotNullOfOrNull { w -> SERVING_WORDS.entries.firstOrNull { w in it.value }?.key }
                 ?.also { check(it in MyFood.SERVING_UNITS) }
         }

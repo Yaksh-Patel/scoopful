@@ -32,7 +32,9 @@ object OwnNames {
         return out
     }
 
-    private fun words(s: String) = s.lowercase().split(Regex("""[^\p{L}\p{N}]+""")).filter { it.isNotEmpty() }
+    private val NON_WORD = Regex("""[^\p{L}\p{N}]+""")
+
+    private fun words(s: String) = s.lowercase().split(NON_WORD).filter { it.isNotEmpty() }
 
     /** Words that name the food, Hindi fillers out ("ghar ki dal" and "ghar dal" are the same food). */
     private fun core(s: String) = words(TextRules.cleanName(s)).toSet()

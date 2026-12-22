@@ -15,18 +15,24 @@ object TextRules {
     private val NUM = """(\d+(?:\.\d+)?|${NUMS.keys.joinToString("|")})"""
     private val PAUNE_N = Regex("""\bpaune\s+$NUM\b""")
     private val SAWA_N = Regex("""\bsawa\s+$NUM\b""")
+    private val TEEN_CHAUTHAI = Regex("""\bteen chauthai\b""")
+    private val DHAI = Regex("""\b(dhai|dhaai|adhai|dhaee)\b""")
+    private val DEDH = Regex("""\bdedh\b""")
+    private val AADHA = Regex("""\b(aadha|aadhi|adha|adhi)\b""")
+    private val PAUNE = Regex("""\bpaune\b""")
+    private val SAWA = Regex("""\bsawa\b""")
 
     /** "dhai roti" -> "2.5 roti", "paune do glass" -> "1.75 glass". The model misread both. */
     fun normalizeNumbers(text: String): String {
         var t = text
         t = PAUNE_N.replace(t) { fmt(value(it.groupValues[1]) - 0.25) }
         t = SAWA_N.replace(t) { fmt(value(it.groupValues[1]) + 0.25) }
-        t = t.replace(Regex("""\bteen chauthai\b"""), "0.75")
-        t = t.replace(Regex("""\b(dhai|dhaai|adhai|dhaee)\b"""), "2.5")
-        t = t.replace(Regex("""\bdedh\b"""), "1.5")
-        t = t.replace(Regex("""\b(aadha|aadhi|adha|adhi)\b"""), "0.5")
-        t = t.replace(Regex("""\bpaune\b"""), "0.75")
-        t = t.replace(Regex("""\bsawa\b"""), "1.25")
+        t = t.replace(TEEN_CHAUTHAI, "0.75")
+        t = t.replace(DHAI, "2.5")
+        t = t.replace(DEDH, "1.5")
+        t = t.replace(AADHA, "0.5")
+        t = t.replace(PAUNE, "0.75")
+        t = t.replace(SAWA, "1.25")
         return t
     }
 
@@ -72,13 +78,14 @@ object TextRules {
     // --- after the model ------------------------------------------------------------------------
 
     private val FILLERS = Regex("""\b(wala|wali|wale|vala|vali|ka|ki|ke)\b""")
+    private val SPACES = Regex("""\s+""")
 
     /**
      * Hindi possessive/qualifier words don't change the dish: "doodh haldi wala" is haldi doodh,
      * "aloo ka paratha" is aloo paratha, "ande ka" is ande. The model kept them in the p5 run.
      */
     fun cleanName(name: String): String =
-        FILLERS.replace(name.lowercase(), " ").replace(Regex("""\s+"""), " ").trim().ifEmpty { name.trim().lowercase() }
+        FILLERS.replace(name.lowercase(), " ").replace(SPACES, " ").trim().ifEmpty { name.trim().lowercase() }
 
 
     private val LITRES = Regex("""\b(\d+(?:\.\d+)?)\s*(l|litre|litres|liter|liters|ltr)\b""")

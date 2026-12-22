@@ -123,7 +123,7 @@ class FoodMatcher(foods: List<FoodNames>) {
         val q = tokens(query)
         if (q.isEmpty()) return emptyList()
         // The raw last word, before plural/spelling folding: "pane" must stay a prefix of "paneer".
-        val typing = query.lowercase().split(Regex("[^a-z0-9]+")).lastOrNull { it.isNotEmpty() }
+        val typing = query.lowercase().split(NON_ALNUM).lastOrNull { it.isNotEmpty() }
         val best = HashMap<Int, Score>()
         for (t in terms) {
             val s = score(q, t.tokens, typing)?.copy(component = component[t.food], length = t.text.length) ?: continue
@@ -228,6 +228,8 @@ class FoodMatcher(foods: List<FoodNames>) {
             "SELECT f.food_code, f.name, s.term FROM foods f " +
                 "LEFT JOIN food_synonyms s USING (food_code) WHERE f.role = 'dish' ORDER BY f.food_code"
 
+        private val NON_ALNUM = Regex("[^a-z0-9]+")
+
         /** Same key for "Dal", "daal" and "dals", so one remembered pick covers all of them. */
         fun memoryKey(name: String) = tokens(name).joinToString(" ")
 
@@ -282,7 +284,7 @@ class FoodMatcher(foods: List<FoodNames>) {
 
         /** Lowercase words, fillers dropped, spelling and plurals folded. Used on both sides. */
         fun tokens(text: String): List<String> =
-            text.lowercase().split(Regex("[^a-z0-9]+"))
+            text.lowercase().split(NON_ALNUM)
                 .filter { it.isNotEmpty() && it !in FILLERS }
                 .map(::canon)
                 .filter { it !in NEUTRAL }

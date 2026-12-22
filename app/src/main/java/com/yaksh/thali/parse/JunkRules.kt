@@ -20,6 +20,8 @@ object JunkRules {
      * Plain water only when the WHOLE name is water. Matching "pani" anywhere dropped pani puri,
      * nariyal pani and nimbu pani (p3–p6, found by the fresh test set on 2026-10-15).
      */
+    private val SPACES = Regex("""\s+""")
+
     private val WATER_ONLY = setOf("water", "pani", "paani", "plain", "drinking", "mineral", "bottle", "glass", "of", "a")
 
     /** Questions aren't logs: "how many calories in roti?" Skips the model call entirely. */
@@ -30,7 +32,7 @@ object JunkRules {
 
     /** Plain water and medicine are never logged (CONVENTIONS.md). Pani puri and nimbu pani are food. */
     fun dropNonFood(items: List<ParsedItem>): List<ParsedItem> = items.filter { item ->
-        val words = item.name.lowercase().split(Regex("""\s+""")).filter { it.isNotBlank() }
+        val words = item.name.lowercase().split(SPACES).filter { it.isNotBlank() }
         val plainWater = words.isNotEmpty() && words.all { it in WATER_ONLY } && words.any { it == "water" || it == "pani" || it == "paani" }
         !plainWater && !MEDICINE.containsMatchIn(item.name)
     }

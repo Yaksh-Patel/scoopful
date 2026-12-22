@@ -213,6 +213,7 @@ object LabelParser {
 
     private val NUMBER = Regex("""(<\s*)?(\d+(?:\.\d+)?)(\s?)([a-zA-Zµ%]*)""")
     private val ZERO = Regex("""(?<![\w.])[Oo](g|mg)\b""")
+    private val SPACED_NINE = Regex("""^9\b""")
 
     /**
      * Numbers in [s], in order, skipping per cent figures and [bracketed] RDA ones. A number glued to
@@ -234,7 +235,7 @@ object LabelParser {
                 return@mapNotNull start to Num(null, null, text + tail)
             }
             // "2.0 9": a spaced 9 after a number is a g. (The 9 itself then matches as a number; dropped below.)
-            val spacedNine = word.isEmpty() && m.groupValues[3].isNotEmpty() && Regex("""^9\b""").containsMatchIn(s.substring(m.range.last + 1))
+            val spacedNine = word.isEmpty() && m.groupValues[3].isNotEmpty() && SPACED_NINE.containsMatchIn(s.substring(m.range.last + 1))
             val u = if (spacedNine) Unit.G else unit(word)
             val glued = m.groupValues[3].isEmpty()
             val doubt = when {
@@ -272,11 +273,16 @@ object LabelParser {
 
     // ---- Basis and serving ----
 
+    private val BASIS_100ML = Regex("""(per|every)\s*100\s*m[l1i]?\b""")
+    private val BASIS_100G = Regex("""(per|every)\s*100\s*(g|gm|grams?|9)\b|100\s*g\s*(product|of)""")
+    private val BASIS_SERVING = Regex("""amount\s*per\s*(serving|pack)|per\s*pack\b|nutrition\s*facts""")
+    private val BASIS_BARE_100G = Regex("""(^|[\s|(])100\s*(g|gm)\b""")
+
     private fun basis(t: String): Basis = when {
-        Regex("""(per|every)\s*100\s*m[l1i]?\b""").containsMatchIn(t) -> Basis.PER_100ML
-        Regex("""(per|every)\s*100\s*(g|gm|grams?|9)\b|100\s*g\s*(product|of)""").containsMatchIn(t) -> Basis.PER_100G
-        Regex("""amount\s*per\s*(serving|pack)|per\s*pack\b|nutrition\s*facts""").containsMatchIn(t) -> Basis.PER_SERVING
-        Regex("""(^|[\s|(])100\s*(g|gm)\b""").containsMatchIn(t) -> Basis.PER_100G
+        BASIS_100ML.containsMatchIn(t) -> Basis.PER_100ML
+        BASIS_100G.containsMatchIn(t) -> Basis.PER_100G
+        BASIS_SERVING.containsMatchIn(t) -> Basis.PER_SERVING
+        BASIS_BARE_100G.containsMatchIn(t) -> Basis.PER_100G
         else -> Basis.UNKNOWN
     }
 
@@ -318,6 +324,7 @@ object LabelParser {
         """(?:(\d+(?:\.\d+)?)\s*(kcal|g|mg)?\W{0,2}\s*(?:of|ot|o[fł]|is)|includes\s+(\d+(?:\.\d+)?|[Oo])\s*(g|mg)?)\s*$""",
         RegexOption.IGNORE_CASE,
     )
+    private val BRACKET_UNIT = Regex("""\((kcal|kj|g|mg)\)?""", RegexOption.IGNORE_CASE)
 
     /** "Total Fat 11g", "Energy-492kcal", "4.2g of Protein", "includes 0g Added Sugars". */
     private fun inline(rows: List<List<OcrLine>>, lines: List<OcrLine>): Map<LabelField, Read> {
@@ -340,7 +347,7 @@ object LabelParser {
                 }
                 // After the name, up to the next name in the same row; a unit in brackets after the name counts.
                 val after = row.substring(end, ks.getOrNull(j + 1)?.second ?: row.length)
-                val named = Regex("""\((kcal|kj|g|mg)\)?""", RegexOption.IGNORE_CASE).find(after)?.groupValues?.get(1)?.let(::unit)
+                val named = BRACKET_UNIT.find(after)?.groupValues?.get(1)?.let(::unit)
                 numbers(after).firstOrNull()?.let { n -> found[field] = n.copy(unit = n.unit ?: named) }
             }
         }
@@ -363,10 +370,12 @@ object LabelParser {
      * edge, in one run down the page. Ingredient lists and footnotes that mention "sugar" or "iron"
      * fall outside it.
      */
+    private val BRACKETED = Regex("""\([^)]*\)?""")
+
     private fun nameColumn(lines: List<OcrLine>): List<OcrLine> {
         val candidates = lines.filter { l ->
             val k = keyword(l.text) ?: return@filter false
-            val rest = (l.text.substring(0, k.second) + " " + l.text.substring(k.third)).replace(Regex("""\([^)]*\)?"""), " ")
+            val rest = (l.text.substring(0, k.second) + " " + l.text.substring(k.third)).replace(BRACKETED, " ")
             l.text.length <= 40 && k.second <= 12 && numbers(rest).isEmpty()
         }
         if (candidates.size < 3) return candidates
@@ -385,13 +394,16 @@ object LabelParser {
     /** A line of figures: numbers, units, per cents and rules, hardly any other letters ("PER 100 g" isn't). */
     private fun isFigures(text: String): Boolean {
         val rest = text.replace(FIGURE_BITS, "")
-        return Regex("""\d""").containsMatchIn(text) && rest.count { it.isLetter() } <= 2
+        return DIGIT.containsMatchIn(text) && rest.count { it.isLetter() } <= 2
     }
 
+    private val DIGIT = Regex("""\d""")
     private val FIGURE_BITS = Regex("""(?i)(\d+(\.\d+)?\s?(kcal|kcai|kal|keal|kj|mcg|mg|ml|m9|g|q)?)|\b[Oo](g|mg)\b|[%|<>.,:;()\[\]\s-]""")
 
     /** A figure placed on the page: across by its position in its line's text, down by its line. */
     private data class Token(val num: Num, val y: Int)
+
+    private val FIGURE_START = Regex("""(<\s*)?\d+(\.\d+)?|(?<![\w.])[Oo](?=(g|mg)\b)""")
 
     /** Every number in a figure line ("384 |269| 13%" holds three columns), each placed across. */
     private fun tokens(l: OcrLine): List<Token> {
@@ -400,7 +412,7 @@ object LabelParser {
         val found = mutableListOf<Token>()
         var from = 0
         while (from < l.text.length) {
-            val m = Regex("""(<\s*)?\d+(\.\d+)?|(?<![\w.])[Oo](?=(g|mg)\b)""").find(l.text, from) ?: break
+            val m = FIGURE_START.find(l.text, from) ?: break
             val n = numbers(l.text.substring(m.range.first)).firstOrNull()
             if (n != null && !(n.text == "9" && found.lastOrNull()?.num?.unit == Unit.G)) {
                 found += Token(n.copy(x = l.left + perChar * (m.range.first + n.text.length / 2.0)), l.centerY)
@@ -411,6 +423,9 @@ object LabelParser {
         }
         return found
     }
+
+    private val HEADER = Regex("""(?i)per\s*100|amount\s*per|\b100\s*[gm9]""")
+    private val NAME_UNIT = Regex("""(?i)\((kcal|kj|g|mg)""")
 
     private fun table(lines: List<OcrLine>, names: List<OcrLine>, serving: Double?): Map<LabelField, Read> {
         val pitch = names.zipWithNext { a, b -> b.centerY - a.centerY }.sorted().let { if (it.isEmpty()) names[0].height else it[it.size / 2] }
@@ -423,7 +438,7 @@ object LabelParser {
         if (tokens.isEmpty()) return emptyMap()
         val charWidth = figureLines.map { (it.right - it.left).toDouble() / it.text.length.coerceAtLeast(1) }.sorted().let { it[it.size / 2] }
         val columns = columns(tokens, 3.5 * charWidth)
-        val headerRe = Regex("""(?i)per\s*100|amount\s*per|\b100\s*[gm9]""")
+        val headerRe = HEADER
         val header = lines.firstOrNull { headerRe.containsMatchIn(it.text) && it.centerY < names.first().centerY + pitch }
         val chosen = header?.let { h ->
             val idx = headerRe.find(h.text)!!.range.first
@@ -442,7 +457,7 @@ object LabelParser {
             val field = (kinds[i] as? Kind.Field)?.field ?: return@forEachIndexed
             val (vi, sure) = pairs[i] ?: return@forEachIndexed
             val (n, y) = values[vi]
-            val named = Regex("""(?i)\((kcal|kj|g|mg)""").find(name.text)?.groupValues?.get(1)?.let(::unit)
+            val named = NAME_UNIT.find(name.text)?.groupValues?.get(1)?.let(::unit)
             // Per 100 g × serving against the per-serve figure on the same row.
             val perServe = second?.filter { abs(it.y - y) < 0.45 * pitch }?.minByOrNull { abs(it.y - y) }?.num?.value
             val agrees = serving != null && n.value != null && perServe != null &&

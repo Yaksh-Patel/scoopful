@@ -7,6 +7,7 @@ import kotlin.math.roundToLong
 object Amounts {
 
     private val FRACTIONS = mapOf(0.25 to "¼", 0.5 to "½", 0.75 to "¾")
+    private val SPELLING_ALTERNATIVE = Regex("""(\p{L}+)/\p{L}+""")
 
     /** 0.5 → "½", 1.5 → "1½", 2 → "2", 0.3 → "0.3". */
     fun quantity(q: Double): String {
@@ -34,7 +35,7 @@ object Amounts {
      * Database name → display name. INDB lists spelling alternatives with a slash
      * ("Potato parantha/paratha", "Bhindi sabzi/sabji"); show the first.
      */
-    fun foodLabel(name: String): String = name.replace(Regex("""(\p{L}+)/\p{L}+"""), "$1").trim()
+    fun foodLabel(name: String): String = name.replace(SPELLING_ALTERNATIVE, "$1").trim()
 
     fun kcal(kcal: Double): String = "%,d".format(kcal.roundToLong())
 

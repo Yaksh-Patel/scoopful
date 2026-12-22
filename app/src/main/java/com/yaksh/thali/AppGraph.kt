@@ -80,6 +80,7 @@ class AppGraph private constructor(context: Context) {
         hasKey = { cloudKeys.getValue(it).get() != null },
         enabled = { it in settings.modelsOn.value },
         onAnswered = settings::countUse,
+        online = ::online,
         report = { Log.d("Thali", "cloud: $it") },
     )
 

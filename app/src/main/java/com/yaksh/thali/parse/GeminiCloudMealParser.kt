@@ -10,6 +10,7 @@ import org.json.JSONException
 import org.json.JSONObject
 import com.yaksh.thali.net.Http
 import com.yaksh.thali.net.UrlConnectionHttp
+import com.yaksh.thali.net.call
 import java.io.IOException
 import java.net.SocketTimeoutException
 
@@ -53,7 +54,7 @@ class GeminiCloudMealParser(
 
     override suspend fun check(candidate: String): KeyCheck = withContext(io) {
         val r = try {
-            http.send("GET", "$BASE/models/$model", headers(candidate.trim()), null)
+            http.call("GET", "$BASE/models/$model", headers(candidate.trim()), null)
         } catch (e: IOException) {
             return@withContext KeyCheck.Offline
         }
@@ -87,10 +88,11 @@ class GeminiCloudMealParser(
         }
     }
 
-    private fun askOnce(t: String): Pair<Boolean, List<RawItem>> {
+    /** One POST, cancellable mid-read ([call]): a parse cut off or left behind stops at once. */
+    private suspend fun askOnce(t: String): Pair<Boolean, List<RawItem>> {
         val k = key()?.trim().takeUnless { it.isNullOrEmpty() } ?: throw ParseException.BadKey("no key saved")
         val r = try {
-            http.send("POST", "$BASE/models/$model:generateContent", headers(k), request(t).toString())
+            http.call("POST", "$BASE/models/$model:generateContent", headers(k), request(t).toString())
         } catch (e: SocketTimeoutException) {
             throw ParseException.TimedOut(readTimeoutMs.toLong())
         } catch (e: IOException) {

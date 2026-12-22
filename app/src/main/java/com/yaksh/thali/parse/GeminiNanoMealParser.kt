@@ -25,6 +25,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * - BUSY: wait the delay AICore suggests (capped) and try once more, [busyRetries] times.
  * - Unusable output: one retry. Structured output had 0 failures in 237 calls in the p0 baseline,
  *   so this is insurance, not a loop.
+ * - Each call gives up after [timeoutMs], and the whole parse, retries and waits included, after
+ *   [totalTimeoutMs]: a busy wait plus two slow calls could otherwise keep the user waiting a minute.
  *
  * Failures surface as [ParseException] subtypes the UI can act on.
  */
@@ -36,6 +38,7 @@ class GeminiNanoMealParser(
     /** The eval runner passes 0 so it can pace and account for retries itself. */
     private val busyRetries: Int = 1,
     private val timeoutMs: Long = 20_000,
+    private val totalTimeoutMs: Long = TOTAL_TIMEOUT_MS,
 ) : MealParser {
 
     suspend fun availability(): ParserAvailability = withContext(io) {
@@ -92,7 +95,9 @@ class GeminiNanoMealParser(
             // Nothing to parse is a valid empty answer, not an error — and costs no quota.
             text.isEmpty() -> Result.success(emptyList())
             text.length > MAX_INPUT_CHARS -> Result.failure(ParseException.TooLong(text.length))
-            else -> runCatching { parseWithRetries(text) }
+            // withTimeoutOrNull, not withTimeout: its timeout must become a ParseException, not a
+            // CancellationException that the line below would rethrow as if the user had left.
+            else -> runCatching { withTimeoutOrNull(totalTimeoutMs) { parseWithRetries(text) } ?: throw ParseException.TimedOut(totalTimeoutMs) }
                 .onFailure { if (it is CancellationException) throw it }
         }
     }
@@ -138,6 +143,8 @@ class GeminiNanoMealParser(
     companion object {
         /** Far beyond any meal description; well inside Nano's ~4,000-token input cap. */
         private const val MAX_INPUT_CHARS = 600
+        /** One call's 20 s timeout plus a short busy wait or a quick retry; never two slow calls. */
+        const val TOTAL_TIMEOUT_MS = 25_000L
         private const val DEFAULT_BUSY_WAIT_MS = 6_000L
         private const val MAX_BUSY_WAIT_MS = 10_000L
         private const val DOWNLOAD_POLL_MS = 5_000L

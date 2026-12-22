@@ -2,6 +2,7 @@ package com.yaksh.thali.parse
 
 import com.yaksh.thali.net.Http
 import com.yaksh.thali.net.UrlConnectionHttp
+import com.yaksh.thali.net.call
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -97,9 +98,10 @@ class GeminiPhotoMealParser(
         }.onFailure { if (it is CancellationException) throw it }
     }
 
-    private fun ask(k: String, model: String, body: String): List<ParsedItem> {
+    /** Cancellable mid-upload or read ([call]): leaving the photo flow stops the request. */
+    private suspend fun ask(k: String, model: String, body: String): List<ParsedItem> {
         val r = try {
-            http.send("POST", "$BASE/models/$model:generateContent", mapOf("x-goog-api-key" to k, "Content-Type" to "application/json"), body)
+            http.call("POST", "$BASE/models/$model:generateContent", mapOf("x-goog-api-key" to k, "Content-Type" to "application/json"), body)
         } catch (e: SocketTimeoutException) {
             throw ParseException.TimedOut(readTimeoutMs.toLong())
         } catch (e: IOException) {

@@ -3,6 +3,7 @@ package com.yaksh.thali.parse
 import com.yaksh.thali.net.Http
 import com.yaksh.thali.net.HttpResponse
 import com.yaksh.thali.net.UrlConnectionHttp
+import com.yaksh.thali.net.call
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -213,7 +214,7 @@ abstract class JsonCloudParser(
 
     override suspend fun check(candidate: String): KeyCheck = withContext(io) {
         val r = try {
-            http.send("GET", modelUrl, headers(candidate.trim()), null)
+            http.call("GET", modelUrl, headers(candidate.trim()), null)
         } catch (e: IOException) {
             return@withContext KeyCheck.Offline
         }
@@ -240,10 +241,14 @@ abstract class JsonCloudParser(
         }
     }
 
-    private fun askOnce(t: String): String {
+    /**
+     * One POST, cancellable mid-read ([call]). A network error is this provider's [ParseException.Offline]:
+     * [CloudRotation] decides whether it's the phone's network or only this host.
+     */
+    private suspend fun askOnce(t: String): String {
         val k = key()?.trim().takeUnless { it.isNullOrEmpty() } ?: throw ParseException.BadKey("no key saved")
         val r = try {
-            http.send("POST", endpoint, headers(k) + ("Content-Type" to "application/json"), body(t).toString())
+            http.call("POST", endpoint, headers(k) + ("Content-Type" to "application/json"), body(t).toString())
         } catch (e: SocketTimeoutException) {
             throw ParseException.TimedOut(readTimeoutMs.toLong())
         } catch (e: IOException) {

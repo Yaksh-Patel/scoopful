@@ -2,6 +2,20 @@
 
 **Current chunk:** none planned. Health conditions (chunks 44–45) are done: You → About you ticks diabetes, high BP or high
 cholesterol, and Today marks foods to watch and adds their figures. Released in 1.3.
+**Bug fixes (2026-12-22, from a code review; no version bump, not yet on a release):**
+- **Widget day roll-over:** it kept showing yesterday after 04:00 in a living process (`provideGlance` loaded only once).
+  `DayWidget.Day` now carries its log day and reloads when stale. `widget/DayRollover.kt` is an inexact alarm just after
+  04:00, armed only while a widget is placed. `MainActivity.onResume` refreshes the widget, except in the 10 s cold-start window.
+- **API keys:** `CloudKey.load` deleted the key on any decrypt error. Now it deletes only on a tag mismatch, a missing or
+  invalidated Keystore key, or a corrupt blob. Other errors retry once and keep the key.
+- **Rotation and network errors:** one provider's network error no longer ends the rotation. `online()` is asked: no
+  network stops at once; otherwise that provider's models are skipped and the meal moves on ("couldn't connect" rest,
+  1 min, only if another provider got through).
+- **Parse time:** the rotation is capped at 20 s, and Nano's whole parse at 25 s. HTTP is cancellable (`CancellableHttp`,
+  `Http.call`), so leaving the screen drops the request.
+- **Checked:** JVM tests 323 (0 failed, 3 skipped). On the AVD: the type-to-search fallback (no keys, no Nano there);
+  the widget placed and showing the log; the alarm armed for 04:01 and cancelled when the widget was removed.
+- **Not checked:** a real cloud parse (no keys on the AVD), and the alarm actually firing at 04:00.
 **Phone check to add:** the marks on the confirmation chips. Yaksh may ask for them to be removed (2026-11-18). Health conditions were scoped 2026-11-18 as chunks 44–45 in PLAN.md; decisions in
 `docs/brainstorming/health-conditions.md`. Appearance scoped and decided 2026-11-13: chunks 38–43 in PLAN.md, with scope and
 decisions in `docs/brainstorming/appearance.md`.
@@ -48,16 +62,16 @@ Facts photos); 5–10 of his own meals with what was in them, to score chunk 30.
 Gemini run progress 2026-10-22: 18/277 (17/18 exact). Gate: fresh ≥ Nano's 82.5%.
 Groq run 2026-10-24: 79/277 (fresh 40/40 = **87.5%**, passes; dev 94.9%). Continue the 198 holdout rows
 (~150/day): `CLOUD_PROVIDER=groq CLOUD_PACE_MS=11000 CLOUD_BATCH=140 ./eval cloud next`.
-**Release 1.3 (2026-11-18):** `scoopful-1.3.apk` (git-ignored), versionCode 5, the same certificate as 1.0–1.2. Adds health
+**Release 1.3 (2026-11-18):** `scoopful-1.3.apk` (tracked in git since 54bc158), versionCode 5, the same certificate as 1.0–1.2. Adds health
 conditions (About you, the marks, the figures row) and saturated fat (log DB v7). Upgrade rehearsed on the AVD: 1.2 with the
 520-entry backup restored, then 1.3 installed over it. History was pixel-identical afterwards, and About you and Today worked.
-**Release 1.2 (2026-11-14):** `scoopful-1.2.apk` (git-ignored), versionCode 4, the same certificate as 1.0 and 1.1 (checked
+**Release 1.2 (2026-11-14):** `scoopful-1.2.apk` (tracked in git since 54bc158), versionCode 4, the same certificate as 1.0 and 1.1 (checked
 with apksigner). Adds appearance: 7 tracker styles, 5 palettes, light and dark variants, high contrast, Match wallpaper, shape,
 font, density, motion and haptics, looks, and Today's layout. The minified build was smoke-tested on the AVD.
 **Phone check to add:** the haptics switch, and dragging a Today card on a real touch screen.
-**Release 1.1 (2026-11-13):** `scoopful-1.1.apk` (git-ignored), versionCode 3, same key as 1.0 (certificate checked): adds
+**Release 1.1 (2026-11-13):** `scoopful-1.1.apk` (tracked in git since 54bc158), versionCode 3, same key as 1.0 (certificate checked): adds
 next-meal suggestions. Installs over 1.0 and keeps the log.
-**Release 1.0 (2026-10-29):** `scoopful-1.0.apk` in this folder (git-ignored), signed with `~/.thali/thali-release.jks`,
+**Release 1.0 (2026-10-29):** `scoopful-1.0.apk` in this folder (tracked in git since 54bc158), signed with `~/.thali/thali-release.jks`,
 versionCode 2, for friends' testing only. Every later APK must be signed with the same key or it won't install over it:
 **back up `~/.thali/` somewhere safe** (not this repo). Moving from the debug build: back up in You → Backup & export,
 uninstall the debug app, install 1.0, restore the file, re-enter keys (never in backups), re-add the widget. Rehearsed on
@@ -583,7 +597,8 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
   `PLAN.md` is now Plan 2 (chunks 18–30).
 - `.gitignore`: `data/raw/` (INDB xlsx + USDA zip, 7 MB: the DB build's inputs) and
   `evals/runs/incoming/` (raw device runs) are tracked now. **The repo must stay private** while
-  INDB's licence is unstated. Still ignored: secrets, build output, APKs (attach to GitHub Releases).
+  INDB's licence is unstated. Still ignored: secrets, build output, APKs (attach to GitHub Releases). *(2026-12-22: 1.0–1.3 APKs
+  have been tracked since 54bc158; later builds stay ignored unless force-added.)*
 - Free-API research (2026-10-24): Groq (free plan, strict JSON schema, gpt-oss-120b), Mistral
   (free plan, trains on free requests), Gemini per-model 20/day; DeepSeek and Kimi APIs are paid
   (cheap), OpenRouter's free list has neither. Claude Haiku 5.5 ≈ $0.0002/meal if a paid backup is wanted.

@@ -167,7 +167,9 @@ object Thali {
 }
 
 // Light primary is the text-safe accent: TextButtons, focused fields and labels draw in it.
-private fun ThaliColors.scheme(dark: Boolean): ColorScheme {
+// [inverseAccent] is the same palette's accentText in the other theme: a snackbar is that theme's surface
+// (inverseSurface = textPrimary), so its action reads in that theme's accent text (palette_check: "inverse").
+private fun ThaliColors.scheme(dark: Boolean, inverseAccent: Color): ColorScheme {
     val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
         primary = accentText,
@@ -191,8 +193,11 @@ private fun ThaliColors.scheme(dark: Boolean): ColorScheme {
         surfaceContainerHighest = surfaceEdge,
         inverseSurface = textPrimary,
         inverseOnSurface = surface,
-        inversePrimary = if (dark) LightThali.accentText else DarkThali.accentText,   // snackbar actions only
-        outline = if (dark) surfaceEdge else textSecondary,
+        inversePrimary = inverseAccent,   // snackbar actions only
+        // Field borders, a switch's off thumb and outline, the time picker's AM/PM box: UI that has to be seen, so
+        // textSecondary (>= 3:1 on every surface, 4.5:1 on the edge a switch track is) in both themes. The edge
+        // colour here was ~1.2-1.7:1: dark-mode fields had no visible border and an off switch's thumb vanished.
+        outline = textSecondary,
         outlineVariant = surfaceEdge,
         error = error,
         onError = surface,
@@ -360,7 +365,7 @@ fun ThaliTheme(dark: Boolean, appearance: Appearance = Appearance(), content: @C
     val haptics = LocalHapticFeedback.current
     val wallpaper = rememberWallpaperPalette(appearance.matchWallpaper)
     val colors = remember(appearance, dark, wallpaper) { appearance.colors(dark, wallpaper) }
-    val scheme = remember(colors) { colors.scheme(dark) }
+    val scheme = remember(colors, appearance, wallpaper) { colors.scheme(dark, appearance.colors(!dark, wallpaper).accentText) }
     CompositionLocalProvider(
         LocalThali provides colors,
         LocalWallpaper provides wallpaper,
@@ -379,7 +384,7 @@ fun ThaliTheme(dark: Boolean, appearance: Appearance = Appearance(), content: @C
 fun LookSample(appearance: Appearance, dark: Boolean, content: @Composable () -> Unit) {
     val colors = remember(appearance, dark) { appearance.colors(dark, null) }
     val look = remember(appearance) { Look(appearance) }
-    val scheme = remember(colors) { colors.scheme(dark) }
+    val scheme = remember(colors, appearance) { colors.scheme(dark, appearance.colors(!dark, null).accentText) }
     CompositionLocalProvider(LocalThali provides colors, LocalLook provides look) {
         MaterialTheme(colorScheme = scheme, typography = appearance.font.typography(), content = content)
     }

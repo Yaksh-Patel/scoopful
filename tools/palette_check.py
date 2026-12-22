@@ -20,8 +20,13 @@ What a combination must pass (light/dark x normal/high contrast):
             and deutan >= 8 (the validator's CVD target), so a ring or button never reads as a macro's mark. In high
             contrast the button is the deep text colour with its label on it; it's checked as text, not as a mark
   error     >= 4.5:1 on surface and raised
+  material  Theme.kt's Material scheme, for components left on their defaults: onPrimary (the surface) >= 4.5:1 on
+            primary (accentText): the time picker's selected hour, a default checkbox's tick; primary as a mark
+            (the time picker's hand) >= 3:1 on surfaceContainerHighest (the edge); inversePrimary (this palette's
+            accentText in the other theme) >= 4.5:1 on inverseSurface (textPrimary): a snackbar's action. outline is
+            textSecondary in both themes (field borders, a switch's off thumb), so the text checks cover it
 """
-import functools, math, os, sys
+import functools, math, os, re, sys
 
 # ---- maths (validate_palette.js) ----------------------------------------------------------------------------------
 MACHADO = {
@@ -258,6 +263,14 @@ def check(p, variant, hc):
     if hc:
         need("button edge", "fill", "surface", 3.0)
 
+    # Material's own roles (Theme.kt scheme()), for components on their default colours.
+    need("material onPrimary on primary", "surface", "text", 4.5)
+    need("material primary mark on edge", "text", "edge", 3.0)
+    inverse = accents(p, "dark" if c["mode"] == "light" else "light", hc)[1]
+    r = contrast(inverse, c["ink"])
+    if r < 4.5 - 1e-9:
+        fails.append(f"inverse: other theme's accentText {inverse} on inverseSurface (ink) {c['ink']} = {r:.2f}:1 < 4.5")
+
     # The ring as an ordinal ramp: quiet end -> accent.
     (Ld, _, hd), (La, _, ha) = oklch(c["dim"]), oklch(c["accent"])
     if abs(La - Ld) < 0.06:
@@ -290,6 +303,14 @@ def selftest():
         got = (round(min(delta_e(a, b, k) for k in ("protan", "deutan")), 1), round(delta_e(a, b), 1))
         assert got == (cvd, normal), (a, b, got)
     assert round(contrast("#FFA424", "#FAF8F4"), 1) == 1.9   # Theme.kt's note on saffron as text
+    # Theme.kt keeps its own copy of the fixed colours (error, protein, carbs, fat): they must be the ones checked here.
+    theme = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
+                              "app/src/main/java/com/yaksh/thali/ui/theme/Theme.kt")).read()
+    for name, mode in (("DARK_MARKS", "dark"), ("LIGHT_MARKS", "light")):
+        line = next(l for l in theme.splitlines() if f"val {name} =" in l)
+        got = ["#" + h.upper() for h in re.findall(r"Color\(0xFF([0-9A-Fa-f]{6})\)", line)]
+        want = [ERROR[mode]] + [MACROS[mode][m] for m in ("protein", "carbs", "fat")]
+        assert got == want, (name, got, want)
     print("selftest ok")
 
 

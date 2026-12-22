@@ -1,5 +1,6 @@
 package com.yaksh.thali.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -62,6 +63,7 @@ import com.yaksh.thali.ui.theme.Wallpaper
 import com.yaksh.thali.ui.theme.ThaliColors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.abs
@@ -89,7 +91,9 @@ class DayWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        if (state.value == null) state.value = load(context)
+        // Not just the first time: the 30-minute tick runs this again in a process that's still alive,
+        // and a cached day from before 04:00 would keep showing yesterday until the next save.
+        if (Days.isStale(state.value?.day, LocalDateTime.now())) state.value = load(context)
         val density = context.resources.displayMetrics.density
         provideContent {
             val day by state.collectAsState()
@@ -99,6 +103,8 @@ class DayWidget : GlanceAppWidget() {
 
     /** What the widget shows: today's numbers against today's target. */
     data class Day(
+        /** The log day these numbers are for: a new day with the same totals (both empty) is still a change. */
+        val day: LocalDate,
         val kcal: Double,
         val target: Int,
         val items: Int,
@@ -118,7 +124,7 @@ class DayWidget : GlanceAppWidget() {
     )
 
     companion object {
-        /** Read in [provideGlance] once, then replaced by [refresh]: an open session recomposes from it. */
+        /** Loaded in [provideGlance] when missing or from an earlier day, and replaced by [refresh]: an open session recomposes from it. */
         private val state = MutableStateFlow<Day?>(null)
 
         suspend fun load(context: Context): Day {
@@ -131,6 +137,7 @@ class DayWidget : GlanceAppWidget() {
             val look = graph.settings.appearance.value
             val wallpaper = if (look.matchWallpaper) Wallpaper.palette(context) else null
             return Day(
+                day = today,
                 kcal = total.kcal,
                 target = graph.settings.targetHistory.value.on(today),
                 items = entries.size,
@@ -148,8 +155,9 @@ class DayWidget : GlanceAppWidget() {
         }
 
         /**
-         * After a save, a glass of water, a target change, or the 04:00 roll-over. Nothing to do (no job
-         * queued) when no widget is placed or its numbers haven't changed.
+         * After a save, a glass of water, a target change, the app coming to the front, or the 04:00
+         * roll-over ([DayRollover]). Nothing to do (no job queued) when no widget is placed or its day
+         * and numbers haven't changed.
          */
         suspend fun refresh(context: Context) {
             if (GlanceAppWidgetManager(context).getGlanceIds(DayWidget::class.java).isEmpty()) return
@@ -163,6 +171,24 @@ class DayWidget : GlanceAppWidget() {
 
 class DayWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = DayWidget()
+
+    /** The first widget placed: from now on it rolls over at 04:00 ([DayRollover]). */
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        DayRollover.arm(context)
+    }
+
+    /** Every 30-minute tick too: re-arms the roll-over after a force-stop cleared it. Idempotent. */
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        DayRollover.arm(context)
+    }
+
+    /** The last widget removed: no more 04:00 wake-ups for nothing. */
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        DayRollover.cancel(context)
+    }
 }
 
 /** Where a widget button lands; [MainActivity] reads it from the intent as [EXTRA]. */
@@ -312,7 +338,7 @@ private fun Wide(day: DayWidget.Day, w: Float, h: Float) {
     val top = maxOf(ring, if (rows) Room.HEAD_BLOCK + 3 * Room.MACRO_ROW else 96f).coerceAtMost(topRoom)
     Column(GlanceModifier.fillMaxSize()) {
         if (header) {
-            Header()
+            Header(day.day)
             Spacer(GlanceModifier.height(Room.GAP.dp))
             Spacer(GlanceModifier.defaultWeight())
         }
@@ -359,10 +385,9 @@ private fun Wide(day: DayWidget.Day, w: Float, h: Float) {
 
 private fun top0(topRoom: Float, ring: Float) = maxOf(ring, 96f).coerceAtMost(topRoom)
 
-/** "Today · Thu 29 Oct" over the large sizes. */
+/** "Today · Thu 29 Oct" over the large sizes: the day the numbers are for, so the two never disagree. */
 @Composable
-private fun Header() {
-    val today = Days.logDay(LocalDateTime.now())
+private fun Header(today: LocalDate) {
     Row(GlanceModifier.fillMaxWidth().height(Room.HEADER.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Today", style = TextStyle(color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold), maxLines = 1)
         Text("  ·  " + today.format(DateTimeFormatter.ofPattern("EEE d MMM")), style = TextStyle(color = inkSoft, fontSize = 13.sp), maxLines = 1)

@@ -37,6 +37,12 @@ class MainActivity : ComponentActivity() {
         WidgetAction.of(intent.getStringExtra(WidgetAction.EXTRA))?.let { widgetAction.value = it }
     }
 
+    /** Back to the app, perhaps after 04:00: the home-screen widget catches up (skipped in a cold start). */
+    override fun onResume() {
+        super.onResume()
+        AppGraph.get(this).refreshWidget()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)

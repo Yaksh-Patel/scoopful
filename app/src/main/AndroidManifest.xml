@@ -69,6 +69,15 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/day_widget_info" />
         </receiver>
+        <!-- The widget's 04:00 roll-over alarm; re-armed after a reboot or an app update. -->
+        <receiver
+            android:name=".widget.DayRollover"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <!-- CSV export (chunk 33): files in cache/exports, shared read-only through the share sheet. -->
         <provider
             android:name=".backup.ExportFileProvider"

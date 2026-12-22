@@ -3,6 +3,7 @@ package com.yaksh.thali
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.SystemClock
 import android.util.Log
 import com.yaksh.thali.food.FoodDatabase
 import com.yaksh.thali.food.PrefsChoiceMemory
@@ -29,6 +30,7 @@ import com.yaksh.thali.parse.PhotoMealParser
 import com.yaksh.thali.parse.MealParser
 import com.yaksh.thali.parse.ParserAvailability
 import com.yaksh.thali.remind.ReminderReceiver
+import com.yaksh.thali.widget.DayRollover
 import com.yaksh.thali.widget.DayWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
@@ -50,6 +52,9 @@ import kotlinx.coroutines.launch
 @OptIn(FlowPreview::class)
 class AppGraph private constructor(context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val appContext = context.applicationContext
+    /** When this graph (so, near enough, the process) started: see [refreshWidget]. */
+    private val startedAt = SystemClock.elapsedRealtime()
     private val nano = GeminiNanoMealParser()
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
 
@@ -86,7 +91,6 @@ class AppGraph private constructor(context: Context) {
     val parser = FallbackMealParser(
         cloud = rotation,
         cloudReady = rotation::ready,
-        online = ::online,
         nano = nano,
         nanoReady = { nanoAvailability.value == ParserAvailability.Ready },
         report = { Log.d("Thali", "parser: $it") },
@@ -137,13 +141,15 @@ class AppGraph private constructor(context: Context) {
     }.stateIn(scope, SharingStarted.Eagerly, null)
 
     init {
-        // The home-screen widget redraws after every save, target change and look change (and on each launch,
-        // which catches the 04:00 roll-over). Debounced: a meal saves several rows at once. Not until
-        // the app has started: a widget update is a WorkManager job, and one landing in a slow cold
-        // start went unanswered and showed an ANR (chunk 32, debug build on the AVD).
-        val app = context.applicationContext
+        // The home-screen widget redraws after every save, target change and look change, and once when
+        // the process starts (the combined flows' first values). The 04:00 roll-over is [DayRollover]'s
+        // alarm, armed here; a return to the app is [refreshWidget]. Debounced: a meal saves several rows
+        // at once. Not until the app has started: a widget update is a WorkManager job, and one landing
+        // in a slow cold start went unanswered and showed an ANR (chunk 32, debug build on the AVD).
+        val app = appContext
         scope.launch(Dispatchers.Default) {
             delay(WIDGET_START_DELAY_MS)
+            runCatching { DayRollover.arm(app) }.onFailure { Log.w("Thali", "widget rollover: $it") }
             // The look too (chunk 39): the widget wears the palette.
             combine(log.entryWrites, log.waterChanges, settings.targetHistory, settings.appearance) { w, d, t, a -> listOf(w, d, t, a) }
                 .debounce(WIDGET_DEBOUNCE_MS)
@@ -160,6 +166,18 @@ class AppGraph private constructor(context: Context) {
         scope.launch(Dispatchers.IO) {
             settings.awaitLoaded()
             settings.reminders.collect { ReminderReceiver.schedule(app, it) }
+        }
+    }
+
+    /**
+     * The app came to the front (MainActivity.onResume): the widget may be showing yesterday, or missed
+     * a change. Skipped in the first [WIDGET_START_DELAY_MS] of the process: the collector in init
+     * refreshes once that's over, and a widget job in a cold start is the ANR above.
+     */
+    fun refreshWidget() {
+        if (SystemClock.elapsedRealtime() - startedAt < WIDGET_START_DELAY_MS) return
+        scope.launch(Dispatchers.Default) {
+            runCatching { DayWidget.refresh(appContext) }.onFailure { Log.w("Thali", "widget: $it") }
         }
     }
 

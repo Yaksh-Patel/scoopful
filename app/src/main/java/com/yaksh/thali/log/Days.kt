@@ -20,6 +20,15 @@ object Days {
 
     fun logDay(at: LocalDateTime): LocalDate = at.minusHours(DAY_START_HOUR).toLocalDate()
 
+    /**
+     * When the next log day starts after [now]: the coming 04:00, strictly later, so at 04:00 itself
+     * it's tomorrow's. The home-screen widget rolls over then.
+     */
+    fun nextDayStart(now: LocalDateTime): LocalDateTime = logDay(now).plusDays(1).atTime(DAY_START_HOUR.toInt(), 0)
+
+    /** Whether numbers read for [shown] (null: none yet) are out of date at [now]: the 04:00 roll-over. */
+    fun isStale(shown: LocalDate?, now: LocalDateTime): Boolean = shown != logDay(now)
+
     /** Evening starts at 16:00: 4 p.m. chai and biscuits are evening chai. */
     fun meal(at: LocalTime): Meal = when (at.hour) {
         in DAY_START_HOUR.toInt() until 12 -> Meal.MORNING

@@ -424,7 +424,7 @@ private fun Ring(day: DayWidget.Day, sizeDp: Float) {
     val px = (sizeDp * density).roundToInt().coerceAtLeast(1)
     val fraction = if (day.target > 0) (day.kcal / day.target).toFloat().coerceIn(0f, 1f) else 0f
     Box(GlanceModifier.size(sizeDp.dp), contentAlignment = Alignment.Center) {
-        Image(ImageProvider(Rings.track(px)), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(edge))
+        Image(ImageProvider(Rings.track(px, fraction, BAR_GAP_DP * density)), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(edge))
         if (fraction > 0f) {
             Image(ImageProvider(Rings.arc(px, fraction)), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(accent))
         }
@@ -439,14 +439,27 @@ private fun Ring(day: DayWidget.Day, sizeDp: Float) {
     }
 }
 
-/** A bar: a rounded track, filled to [fraction] in [color]. */
+/** The app's BAR_GAP (ui/Kit.kt): the card between a fill and the rest of its track, so a fill never touches it. */
+private const val BAR_GAP_DP = 2f
+
+/** A bar: filled to [fraction] in [color], then a [BAR_GAP_DP] of card, then the rest of the rounded track. */
 @Composable
 private fun Bar(fraction: Float, color: GlanceColor, widthDp: Float, heightDp: Float = 5f) {
     val f = fraction.coerceIn(0f, 1f)
-    Box(GlanceModifier.width(widthDp.dp).height(heightDp.dp)) {
-        Pill(edge, GlanceModifier.fillMaxSize())
-        // A sliver shorter than the bar is tall would lose its round ends; show at least a dot.
-        if (f > 0f) Pill(color, GlanceModifier.width(maxOf(widthDp * f, heightDp).dp).height(heightDp.dp))
+    if (f <= 0f) {
+        Pill(edge, GlanceModifier.width(widthDp.dp).height(heightDp.dp))
+        return
+    }
+    // A sliver shorter than the bar is tall would lose its round ends; show at least a dot.
+    val filled = maxOf(widthDp * f, heightDp).coerceAtMost(widthDp)
+    val rest = widthDp - filled - BAR_GAP_DP
+    Row(GlanceModifier.width(widthDp.dp).height(heightDp.dp)) {
+        Pill(color, GlanceModifier.width(filled.dp).height(heightDp.dp))
+        // Too short for a dot of its own: the card shows instead.
+        if (rest >= heightDp) {
+            Spacer(GlanceModifier.width(BAR_GAP_DP.dp))
+            Pill(edge, GlanceModifier.width(rest.dp).height(heightDp.dp))
+        }
     }
 }
 
@@ -596,17 +609,32 @@ private object Rings {
 
     private val tracks = HashMap<Int, Bitmap>()
 
-    fun track(px: Int): Bitmap = synchronized(tracks) {
-        tracks.getOrPut(px) {
+    /**
+     * The track: the whole ring when nothing is eaten, else only the rest after [arc]'s sweep, [gapPx] of card clear of
+     * both its round ends (the app's ringTrack), so the arc never touches the track. Full: nothing.
+     */
+    fun track(px: Int, fraction: Float, gapPx: Float): Bitmap {
+        if (fraction <= 0f) return synchronized(tracks) {
+            tracks.getOrPut(px) {
+                val s = stroke(px)
+                createBitmap(px, px).also { Canvas(it).drawOval(bounds(px, s), paint(s)) }
+            }
+        }
+        return createBitmap(px, px).also {
             val s = stroke(px)
-            createBitmap(px, px).also { Canvas(it).drawOval(bounds(px, s), paint(s)) }
+            val radius = (px - s) / 2
+            val clear = Math.toDegrees(((s + gapPx) / radius).toDouble()).toFloat()
+            val start = sweep(fraction) + clear
+            val rest = 360f - clear - start
+            if (rest > 0f) Canvas(it).drawArc(bounds(px, s), start - 90f, rest, false, paint(s))
         }
     }
 
     /** Whole percent steps, so the same day never makes two different bitmaps. */
+    private fun sweep(fraction: Float) = (fraction * 100).toInt().coerceAtLeast(1) * 3.6f
+
     fun arc(px: Int, fraction: Float): Bitmap = createBitmap(px, px).also {
         val s = stroke(px)
-        val sweep = (fraction * 100).toInt().coerceAtLeast(1) * 3.6f
-        Canvas(it).drawArc(bounds(px, s), -90f, sweep, false, paint(s))
+        Canvas(it).drawArc(bounds(px, s), -90f, sweep(fraction), false, paint(s))
     }
 }

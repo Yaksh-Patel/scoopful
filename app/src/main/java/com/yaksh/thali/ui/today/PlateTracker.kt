@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yaksh.thali.ui.BAR_GAP
+import com.yaksh.thali.ui.ringTrack
 import com.yaksh.thali.food.Nutrients
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.ui.CountUp
@@ -124,7 +126,7 @@ private fun Plate(kcal: Float, fills: List<Float>, size: Dp) {
         drawCircle(Brush.radialGradient(0.86f to shadow, 1f to Color.Transparent, center = c + Offset(0f, 1.6f * u), radius = 50f * u), 50f * u, c + Offset(0f, 1.6f * u))
         drawCircle(plate, 48f * u, c)
         // The rim: a band round the edge that fills with the day's kcal from the top, dim to bright.
-        drawCircle(track, 44f * u, c, style = Stroke(6f * u))
+        ringTrack(track, c, 44f * u, 6f * u, rim.value, BAR_GAP.toPx())
         rimFill(rim.value, c, 44f * u, 6f * u, low, high, plate)
         // The lip between rim and face, and the steel's shine across the top left of the face.
         drawCircle(lip, 40.4f * u, c, style = Stroke(0.6f * u))

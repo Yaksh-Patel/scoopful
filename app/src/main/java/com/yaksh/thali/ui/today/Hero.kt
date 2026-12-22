@@ -34,6 +34,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yaksh.thali.ui.BAR_GAP
+import com.yaksh.thali.ui.ringTrack
 import com.yaksh.thali.MacroStyle
 import com.yaksh.thali.food.Condition
 import com.yaksh.thali.food.WatchDay
@@ -187,8 +189,9 @@ fun CalorieRing(fraction: Float, size: Dp, modifier: Modifier = Modifier, stroke
             val c = center
             val arcTopLeft = Offset(c.x - r, c.y - r)
             val arcSize = Size(r * 2, r * 2)
-            drawCircle(track, r, c, style = Stroke(w))
             val f = anim.value
+            // The rest of the track, a BAR_GAP of card clear of the arc's round ends.
+            ringTrack(track, c, r, w, f, BAR_GAP.toPx())
             if (f <= 0.001f) return@drawBehind
             rotate(-90f, c) {
                 drawArc(

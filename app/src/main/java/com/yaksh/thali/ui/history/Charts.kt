@@ -49,6 +49,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.yaksh.thali.ui.BAR_GAP
+import com.yaksh.thali.ui.ringTrack
 import com.yaksh.thali.log.Amounts
 import com.yaksh.thali.log.Bar
 import com.yaksh.thali.log.Days
@@ -243,8 +245,9 @@ private fun DayCell(date: LocalDate, bar: Bar?, today: LocalDate, onTap: (LocalD
                 val inset = 4.dp.toPx() + stroke / 2
                 val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
                 val topLeft = Offset(inset, inset)
-                drawArc(track, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
                 val f = fraction?.times(grow())
+                // The rest of the track, a BAR_GAP of the cell clear of the arc's round ends.
+                ringTrack(track, center, arcSize.width / 2, stroke, f ?: 0f, BAR_GAP.toPx())
                 if (f != null && f > 0f) {
                     // One hue: more of the target is a longer and stronger ring (sequential; in light
                     // mode stronger is darker, so the pair is per theme).

@@ -70,6 +70,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yaksh.thali.ui.BAR_GAP
+import com.yaksh.thali.ui.ringTrack
 import com.yaksh.thali.Headline
 import com.yaksh.thali.Tracker
 import com.yaksh.thali.food.Nutrients
@@ -563,7 +565,7 @@ private fun Rings(fractions: List<Float>, colors: List<Color>, size: Dp, outer: 
             val w = (if (i == 0) outer else inner).toPx()
             val r = this.size.minDimension / 2 - edge - w / 2
             val c = center
-            drawCircle(track, r, c, style = Stroke(w))
+            ringTrack(track, c, r, w, f, BAR_GAP.toPx())
             if (f > 0.001f) {
                 drawArc(
                     colors[i], -90f, 360f * f, false, Offset(c.x - r, c.y - r), Size(r * 2, r * 2),
@@ -672,6 +674,9 @@ private fun TimelineBar(parts: List<Float>, tones: List<Color>, targetAt: Float,
                 // The gap between two sittings, in the card's colour.
                 if (i < parts.lastIndex && x < shown) drawRect(surface, Offset(x - gap / 2, top), Size(gap, h))
             }
+            // And one between the last sitting and the room still left, so no sitting touches the track.
+            val filledTo = minOf(x, shown)
+            if (filledTo > 0f && filledTo < size.width) drawRect(surface, Offset(filledTo, top), Size(gap, h))
         }
         if (over) {
             val tx = targetAt * size.width

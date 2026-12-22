@@ -45,6 +45,10 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -305,16 +309,49 @@ fun <T> Segmented(options: List<T>, selected: T, label: (T) -> String, onSelect:
     }
 }
 
-/** A thin rounded progress track, filled with a spring. */
+/**
+ * The gap, in the card's colour, between a filled bar or arc and the rest of its edge-colour track (2026-12-22). The
+ * track is only a little darker than the card, so a fill touching it could fall under 3:1 (carbs on Dim, the accent
+ * in Haldi or Neel light); with the gap, every fill is read against the card, which palette_check holds at 3:1.
+ */
+val BAR_GAP = 2.dp
+
+/**
+ * The rest of a ring's track after a fill of [fraction] that starts at the top and has round ends [width] wide: an
+ * arc in [track] from a [gap] past the fill's end to a [gap] before its start, with round ends of its own. No fill:
+ * the whole circle. A full one: nothing.
+ */
+fun DrawScope.ringTrack(track: Color, center: Offset, radius: Float, width: Float, fraction: Float, gap: Float) {
+    if (fraction <= 0.001f) {
+        drawCircle(track, radius, center, style = Stroke(width))
+        return
+    }
+    // Two round ends (half a width each) and the gap, as an angle on this circle.
+    val clear = Math.toDegrees(((width + gap) / radius).toDouble()).toFloat()
+    val start = 360f * fraction + clear
+    val sweep = 360f - clear - start
+    if (sweep <= 0f) return
+    drawArc(
+        track, start - 90f, sweep, false, Offset(center.x - radius, center.y - radius), Size(radius * 2, radius * 2),
+        style = Stroke(width, cap = StrokeCap.Round),
+    )
+}
+
+/** A thin rounded progress track, filled with a spring; a [BAR_GAP] of the card between the fill and the rest. */
 @Composable
 fun Track(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 6.dp) {
     val f by animateFloatAsState(fraction.coerceIn(0f, 1f), Motion.soft(), label = "track")
     val track = Thali.surfaceEdge
     Box(
         modifier.fillMaxWidth().height(height).drawBehind {
-            val r = size.height / 2
-            drawRoundRect(track, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
-            if (f > 0f) drawRoundRect(color, size = size.copy(width = maxOf(size.width * f, size.height)), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
+            val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+            val filled = if (f > 0f) maxOf(size.width * f, size.height) else 0f
+            val from = if (f > 0f) filled + BAR_GAP.toPx() else 0f
+            // The rest of the track, round at both ends; too short for a dot of its own, left out.
+            if (size.width - from >= size.height) {
+                drawRoundRect(track, Offset(from, 0f), Size(size.width - from, size.height), cornerRadius = r)
+            }
+            if (f > 0f) drawRoundRect(color, size = size.copy(width = filled), cornerRadius = r)
         },
     )
 }

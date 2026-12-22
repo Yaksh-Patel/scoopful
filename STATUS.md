@@ -45,9 +45,10 @@ cholesterol, and Today marks foods to watch and adds their figures. Released in 
   textPrimary; 50/50 pass, `Palettes.kt` unchanged): dark `outline` was the edge colour (fields had no border, an off
   switch's thumb vanished) → textSecondary; snackbar Undo was the fill (fails in 42 of 50 combinations) → inversePrimary;
   the reminder time picker, the add hub field border and the katori slider's tick dots fixed too.
-- **Left (a look change, Yaksh's call):** bars on the `surfaceEdge` track fall under 3:1 in some palettes (accent in Haldi/Neel
-  light and light high contrast, carbs on DIM and dark high contrast, fat in light/DIM high contrast); a 1.5–2 dp gap
-  in the card colour between fill and track would fix it. The katori slider's thumb (accentFill) is 1.5–2.1:1 on raised in light.
+- **Bar gap and no red (Yaksh, same day):** every fill sits a `BAR_GAP` (2 dp of card, `ui/Kit.kt`; `ringTrack` for rings,
+  the widget too) clear of its track, so it reads against the card: the pairs that were 2.04–2.87:1 on the track are now
+  3.00–3.87:1. Invalid number fields use the palette's accentText (`error` slot, 4.54–17.34:1), with words saying what's
+  wrong. Left: the katori slider's thumb (accentFill) is 1.5–2.1:1 on raised in light.
 - **Empty and error states:** History for a new user, no weigh-ins, My foods with none, recipe search with no results,
   Health Connect missing; backup/restore/CSV failures say what happened and whether the log changed (no raw exception);
   a failed parse offers "Search the food list"; failed or empty online search offers "Add it yourself". No red anywhere.

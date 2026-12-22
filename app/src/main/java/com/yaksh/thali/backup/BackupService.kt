@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import androidx.core.content.FileProvider
 import com.yaksh.thali.AppGraph
+import com.yaksh.thali.log.LogRestore
 import com.yaksh.thali.log.LogSchema
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -62,9 +63,16 @@ class BackupService(private val context: Context) {
         }
     }
 
-    /** Replaces this phone's log and settings with [checked]. API keys stay as they are. */
+    /**
+     * Replaces this phone's log and settings with [checked]. API keys stay as they are. A log that
+     * can't be swapped in throws [Backup.BadBackup] with the log unchanged and settings untouched.
+     */
     suspend fun restore(checked: Checked) = withContext(Dispatchers.IO) {
-        graph.log.replaceWith(checked.db)
+        try {
+            graph.log.replaceWith(checked.db)
+        } catch (e: LogRestore.Failed) {
+            throw Backup.BadBackup(e.message ?: "That backup couldn't be restored. Your log is unchanged.")
+        }
         checked.db.delete()
         for ((name, values) in checked.prefs) {
             val edit = context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear()

@@ -149,7 +149,7 @@ If you ever find yourself asking the model for a calorie count, the design has g
   speech, no offline en-IN pack): it shows the bar and waveform, then falls back.
 - `API-NOTES.md` — verified ML Kit GenAI signatures. Read in parser chunks (6, 7) instead of
   re-deriving them; the published docs are incomplete.
-- Background research: `../brainstorming/on-device-llm-apps/` — **don't load these unless a
+- Background research: `../credit-risk-ds-portfolio/personal-projects/on-device-llm-apps/` — **don't load these unless a
   chunk explicitly says to.** They're long and already summarised here.
 
 ## Checks

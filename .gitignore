@@ -26,6 +26,6 @@ captures/
 *.db-journal
 
 # Tracked on purpose (2026-10-24, Yaksh: keep everything needed on GitHub): data/raw/ (the food DB's
-# sources; INDB's licence is unstated, so the repo stays private) and evals/runs/incoming/ (raw runs).
-# scoopful-1.0..1.3.apk ARE tracked on purpose (2026-12-10, Yaksh: machine handover; repo is private).
+# sources; INDB states no licence, see README > Licences) and evals/runs/incoming/ (raw runs).
+# scoopful-1.0..1.3.apk ARE tracked on purpose (2026-12-10, Yaksh: machine handover).
 # They were force-added (git add -f); new builds stay ignored by *.apk above until added the same way.

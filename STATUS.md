@@ -178,7 +178,8 @@ Upgrading AGP later means installing SDK 37 — a deliberate choice, not a drive
   (atta, raw dals, paneer) are ever needed.
 - ⚠️ **INDB licence is unstated.** The site calls it "open-access" with no licence file and a
   "© 2021 Anuvaad Solutions" footer. Fine for personal use; **email the authors before any
-  public release.** Not a blocker for building.
+  public release.** Not a blocker for building. *(2026-12-23, Yaksh: the GitHub repo may go public as a
+  portfolio piece; the app itself isn't being distributed. This replaces "the repo must stay private" below.)*
 - Raw-food table (stage 1, n=1095) not yet obtained — the download is the **recipes** table only.
   Relevant to the 8b coverage gap (raw paneer, raw dals).
 - Device readings from chunk 1 were not recorded numerically (status/latency/token limit).

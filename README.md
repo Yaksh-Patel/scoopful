@@ -180,8 +180,9 @@ rebuild of the same version. All are signed with the same key.
 
 ## Licences
 
-- **INDB** states no licence. This is fine for personal use, but **contact the authors before any
-  public release** (and keep this repository private until then).
+- **INDB** (© Anuvaad Solutions) states no licence. Its data is here only because this personal,
+  non-commercial project is built on it; the rights stay with its authors, and nothing here licenses
+  it for reuse. **Contact them before any app release.** It will be removed if they ask.
 - **USDA** SR Legacy and FoodData Central are public domain. The IFCT 2017 npm package is AGPL and
   deliberately not used.
 - **Open Food Facts** (searched online, never bundled) is ODbL, credited in You → Food data. Foods

@@ -152,7 +152,11 @@ over the last one.
 
 ## Releases
 
-APKs are committed at the repo root as `scoopful-<version>.apk`, all signed with the same key.
+**Download:** [scoopful-1.3-2026-12-23.apk](scoopful-1.3-2026-12-23.apk) (25 MB), the latest build
+of 1.3, with the fixes made since its first release.
+
+APKs are committed at the repo root as `scoopful-<version>.apk`, with the build date added for a
+rebuild of the same version. All are signed with the same key.
 
 | Version | Code | Date | Headline |
 |---|---|---|---|
